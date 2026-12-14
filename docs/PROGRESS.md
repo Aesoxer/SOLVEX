@@ -17,8 +17,9 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] PWA: manifest, service worker (offline shell + cached catalog), icons, 12 iPhone launch pictures (`npm run icons`)
 - [x] tests: 104 unit/integration (`npm test`); browser suites smoke (31 checks), motion, graph (`npm run test:e2e`)
 - [x] README, `.env.example`, Dockerfile, docs
-- [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), git repository with
-      one commit ready to push (the sandbox has no valid GitHub token and no linked GitHub account, so nothing was pushed from here)
+- [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
+      button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX
+      (fast-forward on top of the owner's initial commit, remote head checked against the local one)
 - [x] security fix: `TRUST_PROXY` is now a hop count and the client address is taken from the RIGHT of X-Forwarded-For (it used to
       be the left-most value, which a client can forge to walk around every per-IP limit); tests in `tests/clientIp.test.ts` and `tests/server.test.ts`
 
@@ -29,12 +30,14 @@ server boots from `dist/` + `data/` without `node_modules` (Docker runtime layou
 ## Not verified (say so in every report)
 - iOS Safari / WebKit (only Chromium available): backdrop-filter + mask edges, `linear()` springs, `@property` fades, launch pictures
 - real AI providers (no keys), live cover downloads (no internet), `docker build` (no daemon), real `npm run typecheck` (sandbox uses a React type shim)
+- the Render side: the "Deploy to Render" button, the Blueprint, the free-plan limits and the number of proxies in front of a service
+  (Render does not document it, so `TRUST_PROXY=1` is kept on the safe side) were taken from documentation and never run
 
 ## Known limits (be honest in the final report)
 - Catalog is small (60 verified entries); ISBN unknown for 29; federal-list membership unconfirmed for all.
 - Exercise database starts empty (user opt-in sharing or operator import).
 - SQLite, single node. No background push (reminders only while the app is open).
-- Cannot deploy from the sandbox: the user must host the site over https to install it on iPhone.
+- Cannot deploy from the sandbox: the owner must start the service on Render (or any host with https) to install it on iPhone.
 - Vibration is unsupported on iOS Safari; the setting says so.
 - Covers in e2e screenshots/video are generated test pictures, not publisher artwork.
 

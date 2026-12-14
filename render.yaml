@@ -1,5 +1,6 @@
 # Render Blueprint: run SOLVEX on Render for free, straight from this GitHub repository.
-# Dashboard → New → Blueprint → choose this repository → Apply. Step by step (for an iPhone): docs/deploy-iphone.md
+# One tap: https://render.com/deploy?repo=https://github.com/Aesoxer/SOLVEX (the "Deploy to Render" button in the README),
+# or Dashboard → New → Blueprint → choose this repository → Apply. Step by step (for an iPhone): docs/deploy-iphone.md
 #
 # The free plan is meant for trying things out: the service falls asleep after 15 minutes without requests (waking takes about
 # a minute) and its files are erased on every restart, so the SQLite database does not survive. That is why accounts are off
@@ -18,7 +19,12 @@ services:
     envVars:
       - key: COOKIE_SECURE
         value: "true"
-      - key: TRUST_PROXY # one proxy (Render's) in front of the app: the client address is the last X-Forwarded-For entry
+      # 1 = trust only the LAST X-Forwarded-For entry, the one written by the proxy facing the app. That is the safe value:
+      # a client cannot forge it. Render's documentation does not say how many proxies stand in front of a service, and
+      # community reports suggest more than one; if so, visitors share one "per address" limit, which does not matter for a
+      # personal app. Do not raise this number without checking what the server really receives: a value that is too high
+      # lets clients name their own address and walk around the limits.
+      - key: TRUST_PROXY
         value: "1"
       - key: REGISTRATION_ENABLED
         value: "false"

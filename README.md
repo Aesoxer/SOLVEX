@@ -41,7 +41,11 @@ npm start              # http://localhost:3000
 ## Поставить на iPhone
 
 iPhone ставит сайт как приложение только по HTTPS (адрес `localhost` с телефона недоступен).
-**Самый короткий путь с одного только телефона** (GitHub → бесплатный Render → Safari): [`docs/deploy-iphone.md`](docs/deploy-iphone.md), конфиг хостинга — `render.yaml`. Остальные варианты:
+**Самый короткий путь с одного только телефона** (GitHub → бесплатный Render → Safari): кнопка ниже, подробности в [`docs/deploy-iphone.md`](docs/deploy-iphone.md), конфиг хостинга — `render.yaml`.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Aesoxer/SOLVEX)
+
+Кнопка собрана по документации Render, но на живом Render я её не нажимал. Остальные варианты:
 
 1. Разверните сервер на любом хостинге с HTTPS: Docker-образ (ниже), Render, Fly.io, Railway или свой сервер за Caddy/nginx.
    В `.env` для публичного сервера: `COOKIE_SECURE=true`, `TRUST_PROXY=1` (один прокси перед приложением), по желанию `PUBLIC_URL=https://ваш.домен`.
