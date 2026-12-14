@@ -1,0 +1,83 @@
+[
+  {
+    "id": "geography-10-11-maksakovsky-basic-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      10,
+      11
+    ],
+    "authors": [
+      "Максаковский В. П."
+    ],
+    "publisher": "Просвещение",
+    "series": "География. Максаковский В.П.",
+    "level": "basic",
+    "year": 2022,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/690157/"
+      }
+    ],
+    "notes": "Название на странице: «География. 10-11 класс. Учебник. Базовый уровень. ФГОС». Указано несколько ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "geography-10-nikolina-gladkiy-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Николина В. В.",
+      "Гладкий Ю. Н."
+    ],
+    "publisher": "Просвещение",
+    "series": "Полярная звезда",
+    "level": null,
+    "year": 2026,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924954/"
+      }
+    ],
+    "notes": "Название на странице: «География. 10 класс. Учебник. Базовый и углубленный уровни. ФГОС». Книга охватывает оба уровня, поэтому уровень не указан. Указано несколько ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "social-6-nasonova-soboleva-prosv",
+    "title": "Обществознание",
+    "subtitle": null,
+    "subject": "social",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Насонова И. П.",
+      "Соболева О. Б."
+    ],
+    "publisher": "Просвещение",
+    "series": "Обществознание. Тишков В.А (6-9)",
+    "level": null,
+    "year": 2022,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/761529/"
+      }
+    ],
+    "notes": "Название на странице: «Обществознание. 6 класс. Учебник. ФГОС: Насонова, Соболева». Указано несколько ISBN, поэтому ISBN не указан."
+  }
+]

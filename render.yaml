@@ -1,0 +1,26 @@
+# Render Blueprint: run SOLVEX on Render for free, straight from this GitHub repository.
+# Dashboard → New → Blueprint → choose this repository → Apply. Step by step (for an iPhone): docs/deploy-iphone.md
+#
+# The free plan is meant for trying things out: the service falls asleep after 15 minutes without requests (waking takes about
+# a minute) and its files are erased on every restart, so the SQLite database does not survive. That is why accounts are off
+# here: history and settings stay on the phone itself. For a server that remembers, use a paid plan with a disk (set
+# DATABASE_PATH to a path on the disk and REGISTRATION_ENABLED to true) or any VPS with Docker.
+services:
+  - type: web
+    name: solvex
+    runtime: docker
+    plan: free
+    region: singapore # pick the one closest to you: singapore (Asia), frankfurt (Europe), oregon / ohio / virginia (US); cannot be changed later
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY # one proxy (Render's) in front of the app: the client address is the last X-Forwarded-For entry
+        value: "1"
+      - key: REGISTRATION_ENABLED
+        value: "false"
+      # The AI key is NOT listed here on purpose: add ANTHROPIC_API_KEY (or OPENAI_API_KEY) afterwards in the service's
+      # Environment tab. Until then SOLVEX uses its built-in solver and says so on the home screen.

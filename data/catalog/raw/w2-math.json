@@ -1,0 +1,114 @@
+[
+  {
+    "id": "moro-math-2-part2-prosv",
+    "title": "Математика",
+    "subtitle": "Часть 2",
+    "subject": "math",
+    "grades": [
+      2
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Волкова С. И.",
+      "Бантова М. А."
+    ],
+    "publisher": "Просвещение",
+    "series": "Школа России",
+    "level": null,
+    "year": 2022,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/688658"
+      }
+    ],
+    "notes": "На странице указано 5 авторов, названы только первые 3 («и еще 2»). Указано несколько ISBN без привязки к томам, поэтому ISBN не указан."
+  },
+  {
+    "id": "moro-math-3-part1-prosv",
+    "title": "Математика",
+    "subtitle": "Часть 1",
+    "subject": "math",
+    "grades": [
+      3
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Волкова С. И.",
+      "Бантова М. А."
+    ],
+    "publisher": "Просвещение",
+    "series": "Школа России",
+    "level": null,
+    "year": 2012,
+    "edition": null,
+    "isbn": "978-5-0902-3226-5",
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/325641/"
+      }
+    ],
+    "notes": "На странице названы 3 автора из 5 («и ещё 2» без имён)."
+  },
+  {
+    "id": "moro-math-3-part2-prosv",
+    "title": "Математика",
+    "subtitle": "Часть 2",
+    "subject": "math",
+    "grades": [
+      3
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Волкова С. И.",
+      "Бантова М. А."
+    ],
+    "publisher": "Просвещение",
+    "series": "Школа России",
+    "level": null,
+    "year": 2012,
+    "edition": null,
+    "isbn": "978-5-0902-3228-9",
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/325642/"
+      }
+    ],
+    "notes": "На странице названы 3 автора из 5 («и ещё два» без имён)."
+  },
+  {
+    "id": "geydman-math-1-part1-mcnmo",
+    "title": "Математика",
+    "subtitle": "Часть 1",
+    "subject": "math",
+    "grades": [
+      1
+    ],
+    "authors": [
+      "Гейдман Б. П.",
+      "Мишарина И. Э.",
+      "Зверева Е. А."
+    ],
+    "publisher": "МЦНМО",
+    "series": "Начальная инновационная школа",
+    "level": null,
+    "year": 2022,
+    "edition": "2-е издание",
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/810045/"
+      }
+    ],
+    "notes": "Получена только часть 1; часть 2 не проверена и не добавлена. На странице указано несколько ISBN без привязки к томам, поэтому ISBN не указан."
+  }
+]

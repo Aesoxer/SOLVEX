@@ -1,0 +1,93 @@
+[
+  {
+    "id": "merzlyak-polyakov-geometry-8-advanced-prosv",
+    "title": "Геометрия",
+    "subtitle": "Углубленный уровень",
+    "subject": "geometry",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Мерзляк А. Г.",
+      "Поляков В. М."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "advanced",
+    "year": 2022,
+    "edition": "4-е издание, стереотипное",
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Labirint - Геометрия. 8 класс. Учебник. Углубленный уровень",
+        "url": "https://www.labirint.ru/books/659849/"
+      },
+      {
+        "title": "Labirint - серия Издательство «Просвещение»",
+        "url": "https://www.labirint.ru/series/64490/"
+      }
+    ],
+    "notes": "Для разных тиражей указано несколько ISBN, поэтому ISBN не указан. Редактор по странице: Подольский В. Е."
+  },
+  {
+    "id": "merzlyak-polyakov-geometry-9-advanced-prosv",
+    "title": "Геометрия",
+    "subtitle": "Углубленный уровень",
+    "subject": "geometry",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Мерзляк А. Г.",
+      "Поляков В. М."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "advanced",
+    "year": 2026,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Labirint - Геометрия. 9 класс. Учебник. Углубленный уровень",
+        "url": "https://www.labirint.ru/books/700952/"
+      },
+      {
+        "title": "Labirint - серия Издательство «Просвещение»",
+        "url": "https://www.labirint.ru/series/64490/"
+      }
+    ],
+    "notes": "На странице статус «Ожидается»; 2026 — год, указанный на странице. Указано девять ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "atanasyan-butuzov-kadomtsev-geometry-10-11",
+    "title": "Геометрия",
+    "subtitle": "Базовый и углубленный уровни",
+    "subject": "geometry",
+    "grades": [
+      10,
+      11
+    ],
+    "authors": [
+      "Атанасян",
+      "Бутузов",
+      "Кадомцев"
+    ],
+    "publisher": null,
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Labirint - Геометрия. 10-11 классы. Базовый и углубленный уровни. ФГОС",
+        "url": "https://www.labirint.ru/reviews/goods/690188/"
+      }
+    ],
+    "notes": "Получен только фрагмент поисковой выдачи: он подтверждает название, классы 10–11 и фамилии авторов, но не инициалы и не издательство, поэтому они не указаны (только фамилии). Уровень назван в заголовке (базовый и углублённый). Перед использованием сверьте инициалы и издательство."
+  }
+]

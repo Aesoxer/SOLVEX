@@ -1,0 +1,123 @@
+import type { CatalogPage } from '../../shared/catalogSearch.ts';
+import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
+
+export class ApiFail extends Error {
+  status: number;
+  code: string;
+  retryAfterSec: number | undefined;
+  details: unknown;
+  constructor(status: number, code: string, message: string, retryAfterSec?: number, details?: unknown) {
+    super(message);
+    this.name = 'ApiFail';
+    this.status = status;
+    this.code = code;
+    this.retryAfterSec = retryAfterSec;
+    this.details = details;
+  }
+}
+
+/** The text shown to the person for any failure. */
+export function humanError(e: unknown): string {
+  if (e instanceof ApiFail) return e.message;
+  if (e instanceof DOMException && e.name === 'AbortError') return 'Запрос отменён';
+  if (e instanceof TypeError) return 'Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.';
+  return e instanceof Error ? e.message : 'Что-то пошло не так';
+}
+
+async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  let payload: string | undefined;
+  if (method !== 'GET') headers['X-Requested-With'] = 'solvex';
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    payload = JSON.stringify(body);
+  }
+  const res = await fetch(path, { method, headers, ...(payload !== undefined ? { body: payload } : {}), ...(signal ? { signal } : {}), credentials: 'same-origin' });
+  if (res.status === 204) return undefined as T;
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok) {
+    const err = (data as ApiErrorBody | null)?.error;
+    throw new ApiFail(res.status, err?.code ?? 'internal', err?.message ?? `Ошибка сервера (${res.status})`, err?.retryAfterSec, err?.details);
+  }
+  return data as T;
+}
+
+export interface CatalogParams {
+  q?: string;
+  subject?: string[];
+  grade?: number | null;
+  author?: string;
+  publisher?: string;
+  yearFrom?: number | null;
+  yearTo?: number | null;
+  unknownYear?: boolean;
+  level?: string | null;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}
+export type CatalogResponse = CatalogPage & { exerciseCounts: Record<string, number> };
+
+function qs(p: CatalogParams): string {
+  const u = new URLSearchParams();
+  if (p.q) u.set('q', p.q);
+  if (p.subject?.length) u.set('subject', p.subject.join(','));
+  if (p.grade) u.set('grade', String(p.grade));
+  if (p.author) u.set('author', p.author);
+  if (p.publisher) u.set('publisher', p.publisher);
+  if (p.yearFrom) u.set('yearFrom', String(p.yearFrom));
+  if (p.yearTo) u.set('yearTo', String(p.yearTo));
+  if (p.unknownYear) u.set('unknownYear', '1');
+  if (p.level) u.set('level', p.level);
+  if (p.sort) u.set('sort', p.sort);
+  if (p.page) u.set('page', String(p.page));
+  if (p.pageSize) u.set('pageSize', String(p.pageSize));
+  const s = u.toString();
+  return s ? `?${s}` : '';
+}
+
+export const api = {
+  config: () => call<AppConfig>('GET', '/api/config'),
+  usage: () => call<UsageInfo>('GET', '/api/usage'),
+  me: () => call<{ user: UserPublic | null }>('GET', '/api/me'),
+  login: (login: string, password: string) => call<{ user: UserPublic }>('POST', '/api/auth/login', { login, password }),
+  register: (login: string, password: string, displayName: string | null) => call<{ user: UserPublic }>('POST', '/api/auth/register', { login, password, displayName }),
+  logout: () => call<{ ok: true }>('POST', '/api/auth/logout', {}),
+  updateProfile: (displayName: string | null) => call<{ user: UserPublic }>('PATCH', '/api/me', { displayName }),
+  changePassword: (current: string, next: string) => call<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { current, next }),
+  deleteAccount: (password: string) => call<{ ok: true }>('DELETE', '/api/me', { password }),
+  sessions: () => call<{ sessions: SessionInfo[] }>('GET', '/api/me/sessions'),
+  closeSession: (id: string) => call<{ ok: true }>('DELETE', `/api/me/sessions/${encodeURIComponent(id)}`),
+  closeOtherSessions: () => call<{ closed: number }>('POST', '/api/me/sessions/revoke-others', {}),
+  storage: () => call<{ history: { count: number; bytes: number }; favorites: number; sessions: number }>('GET', '/api/me/storage'),
+  exportAccount: () => call<unknown>('GET', '/api/me/export'),
+
+  catalog: (p: CatalogParams, signal?: AbortSignal) => call<CatalogResponse>('GET', `/api/catalog${qs(p)}`, undefined, signal),
+  textbook: (id: string) => call<{ textbook: Textbook; exerciseCount: number }>('GET', `/api/catalog/${encodeURIComponent(id)}`),
+  exercises: (id: string, limit = 30, offset = 0) => call<{ items: ExerciseMatch[]; total: number }>('GET', `/api/textbooks/${encodeURIComponent(id)}/exercises?limit=${limit}&offset=${offset}`),
+  lookup: (textbookId: string, number: string) => call<{ textbookId: string; number: string; matches: ExerciseMatch[] }>('POST', '/api/exercises/lookup', { textbookId, number }),
+
+  solve: (req: SolveRequest & { save?: boolean }, signal?: AbortSignal) => call<SolveResponse>('POST', '/api/solve', req, signal),
+  ocr: (body: { image: string; mime: string; engine: 'auto' | 'tesseract' | 'vision'; provider?: string | null; model?: string | null }, signal?: AbortSignal) => call<OcrResult>('POST', '/api/ocr', body, signal),
+
+  history: (o: { q?: string; favorite?: boolean; limit?: number; offset?: number }) => {
+    const u = new URLSearchParams({ limit: String(o.limit ?? 20), offset: String(o.offset ?? 0) });
+    if (o.q) u.set('q', o.q);
+    if (o.favorite) u.set('favorite', '1');
+    return call<{ items: HistoryItem[]; total: number }>('GET', `/api/history?${u}`);
+  },
+  saveHistory: (resultId: string, favorite = false) => call<{ ok: true }>('POST', '/api/history', { resultId, favorite }),
+  setHistoryFavorite: (id: string, favorite: boolean) => call<{ ok: true }>('PATCH', `/api/history/${encodeURIComponent(id)}`, { favorite }),
+  deleteHistory: (id: string) => call<{ ok: true }>('DELETE', `/api/history/${encodeURIComponent(id)}`),
+  clearHistory: (keepFavorites: boolean) => call<{ deleted: number }>('DELETE', `/api/history${keepFavorites ? '?keepFavorites=1' : ''}`),
+  favorites: () => call<{ items: Array<{ kind: string; refId: string }> }>('GET', '/api/favorites'),
+  addFavorite: (kind: 'textbook' | 'task', refId: string) => call<{ ok: true }>('PUT', '/api/favorites', { kind, refId }),
+  removeFavorite: (kind: 'textbook' | 'task', refId: string) => call<{ ok: true }>('DELETE', `/api/favorites?kind=${kind}&refId=${encodeURIComponent(refId)}`),
+  getSettings: () => call<{ settings: unknown }>('GET', '/api/settings'),
+  putSettings: (blob: unknown) => call<{ applied: boolean; settings: unknown }>('PUT', '/api/settings', blob),
+};

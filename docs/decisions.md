@@ -1,0 +1,58 @@
+# Decisions (ADR, short form)
+
+Each entry: what was decided, why, and what it costs.
+
+## 1. SQLite (`node:sqlite`, FTS5) instead of PostgreSQL
+The brief asks for a real database. The development environment had no network, so a PostgreSQL driver could not be
+installed; `node:sqlite` ships with Node 22. All SQL lives in `src/server/db.ts` and `src/server/repo.ts`; routes, the AI
+engine and the scripts only call repository functions, so moving to PostgreSQL means re-implementing those two files.
+Cost: one writer at a time and a single-node deployment. That is fine for a homework helper on one small server; it is
+not fine for horizontal scaling.
+
+## 2. TypeScript runs directly on Node 22 (type stripping), esbuild only for the shipped bundles
+Scripts, tests and the dev server run `.ts` files with plain `node` (needs Node ≥ 22.18, hence `engines`). `scripts/build.ts`
+bundles the web app and the server with esbuild, so production needs neither TypeScript nor `node_modules`.
+Consequence: only erasable syntax is allowed (`erasableSyntaxOnly`: no enums, no parameter properties).
+
+## 3. No exercise texts are shipped
+Textbook exercises are protected by copyright. The app finds an exact task only among texts that users chose to share
+(opt-in, off by default) or that the operator imported (`scripts/import-exercises.ts`). A similar task is always labelled
+“similar” with its similarity score and is never presented as the original. Cost: on day one the exact-match feature has
+nothing to match; the catalog and the solver still work.
+
+## 4. Catalog = verified metadata only
+Every entry cites the page it was read from, and a field no retrieved page confirmed is `null` instead of a guess.
+`scripts/check-catalog.ts` enforces the machine-checkable part (schema, unique ids, valid ISBN check digits, no answer-key
+sites, Russian notes). Cost: 60 entries, not a complete market.
+
+## 5. Covers are fetched by the server, never stored and never hot-linked
+Covers belong to publishers, so the repository holds only their addresses (`data/covers.json`). The server fetches from an
+allow-list of hosts, checks that the bytes are an image and serves them from the app's own address, which keeps the page
+policy strict (`img-src 'self'`). See `docs/covers.md`. Cost: live fetching depends on the operator's network and on the
+shops keeping their pages.
+
+## 6. AI behind a provider seam, keys only on the server
+`AiProvider` (`src/server/ai/types.ts`) is the only thing the engine knows. Anthropic, any OpenAI-compatible API and the
+built-in solver implement it. For computational tasks the engine cross-checks a model's final answer against the built-in
+solver where it can, and the result says whether the answer was AI-only, source-based or combined. Cost: an extra
+code path per provider; models that cannot return the requested JSON shape are reported as `bad_output`, not hidden.
+
+## 7. No background push notifications
+Web Push needs a push service and per-device subscriptions that the deployment would have to own. Reminders therefore work
+while the app is open, and the settings screen says so instead of offering a toggle that cannot work.
+
+## 8. Own router and settings registry instead of libraries
+A small History-API router (`src/web/lib/router.tsx`) and one registry (`src/web/store/registry.ts`) that drives the settings
+screens, search, defaults, reset, validation (`coerce`), profiles and sync. Adding a setting is one entry. A platform limit
+is declared on the setting (`platforms` + `unsupported`), so an unsupported setting is shown disabled with the reason instead
+of pretending to work. `tests/settingsRegistry.test.ts` guards the registry (unique ids, defaults valid, broken stored data
+falls back, every setting is read by some code); what each setting actually does is exercised by the browser suites.
+Cost: less ecosystem, more code owned.
+
+## 9. Client address behind a proxy: count hops from the right
+`TRUST_PROXY` is the number of reverse proxies in front of the app (0 = none, `true` = 1). Each proxy appends the address it
+received the request from to `X-Forwarded-For`, so the client is the N-th entry from the right; everything to its left is
+written by the client and ignored. Taking the first entry (the common shortcut) lets anyone invent an address per request
+and escape every per-IP limit, including the daily quota that protects the operator's AI key. If the header is shorter than
+promised or malformed the connection's own address is used. Cost: with an unexpected number of proxies, visitors can share
+one bucket (too strict, never too lax), which `RATE_GLOBAL_PER_MIN` and the daily limits can absorb.

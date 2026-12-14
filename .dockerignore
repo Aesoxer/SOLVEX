@@ -1,0 +1,13 @@
+node_modules
+dist
+.env
+.sandbox
+.git
+e2e
+tests
+docs
+data/*.sqlite
+data/*.sqlite-*
+data/cache
+data/uploads
+*.log

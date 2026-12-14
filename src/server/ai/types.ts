@@ -1,0 +1,62 @@
+import type { AiPrefs, ExerciseMatch, OcrResult, ProviderInfo, SubjectId, TaskInfo, Textbook, VariantKind, VerificationInfo } from '../../shared/types.ts';
+import type { VariantSlot } from '../../shared/subjects.ts';
+
+/** What a provider receives for one solve call. */
+export interface SolveInput {
+  task: TaskInfo;
+  textbook: Textbook | null;
+  /** Variants that must be produced, in display order */
+  plan: VariantSlot[];
+  prefs: AiPrefs;
+  /** Chosen model id, or null for the provider default */
+  model: string | null;
+}
+
+export interface RawVariant {
+  kind: VariantKind;
+  title: string | null;
+  body: string;
+}
+
+export interface RawSolution {
+  answer: string | null;
+  variants: RawVariant[];
+  selfCheck: { verdict: 'ok' | 'doubt' | 'error'; note: string | null } | null;
+  warnings: string[];
+  model: string | null;
+  /** Set only by solvers that verify their own result exactly (the built-in solver) */
+  verification?: VerificationInfo;
+}
+
+export interface OcrInput {
+  image: Buffer;
+  mime: 'image/jpeg' | 'image/png' | 'image/webp';
+  model: string | null;
+  subjectHint: SubjectId | null;
+}
+
+export type RawOcr = Omit<OcrResult, 'provider'>;
+
+export type ProviderErrorKind = 'auth' | 'rate' | 'timeout' | 'bad_output' | 'unavailable' | 'upstream' | 'unsupported';
+
+export class ProviderError extends Error {
+  kind: ProviderErrorKind;
+  status: number | undefined;
+  constructor(kind: ProviderErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = 'ProviderError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+/** The seam that keeps the app independent of one vendor: add a file implementing this and register it. */
+export interface AiProvider {
+  id: string;
+  name: string;
+  info(): ProviderInfo;
+  solve(input: SolveInput, signal: AbortSignal): Promise<RawSolution>;
+  ocr?(input: OcrInput, signal: AbortSignal): Promise<RawOcr>;
+}
+
+export type { ExerciseMatch };

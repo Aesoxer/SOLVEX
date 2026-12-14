@@ -1,0 +1,378 @@
+import { z } from 'zod';
+import { buildCatalogIndex, searchCatalog } from '../shared/catalogSearch.ts';
+import type { CatalogSort } from '../shared/catalogSearch.ts';
+import { aiPrefsSchema, exerciseLookupSchema, favoriteSchema, changePasswordSchema, deleteAccountSchema, loginSchema, ocrRequestSchema, profileUpdateSchema, registerSchema, settingsBlobSchema, solveRequestSchema } from '../shared/schemas.ts';
+import { mergePrefs } from '../shared/prefs.ts';
+import { isSubjectId } from '../shared/subjects.ts';
+import type { AppConfig, SolveResponse, SolveResult, Textbook } from '../shared/types.ts';
+import type { AppDeps } from './app.ts';
+import { SESSION_COOKIE, hashPassword, newSessionToken, passwordProblem, verifyDummy, verifyPassword } from './auth.ts';
+import type { Ctx, RateLimiter, Router } from './http.ts';
+import { ApiError, RawReply, badRequest, conflict, forbidden, notFound } from './http.ts';
+
+const HISTORY_KEEP = 500;
+const RECENT_PER_OWNER = 20;
+const RECENT_TTL_MS = 2 * 3600_000;
+
+// prefs may be partial: whatever is missing falls back to the defaults
+const solveBody = solveRequestSchema.extend({ prefs: aiPrefsSchema.partial().default({}), save: z.boolean().optional() });
+const historySaveBody = z.object({ resultId: z.string().uuid(), favorite: z.boolean().optional() });
+const favoriteFlagBody = z.object({ favorite: z.boolean() });
+
+const catalogQuery = z.object({
+  q: z.string().trim().max(120).optional(),
+  subject: z.string().max(200).optional(),
+  grade: z.coerce.number().int().min(1).max(11).optional(),
+  author: z.string().trim().max(80).optional(),
+  publisher: z.string().trim().max(80).optional(),
+  yearFrom: z.coerce.number().int().min(1900).max(2100).optional(),
+  yearTo: z.coerce.number().int().min(1900).max(2100).optional(),
+  unknownYear: z.enum(['0', '1']).optional(),
+  level: z.enum(['basic', 'advanced']).optional(),
+  sort: z.enum(['relevance', 'title', 'grade', 'year-desc', 'year-asc', 'publisher']).optional(),
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+  pageSize: z.coerce.number().int().min(1).max(60).optional(),
+});
+
+const paging = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  offset: z.coerce.number().int().min(0).max(100000).default(0),
+});
+
+function parseQuery<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, query: URLSearchParams): T {
+  const r = schema.safeParse(Object.fromEntries(query));
+  if (!r.success) throw badRequest(r.error.issues[0]?.message ?? 'Некорректные параметры запроса');
+  return r.data;
+}
+
+export interface RouteDeps extends AppDeps {
+  limiter: RateLimiter;
+}
+
+export function registerRoutes(r: Router, d: RouteDeps): void {
+  const { config, repos, engine, ocr, catalog, covers, log, limiter } = d;
+  const L = config.limits;
+  const index = buildCatalogIndex(catalog);
+  const today = (): string => new Date().toISOString().slice(0, 10);
+  const ownerOf = (c: Ctx): string => (c.user ? `u:${c.user.id}` : `g:${c.ipHash}`);
+  const dailyLimit = (c: Ctx): number => (c.user ? L.dailySolveUser : L.dailySolveGuest);
+  const textbookOr400 = (id: string): Textbook => index.byId.get(id) ?? (() => { throw badRequest('Такого учебника нет в каталоге'); })();
+  const userOf = (c: Ctx): NonNullable<Ctx['user']> => c.user ?? (() => { throw new ApiError(401, 'unauthorized', 'Войдите в аккаунт'); })();
+
+  // Results of the last solves per owner, so that "save to history" cannot store anything the server did not produce.
+  const recent = new Map<string, Array<{ at: number; result: SolveResult }>>();
+  const remember = (owner: string, result: SolveResult): void => {
+    const now = Date.now();
+    const list = (recent.get(owner) ?? []).filter((x) => now - x.at < RECENT_TTL_MS);
+    list.push({ at: now, result });
+    recent.set(owner, list.slice(-RECENT_PER_OWNER));
+    if (recent.size > 5000) recent.delete(recent.keys().next().value as string);
+  };
+  const takeRecent = (owner: string, id: string): SolveResult | undefined => recent.get(owner)?.find((x) => x.result.id === id && Date.now() - x.at < RECENT_TTL_MS)?.result;
+
+  const startSession = (c: Ctx, userId: string): void => {
+    if (c.sessionId) repos.sessions.delete(c.sessionId);
+    const { token, idHash } = newSessionToken();
+    repos.sessions.create(idHash, userId, Date.now() + config.sessionDays * 86400_000, c.userAgent, c.ipHash);
+    c.setCookie(SESSION_COOKIE, token, { maxAgeSec: config.sessionDays * 86400 });
+    c.sessionId = idHash;
+  };
+
+  // ── service ──────────────────────────────────────────────────────────────
+  r.get('/api/health', () => ({ ok: true, version: config.version, time: new Date().toISOString() }));
+
+  r.get('/api/config', (): AppConfig => ({
+    version: config.version,
+    providers: engine.listProviders(),
+    defaultProvider: engine.defaultProviderId(),
+    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled },
+    ocrEngines: { tesseract: ocr.tesseract().available, vision: engine.listProviders().some((p) => p.available && p.capabilities.vision) },
+    limits: { maxImageBytes: L.maxImageBytes, maxTextChars: L.maxTextChars },
+  }));
+
+  r.get('/api/usage', (c) => ({ day: today(), used: repos.usage.get(ownerOf(c), 'solve', today()), limit: dailyLimit(c) }), { auth: 'optional' });
+
+  // ── catalog ──────────────────────────────────────────────────────────────
+  r.get('/api/catalog', (c) => {
+    const q = parseQuery(catalogQuery, c.query);
+    const page = searchCatalog(index, {
+      q: q.q ?? '',
+      filters: {
+        subjects: (q.subject ?? '').split(',').filter(isSubjectId),
+        grade: q.grade ?? null,
+        author: q.author || null,
+        publisher: q.publisher || null,
+        yearFrom: q.yearFrom ?? null,
+        yearTo: q.yearTo ?? null,
+        includeUnknownYear: q.unknownYear === '1',
+        level: q.level ?? null,
+      },
+      sort: (q.sort ?? 'relevance') as CatalogSort,
+      page: q.page ?? 1,
+      pageSize: q.pageSize ?? 20,
+    });
+    const counts = repos.exercises.countsByTextbook();
+    return { ...page, exerciseCounts: Object.fromEntries(page.items.map((b) => [b.id, counts.get(b.id) ?? 0])) };
+  });
+
+  r.get('/api/catalog/:id', (c) => {
+    const b = index.byId.get(c.params.id ?? '');
+    if (!b) throw notFound('Учебник не найден');
+    return { textbook: b, exerciseCount: repos.exercises.countsByTextbook().get(b.id) ?? 0 };
+  });
+
+  // The cover of a textbook, fetched from the source site by the server (see covers.ts). `s=l` is the large picture.
+  r.get('/api/covers/:id', async (c) => {
+    const img = covers.enabled ? await covers.get(c.params.id ?? '', c.query.get('s') === 'l' ? 'large' : 'small') : null;
+    if (!img) throw notFound('Обложки нет');
+    const cache = 'public, max-age=604800, stale-while-revalidate=2592000';
+    if (c.req.headers['if-none-match'] === img.etag) return new RawReply(304, { ETag: img.etag, 'Cache-Control': cache }, null);
+    return new RawReply(200, {
+      'Content-Type': img.type,
+      'Content-Length': img.body.length,
+      ETag: img.etag,
+      'Cache-Control': cache,
+      // even if someone opens the image address itself, nothing in it can run
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    }, img.body);
+  }, { rate: { key: 'cover', max: 400, windowMs: 60_000 } });
+
+  r.get('/api/textbooks/:id/exercises', (c) => {
+    const b = index.byId.get(c.params.id ?? '');
+    if (!b) throw notFound('Учебник не найден');
+    const p = parseQuery(paging, c.query);
+    return repos.exercises.listForTextbook(b.id, p.limit, p.offset);
+  });
+
+  r.post('/api/exercises/lookup', async (c) => {
+    const b = await c.body(exerciseLookupSchema);
+    const book = textbookOr400(b.textbookId);
+    return { textbookId: book.id, number: b.number, matches: repos.exercises.byNumber(book.id, b.number) };
+  }, { rate: { key: 'lookup', max: 40, windowMs: 60_000 } });
+
+  // ── solving ──────────────────────────────────────────────────────────────
+  r.post('/api/solve', async (c): Promise<SolveResponse> => {
+    const body = await c.body(solveBody);
+    const owner = ownerOf(c);
+    const day = today();
+    const used = repos.usage.get(owner, 'solve', day);
+    const limit = dailyLimit(c);
+    const outcome = await engine.solve({ ...body, prefs: mergePrefs(body.prefs) }, { owner, quotaExceeded: used >= limit });
+    const usedNow = outcome.billable ? repos.usage.increment(owner, 'solve', day) : used;
+    remember(owner, outcome.result);
+    let saved = false;
+    if (c.user && body.save) {
+      repos.history.insert(c.user.id, outcome.result, false);
+      repos.history.prune(c.user.id, HISTORY_KEEP);
+      saved = true;
+    }
+    return { result: outcome.result, saved, usage: { day, used: usedNow, limit } };
+  }, { auth: 'optional', rate: { key: 'solve', max: L.solvePerMin, windowMs: 60_000, perUser: true } });
+
+  r.post('/api/ocr', async (c) => {
+    const b = await c.body(ocrRequestSchema);
+    const image = Buffer.from(b.image, 'base64');
+    if (image.length < 64) throw badRequest('Пустое или повреждённое изображение');
+    const owner = ownerOf(c);
+    const day = today();
+    const over = repos.usage.get(owner, 'ocr', day) >= dailyLimit(c);
+    let engineChoice = b.engine;
+    if (over) {
+      if (engineChoice === 'vision' || !ocr.tesseract().available) throw new ApiError(429, 'quota_exceeded', 'Дневной лимит распознавания через ИИ исчерпан и обновится завтра. Введите текст вручную.');
+      engineChoice = 'tesseract';
+    }
+    const result = await ocr.run({ image, mime: b.mime, engine: engineChoice, provider: b.provider ?? null, model: b.model ?? null, subjectHint: b.subjectHint ?? null });
+    if (result.provider !== 'tesseract') repos.usage.increment(owner, 'ocr', day);
+    return result;
+  }, { auth: 'optional', rate: { key: 'ocr', max: L.ocrPerMin, windowMs: 60_000, perUser: true }, bodyLimit: L.maxBodyBytes });
+
+  // ── accounts ─────────────────────────────────────────────────────────────
+  r.post('/api/auth/register', async (c) => {
+    if (!config.registrationEnabled) throw forbidden('Регистрация на этом сервере отключена');
+    const wait = limiter.check(`register:${c.ipHash}`, 6, 3600_000);
+    if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много регистраций с этого адреса. Попробуйте позже.', { retryAfterSec: wait });
+    const b = await c.body(registerSchema);
+    const problem = passwordProblem(b.password, b.login);
+    if (problem) throw badRequest(problem);
+    if (repos.users.byLogin(b.login)) throw conflict('Этот логин уже занят');
+    const { salt, hash, params } = await hashPassword(b.password);
+    let row;
+    try {
+      row = repos.users.create(b.login, b.displayName?.trim() || null, salt, hash, params);
+    } catch {
+      throw conflict('Этот логин уже занят');
+    }
+    startSession(c, row.id);
+    c.status = 201;
+    return { user: repos.users.toPublic(row) };
+  }, { auth: 'optional' });
+
+  // Only FAILED attempts are counted: many students share one IP (school Wi-Fi, mobile carrier NAT).
+  const failKeys = (c: Ctx, login: string): [string, string] => [`loginfail:ip:${c.ipHash}`, `loginfail:user:${login}`];
+  const failWait = (c: Ctx, login: string): number => {
+    const [ip, user] = failKeys(c, login);
+    return Math.max(limiter.exceeded(ip, L.authPer10Min, 600_000), limiter.exceeded(user, Math.min(10, L.authPer10Min), 600_000));
+  };
+  const failRecord = (c: Ctx, login: string): void => failKeys(c, login).forEach((k) => limiter.record(k));
+  const tooMany = (wait: number): ApiError => new ApiError(429, 'rate_limited', 'Слишком много неудачных попыток. Подождите немного.', { retryAfterSec: wait });
+
+  r.post('/api/auth/login', async (c) => {
+    const b = await c.body(loginSchema);
+    const wait = failWait(c, b.login);
+    if (wait) throw tooMany(wait);
+    const row = repos.users.byLogin(b.login);
+    const ok = row ? await verifyPassword(b.password, row.pass_salt, row.pass_hash, row.pass_params) : await verifyDummy(b.password);
+    if (!row || !ok) {
+      failRecord(c, b.login);
+      throw new ApiError(401, 'unauthorized', 'Неверный логин или пароль');
+    }
+    startSession(c, row.id);
+    return { user: repos.users.toPublic(row) };
+  }, { auth: 'optional' });
+
+  r.post('/api/auth/logout', (c) => {
+    if (c.sessionId) repos.sessions.delete(c.sessionId);
+    c.clearCookie(SESSION_COOKIE);
+    return { ok: true };
+  }, { auth: 'optional' });
+
+  r.get('/api/me', (c) => ({ user: c.user }), { auth: 'optional' });
+
+  r.patch('/api/me', async (c) => {
+    const u = userOf(c);
+    const b = await c.body(profileUpdateSchema);
+    const name = b.displayName?.trim() || null;
+    repos.users.setDisplayName(u.id, name);
+    return { user: { ...u, displayName: name } };
+  }, { auth: 'required' });
+
+  r.post('/api/me/password', async (c) => {
+    const u = userOf(c);
+    const b = await c.body(changePasswordSchema);
+    const wait = failWait(c, u.login);
+    if (wait) throw tooMany(wait);
+    const row = repos.users.byId(u.id);
+    if (!row || !(await verifyPassword(b.current, row.pass_salt, row.pass_hash, row.pass_params))) {
+      failRecord(c, u.login);
+      throw new ApiError(401, 'unauthorized', 'Текущий пароль указан неверно');
+    }
+    const problem = passwordProblem(b.next, u.login);
+    if (problem) throw badRequest(problem);
+    const h = await hashPassword(b.next);
+    repos.users.setPassword(u.id, h.salt, h.hash, h.params);
+    const revoked = c.sessionId ? repos.sessions.deleteOthers(u.id, c.sessionId) : 0;
+    return { ok: true, otherSessionsClosed: revoked };
+  }, { auth: 'required' });
+
+  r.delete('/api/me', async (c) => {
+    const u = userOf(c);
+    const b = await c.body(deleteAccountSchema);
+    const wait = failWait(c, u.login);
+    if (wait) throw tooMany(wait);
+    const row = repos.users.byId(u.id);
+    if (!row || !(await verifyPassword(b.password, row.pass_salt, row.pass_hash, row.pass_params))) {
+      failRecord(c, u.login);
+      throw new ApiError(401, 'unauthorized', 'Пароль указан неверно');
+    }
+    repos.users.delete(u.id); // history, favorites, sessions and settings go with it (ON DELETE CASCADE)
+    c.clearCookie(SESSION_COOKIE);
+    recent.delete(`u:${u.id}`);
+    log.info('account deleted');
+    return { ok: true };
+  }, { auth: 'required' });
+
+  r.get('/api/me/sessions', (c) => ({ sessions: repos.sessions.list(userOf(c).id, c.sessionId) }), { auth: 'required' });
+
+  r.delete('/api/me/sessions/:id', (c) => {
+    const u = userOf(c);
+    const n = repos.sessions.deleteByPublicId(u.id, c.params.id ?? '');
+    if (n === 0) throw notFound('Сеанс не найден');
+    return { ok: true };
+  }, { auth: 'required' });
+
+  r.post('/api/me/sessions/revoke-others', (c) => ({ closed: c.sessionId ? repos.sessions.deleteOthers(userOf(c).id, c.sessionId) : 0 }), { auth: 'required' });
+
+  r.get('/api/me/storage', (c) => {
+    const u = userOf(c);
+    return { history: repos.history.stats(u.id), favorites: repos.favorites.list(u.id).length, sessions: repos.sessions.list(u.id, c.sessionId).length };
+  }, { auth: 'required' });
+
+  r.get('/api/me/export', (c) => {
+    const u = userOf(c);
+    c.headers['Content-Disposition'] = 'attachment; filename="solvex-export.json"';
+    const s = repos.users.getSettings(u.id);
+    return { exportedAt: new Date().toISOString(), user: u, settings: s ? JSON.parse(s.json) : null, favorites: repos.favorites.list(u.id), history: repos.history.all(u.id) };
+  }, { auth: 'required', rate: { key: 'export', max: 6, windowMs: 3600_000, perUser: true } });
+
+  // ── history & favorites (account only; guests keep theirs on the device) ─
+  r.get('/api/history', (c) => {
+    const u = userOf(c);
+    const p = parseQuery(paging.extend({ q: z.string().trim().max(120).optional(), subject: z.string().max(30).optional(), favorite: z.enum(['0', '1']).optional() }), c.query);
+    return repos.history.list(u.id, { limit: p.limit, offset: p.offset, ...(p.q ? { q: p.q } : {}), ...(p.subject ? { subject: p.subject } : {}), ...(p.favorite === '1' ? { favorite: true } : {}) });
+  }, { auth: 'required' });
+
+  r.get('/api/history/:id', (c) => {
+    const item = repos.history.get(userOf(c).id, c.params.id ?? '');
+    if (!item) throw notFound('Запись не найдена');
+    return item;
+  }, { auth: 'required' });
+
+  r.post('/api/history', async (c) => {
+    const u = userOf(c);
+    const b = await c.body(historySaveBody);
+    const result = takeRecent(ownerOf(c), b.resultId);
+    if (!result) throw notFound('Этот результат уже недоступен для сохранения. Решите задание заново.');
+    repos.history.insert(u.id, result, b.favorite === true);
+    repos.history.prune(u.id, HISTORY_KEEP);
+    c.status = 201;
+    return { ok: true, id: result.id };
+  }, { auth: 'required' });
+
+  r.patch('/api/history/:id', async (c) => {
+    const b = await c.body(favoriteFlagBody);
+    if (repos.history.setFavorite(userOf(c).id, c.params.id ?? '', b.favorite) === 0) throw notFound('Запись не найдена');
+    return { ok: true };
+  }, { auth: 'required' });
+
+  r.delete('/api/history/:id', (c) => {
+    if (repos.history.delete(userOf(c).id, c.params.id ?? '') === 0) throw notFound('Запись не найдена');
+    return { ok: true };
+  }, { auth: 'required' });
+
+  r.delete('/api/history', (c) => ({ deleted: repos.history.clear(userOf(c).id, c.query.get('keepFavorites') === '1') }), { auth: 'required' });
+
+  r.get('/api/favorites', (c) => {
+    const kind = c.query.get('kind');
+    return { items: repos.favorites.list(userOf(c).id, kind === 'textbook' || kind === 'task' ? kind : undefined) };
+  }, { auth: 'required' });
+
+  r.put('/api/favorites', async (c) => {
+    const b = await c.body(favoriteSchema);
+    if (b.kind === 'textbook') textbookOr400(b.refId);
+    repos.favorites.add(userOf(c).id, b.kind, b.refId);
+    return { ok: true };
+  }, { auth: 'required' });
+
+  r.delete('/api/favorites', (c) => {
+    const b = favoriteSchema.safeParse({ kind: c.query.get('kind'), refId: c.query.get('refId') });
+    if (!b.success) throw badRequest('Укажите kind и refId');
+    repos.favorites.remove(userOf(c).id, b.data.kind, b.data.refId);
+    return { ok: true };
+  }, { auth: 'required' });
+
+  // ── settings sync ────────────────────────────────────────────────────────
+  r.get('/api/settings', (c) => {
+    const s = repos.users.getSettings(userOf(c).id);
+    return { settings: s ? JSON.parse(s.json) : null };
+  }, { auth: 'required' });
+
+  r.put('/api/settings', async (c) => {
+    const u = userOf(c);
+    const b = await c.body(settingsBlobSchema);
+    const stored = repos.users.getSettings(u.id);
+    if (stored && stored.updatedAt > b.updatedAt) return { applied: false, settings: JSON.parse(stored.json) };
+    repos.users.setSettings(u.id, JSON.stringify(b), b.updatedAt);
+    return { applied: true, settings: b };
+  }, { auth: 'required', bodyLimit: 256_000, rate: { key: 'settings', max: 60, windowMs: 60_000, perUser: true } });
+}

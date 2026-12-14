@@ -1,0 +1,367 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { DEFAULT_EXTERNAL_SOURCE_IDS, buildExternalLinks } from '../../shared/external.ts';
+import { crossCheck } from '../../shared/localSolver/answerCheck.ts';
+import { solveLocally } from '../../shared/localSolver/solve.ts';
+import { VARIANT_PLAN, detectCategory, gradeLabel, subjectById } from '../../shared/subjects.ts';
+import type { VariantSlot } from '../../shared/subjects.ts';
+import type {
+  AiPrefs, ProviderInfo, Provenance, ResultOrigin, SolutionVariant, SolveRequest, SolveResult, TaskCategory, TaskInfo, Textbook, VerificationInfo,
+} from '../../shared/types.ts';
+import type { Config } from '../config.ts';
+import { ApiError } from '../http.ts';
+import type { Logger } from '../logger.ts';
+import type { Repos } from '../repo.ts';
+import { findMatches } from './matching.ts';
+import type { AiProvider, RawSolution, RawVariant } from './types.ts';
+import { ProviderError } from './types.ts';
+
+export interface EngineDeps {
+  config: Config;
+  repos: Repos;
+  log: Logger;
+  providers: AiProvider[];
+  getTextbook: (id: string) => Textbook | undefined;
+  now?: () => number;
+}
+
+export interface SolveContext {
+  /** "u:<id>" or "g:<ip hash>": used as the voter id when a task text is contributed */
+  owner: string;
+  /** the daily limit of paid model calls is used up: only cached or built-in results are possible */
+  quotaExceeded?: boolean;
+}
+
+export interface SolveOutcome {
+  result: SolveResult;
+  /** true when a paid model was actually called (counts against the daily quota) */
+  billable: boolean;
+  cached: boolean;
+}
+
+export interface Engine {
+  listProviders(): ProviderInfo[];
+  defaultProviderId(): string | null;
+  getProvider(id: string): AiProvider | undefined;
+  solve(req: SolveRequest, ctx: SolveContext): Promise<SolveOutcome>;
+}
+
+const NOT_VERIFIED: VerificationInfo = { performed: false, method: 'none', verdict: 'unknown', note: 'Ответ не проверялся независимо: сверьте его с учителем или учебником.' };
+const MAX_INFLIGHT = 16;
+const CACHE_TTL_MS = 24 * 3600_000;
+const CACHE_MAX = 300;
+
+/** What is cached: the model's work, without anything that depends on the database or on the person. */
+interface Core {
+  answer: string | null;
+  variants: RawVariant[];
+  provenance: Provenance;
+  verification: VerificationInfo;
+  warnings: string[];
+}
+
+class TtlCache<T> {
+  private m = new Map<string, { v: T; exp: number }>();
+  private max: number;
+  private ttl: number;
+  private now: () => number;
+  constructor(max: number, ttl: number, now: () => number) {
+    this.max = max;
+    this.ttl = ttl;
+    this.now = now;
+  }
+  get(key: string): T | undefined {
+    const e = this.m.get(key);
+    if (!e) return undefined;
+    if (e.exp <= this.now()) {
+      this.m.delete(key);
+      return undefined;
+    }
+    this.m.delete(key);
+    this.m.set(key, e); // most recently used goes last
+    return e.v;
+  }
+  set(key: string, v: T): void {
+    this.m.delete(key);
+    this.m.set(key, { v, exp: this.now() + this.ttl });
+    while (this.m.size > this.max) {
+      const oldest = this.m.keys().next().value;
+      if (oldest === undefined) break;
+      this.m.delete(oldest);
+    }
+  }
+}
+
+/** Which variants to ask for: required ones first, then the optional ones the person switched on, capped by their limit. */
+export function buildPlan(category: TaskCategory, prefs: Pick<AiPrefs, 'autoShort' | 'showAlternatives' | 'autoCheck' | 'variants'>, providerMax = 4): VariantSlot[] {
+  const all = VARIANT_PLAN[category];
+  const slots = all.filter((s) => prefs.autoShort || s.kind !== 'short');
+  const core = slots.filter((s) => s.core);
+  const check = prefs.autoCheck ? slots.filter((s) => s.kind === 'check') : [];
+  const alt = prefs.showAlternatives ? slots.filter((s) => !s.core && s.kind !== 'check') : [];
+  const cap = Math.max(1, Math.min(prefs.variants, providerMax));
+  const chosen = new Set([...core, ...check, ...alt].slice(0, cap));
+  const plan = slots.filter((s) => chosen.has(s));
+  return plan.length > 0 ? plan : [all[0] as VariantSlot];
+}
+
+export function createEngine(deps: EngineDeps): Engine {
+  const { config, repos, log } = deps;
+  const now = deps.now ?? (() => Date.now());
+  const providers = new Map(deps.providers.map((p) => [p.id, p]));
+  const cache = new TtlCache<Core>(CACHE_MAX, CACHE_TTL_MS, now);
+  let inflight = 0;
+
+  const local: AiProvider = (() => {
+    const p = providers.get('local');
+    if (!p) throw new Error('The built-in provider "local" must be registered');
+    return p;
+  })();
+
+  const isAvailable = (p: AiProvider): boolean => p.info().available;
+
+  function defaultProviderId(): string | null {
+    const wanted = providers.get(config.ai.defaultProvider);
+    if (wanted && isAvailable(wanted)) return wanted.id;
+    const other = deps.providers.find((p) => p.id !== 'local' && isAvailable(p));
+    return other?.id ?? (isAvailable(local) ? 'local' : null);
+  }
+
+  function mapError(e: unknown, provider: AiProvider): ApiError | null {
+    if (!(e instanceof ProviderError)) return null;
+    log.warn('ai provider error', { provider: provider.id, kind: e.kind, status: e.status });
+    switch (e.kind) {
+      case 'auth':
+        return new ApiError(502, 'ai_unavailable', 'ИИ-провайдер отклонил ключ сервера или у него закончились средства. Это настройка сервера: сообщите администратору.');
+      case 'rate':
+        return new ApiError(429, 'rate_limited', 'ИИ-провайдер сейчас перегружен. Попробуйте через минуту.', { retryAfterSec: 30 });
+      case 'timeout':
+        return new ApiError(504, 'ai_failed', 'ИИ не успел ответить. Попробуйте ещё раз или выберите менее подробный режим.');
+      case 'unavailable':
+        return new ApiError(503, 'ai_unavailable', e.message);
+      case 'unsupported':
+        return new ApiError(422, 'unsupported_task', e.message);
+      case 'bad_output':
+        return new ApiError(502, 'ai_failed', 'ИИ вернул ответ в неожиданном виде. Попробуйте ещё раз.');
+      default:
+        return new ApiError(502, 'ai_failed', e.message);
+    }
+  }
+
+  async function callProvider(provider: AiProvider, input: Parameters<AiProvider['solve']>[0]): Promise<RawSolution> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await provider.solve(input, AbortSignal.timeout(config.ai.timeoutMs));
+      } catch (e) {
+        lastError = e;
+        if (!(e instanceof ProviderError && e.kind === 'bad_output')) break; // only malformed output is worth one more try
+      }
+    }
+    throw lastError;
+  }
+
+  function pickModel(provider: AiProvider, requested: string | null, warnings: string[]): string | null {
+    const info = provider.info();
+    if (!requested || provider.id === 'local') return null;
+    if (info.models.includes(requested)) return requested;
+    warnings.push(`Модель «${requested}» не разрешена на этом сервере, использована модель по умолчанию.`);
+    return null;
+  }
+
+  async function solve(req: SolveRequest, ctx: SolveContext): Promise<SolveOutcome> {
+    const prefs = req.prefs;
+    const warnings: string[] = [];
+    const textbook = req.textbookId ? deps.getTextbook(req.textbookId) ?? null : null;
+    if (req.textbookId && !textbook) throw new ApiError(400, 'bad_request', 'Такого учебника нет в каталоге');
+    if (req.text.length > config.limits.maxTextChars) throw new ApiError(400, 'bad_request', `Условие длиннее ${config.limits.maxTextChars} символов`);
+
+    let subject = req.subject;
+    if (textbook && textbook.subject !== subject) {
+      warnings.push(`Предмет изменён на «${subjectById(textbook.subject).name}»: так указано у выбранного учебника.`);
+      subject = textbook.subject;
+    }
+    let grade = req.grade;
+    if (grade === null && textbook?.grades.length === 1) grade = textbook.grades[0] ?? null;
+    else if (grade !== null && textbook && textbook.grades.length > 0 && !textbook.grades.includes(grade)) {
+      warnings.push(`Выбранный класс (${grade}) не совпадает с классом учебника (${gradeLabel(textbook.grades)}).`);
+    }
+    const number = req.exerciseNumber?.trim() || null;
+    let text = req.text.trim().replace(/\r/g, '');
+    const category = detectCategory(subject, text, req.taskType);
+
+    // 1) exact / similar tasks from the shared base (never presented as the publisher's original)
+    const matches = findMatches(repos, { textbook, number, text, subject });
+    warnings.push(...matches.warnings);
+    const exact = matches.exact;
+    if (prefs.preferExact && exact && exact.text !== text && (exact.verified || exact.confirmations >= 2)) {
+      text = exact.text;
+      warnings.push('Для решения взят текст задания из базы учебника (его подтвердили другие пользователи): он почти не отличается от введённого.');
+    }
+
+    // 2) which provider
+    const localTry = category === 'computational' ? solveLocally(text) : null;
+    const localOk = localTry?.ok === true;
+    const requestedId = prefs.provider ?? config.ai.defaultProvider;
+    let provider = providers.get(requestedId);
+    if (!provider) throw new ApiError(400, 'bad_request', `Неизвестный ИИ-провайдер «${requestedId}»`);
+    if (!isAvailable(provider)) {
+      const reason = provider.info().reason ?? 'провайдер недоступен';
+      if (localOk) {
+        warnings.push(`${provider.name} недоступен (${reason}); задание решено встроенным решателем.`);
+        provider = local;
+      } else {
+        throw new ApiError(503, 'ai_unavailable', `${provider.name} недоступен: ${reason}. Выберите другого провайдера в настройках или попросите администратора настроить ключ.`);
+      }
+    }
+    if (provider.id === 'local' && !localOk) {
+      throw new ApiError(422, 'unsupported_task', localTry && !localTry.ok ? `Встроенный решатель не справился: ${localTry.message}` : 'Встроенный решатель умеет только вычисления, уравнения и неравенства. Для этого задания выберите ИИ-провайдера.');
+    }
+
+    const task: TaskInfo = { text, subject, grade, textbookId: textbook?.id ?? null, exerciseNumber: number, origin: req.origin, category };
+
+    // 3) variants to ask for, cache
+    let used: AiProvider = provider;
+    let model = pickModel(used, prefs.model, warnings);
+    // "…и выполните проверку" in the task text makes the check variant part of the answer whatever the switch says
+    const wantsCheck = category === 'computational' && /провер(?:ку|ьте)/iu.test(text);
+    const planPrefs = { ...prefs, autoCheck: prefs.autoCheck || wantsCheck };
+    let plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
+    const keyFor = (p: AiProvider, m: string | null, pl: VariantSlot[]): string =>
+      createHash('sha256').update(JSON.stringify([text.replace(/\s+/g, ' '), subject, grade, category, task.textbookId, number, p.id, m, pl.map((s) => s.kind), prefs.profile, prefs.detail, prefs.length, prefs.difficulty, prefs.style, prefs.userNote.trim()])).digest('hex');
+    const key = keyFor(used, model, plan);
+
+    let core = used.id === 'local' ? undefined : cache.get(key);
+    let billable = false;
+    const fromCache = core !== undefined;
+
+    if (!core && used.id !== 'local' && ctx.quotaExceeded) {
+      if (!localOk) throw new ApiError(429, 'quota_exceeded', 'Дневной лимит запросов к ИИ исчерпан и обновится завтра. Вычисления и уравнения встроенный решатель решает без ограничений.');
+      warnings.push('Дневной лимит запросов к ИИ исчерпан, поэтому задание решено встроенным решателем.');
+      used = local;
+      model = null;
+      plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
+    }
+
+    if (!core) {
+      if (inflight >= MAX_INFLIGHT && used.id !== 'local') throw new ApiError(429, 'rate_limited', 'Сервер сейчас занят другими запросами. Повторите через несколько секунд.', { retryAfterSec: 5 });
+      inflight++;
+      try {
+        let raw: RawSolution | undefined;
+        try {
+          raw = await callProvider(used, { task, textbook, plan, prefs, model });
+          billable = used.id !== 'local';
+        } catch (e) {
+          const mapped = mapError(e, used);
+          if (!mapped) throw e;
+          if (used.id !== 'local' && localOk && mapped.code !== 'unsupported_task') {
+            warnings.push(`${used.name} не ответил (${mapped.message}). Задание решено встроенным решателем.`);
+            used = local;
+            model = null;
+            plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
+            raw = await callProvider(used, { task, textbook, plan, prefs, model });
+          } else throw mapped;
+        }
+        core = finalize(raw, used, task, plan, prefs, localOk);
+      } finally {
+        inflight--;
+      }
+      if (used.id !== 'local') cache.set(key, core);
+    }
+
+    // 4) contribute the task text (opt-in) so that other students can find it by textbook + number
+    if (req.contribute && textbook && number && req.origin !== 'catalog' && text.length >= 8) {
+      try {
+        repos.exercises.upsert({ textbookId: textbook.id, number, subject, grade, text, source: req.origin === 'ocr' ? 'ocr' : 'user', voter: ctx.owner });
+      } catch (e) {
+        log.warn('contribute failed', { err: (e as Error).message });
+      }
+    }
+
+    const id = randomUUID();
+    const seen = new Map<string, number>();
+    const variants: SolutionVariant[] = core.variants.map((v) => {
+      const n = (seen.get(v.kind) ?? 0) + 1;
+      seen.set(v.kind, n);
+      return { id: `${id}-${v.kind}${n > 1 ? `-${n}` : ''}`, kind: v.kind, title: v.title ?? slotTitle(category, v.kind), body: v.body };
+    });
+    const result: SolveResult = {
+      id,
+      createdAt: new Date(now()).toISOString(),
+      task,
+      answer: core.answer,
+      variants,
+      provenance: core.provenance,
+      verification: core.verification,
+      exactMatch: exact,
+      similar: matches.similar,
+      externalLinks: prefs.externalSearch
+        ? buildExternalLinks({ text, subject, grade, textbook, exerciseNumber: number }, prefs.externalSources.length ? prefs.externalSources : DEFAULT_EXTERNAL_SOURCE_IDS, prefs.searchEngine)
+        : [],
+      warnings: [...new Set([...warnings, ...core.warnings])],
+    };
+    return { result, billable: billable && !fromCache, cached: fromCache };
+  }
+
+  /** Verifies the answer independently where possible and builds the provenance label. */
+  function finalize(raw: RawSolution, provider: AiProvider, task: TaskInfo, plan: VariantSlot[], prefs: AiPrefs, localOk: boolean): Core {
+    if (provider.id === 'local') {
+      return {
+        answer: raw.answer,
+        variants: raw.variants,
+        provenance: { origin: 'local', provider: 'local', model: null, note: 'Решено встроенным точным решателем: без ИИ и без интернета.' },
+        verification: raw.verification ?? NOT_VERIFIED,
+        warnings: raw.warnings,
+      };
+    }
+    const check = task.category === 'computational' && localOk ? crossCheck(task.text, raw.answer) : null;
+
+    if (check?.verdict === 'mismatch') {
+      // The model contradicts the exact solver: show the exact solution, never the wrong one.
+      const exactSolution = solveLocally(task.text);
+      if (exactSolution.ok) {
+        const s = exactSolution.solution;
+        const rawLocal = plan.map((slot) => s.variants.find((v) => v.kind === slot.kind)).filter((v): v is (typeof s.variants)[number] => v !== undefined);
+        const variants: RawVariant[] = (rawLocal.length ? rawLocal : s.variants.slice(0, 1)).map((v) => ({ kind: v.kind, title: v.title, body: v.body }));
+        return {
+          answer: s.answer,
+          variants,
+          provenance: { origin: 'local', provider: 'local', model: null, note: 'Ответ ИИ не прошёл точную проверку и заменён решением встроенного решателя.' },
+          verification: s.verification,
+          warnings: [`ИИ-модель ответила «${raw.answer ?? '—'}», но точная проверка показала другой результат. Показано решение, проверенное встроенным решателем.`],
+        };
+      }
+    }
+
+    const model = raw.model;
+    const base = { answer: raw.answer, variants: raw.variants, warnings: raw.warnings };
+    if (check?.verdict === 'match') {
+      return { ...base, provenance: { origin: 'mixed' as ResultOrigin, provider: provider.id, model, note: 'Решение составил ИИ, ответ независимо проверен встроенным точным решателем.' }, verification: check };
+    }
+    const sc = raw.selfCheck;
+    let verification: VerificationInfo = check ?? NOT_VERIFIED;
+    const extra: string[] = [];
+    if (!check || check.verdict === 'unknown') {
+      if (sc?.verdict === 'error') {
+        verification = { performed: true, method: 'model', verdict: 'mismatch', note: sc.note ?? 'Модель сообщила, что нашла у себя ошибку.' };
+        extra.push('Модель сама отметила, что в её решении может быть ошибка: проверьте его особенно внимательно.');
+      } else if (sc?.verdict === 'doubt') {
+        verification = { performed: true, method: 'model', verdict: 'unknown', note: sc.note ?? 'Модель сомневается в ответе.' };
+        extra.push('Модель не уверена в ответе: сверьте его с учебником или учителем.');
+      } else if (sc?.verdict === 'ok') {
+        verification = { performed: true, method: 'model', verdict: 'unknown', note: 'Модель сама перепроверила решение. Это не независимая проверка.' };
+      }
+    }
+    return { ...base, warnings: [...base.warnings, ...extra], provenance: { origin: 'ai', provider: provider.id, model, note: 'Решение составлено ИИ-моделью.' }, verification };
+  }
+
+  return {
+    listProviders: () => deps.providers.map((p) => p.info()),
+    defaultProviderId,
+    getProvider: (id) => providers.get(id),
+    solve,
+  };
+}
+
+function slotTitle(category: TaskCategory, kind: RawVariant['kind']): string {
+  return VARIANT_PLAN[category].find((s) => s.kind === kind)?.title ?? 'Вариант';
+}

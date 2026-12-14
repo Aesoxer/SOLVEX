@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.sandbox
+data/*.sqlite
+data/*.sqlite-*
+data/uploads
+*.log
+data/cache
+e2e/shots

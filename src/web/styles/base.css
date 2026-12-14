@@ -1,0 +1,443 @@
+/* Tokens, reset, layout frame, glass material, motion rules. Colours and sizes below are only the first-paint defaults (Pure Black):
+   the settings engine overwrites them on <html> from the user's theme and sliders. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --bg-2: #050505;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --text: #f5f5f7;
+  --text-2: rgba(245, 245, 247, 0.68);
+  --text-3: rgba(245, 245, 247, 0.42);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  /* Apple's "system fills" and the hairline separator. They are derived from the text colour, so that every theme (dark or light) gets a matching set */
+  --fill: color-mix(in srgb, var(--text) 17%, transparent);
+  --fill-2: color-mix(in srgb, var(--text) 11%, transparent);
+  --fill-3: color-mix(in srgb, var(--text) 7%, transparent);
+  --sep: color-mix(in srgb, var(--text) 16%, transparent);
+  --green: #34c759;
+  --glass-rgb: 255, 255, 255;
+  --shadow-rgb: 0, 0, 0;
+  --accent: #f5f5f7;
+  --on-accent: #0b0b10;
+  --accent-soft: rgba(245, 245, 247, 0.16);
+  --answer: #f5f5f7;
+  --answer-soft: rgba(245, 245, 247, 0.1);
+  --on-answer: #0b0b10;
+  --glow-1: rgba(255, 255, 255, 0.045);
+  --glow-2: rgba(0, 0, 0, 0);
+  --ok: #3ddc97;
+  --warn: #ffb454;
+  --danger: #ff6b7a;
+  --glass-bg: rgba(26, 26, 30, 0.5);
+  --glass-blur: 24px;
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-gloss: 0.1;
+  --shadow-panel: 0 14px 40px rgba(0, 0, 0, 0.55);
+  --shadow-card: none;
+  --r: 24px;
+  --r-sm: 14px;
+  --r-lg: 36px;
+  --sp: 1;
+  --fs: 1;
+  --k: 1;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  /* the iOS text styles: caption 12, footnote 13, subheadline 14/15, body 17, title 3 20, title 2 22/24, large title 34 */
+  --t-xs: calc(0.75rem * var(--fs));
+  --t-sm: calc(0.8125rem * var(--fs));
+  --t-sub: calc(0.9375rem * var(--fs));
+  --t-md: calc(1.0625rem * var(--fs));
+  --t-lg: calc(1.25rem * var(--fs));
+  --t-xl: calc(1.5rem * var(--fs));
+  --t-title: calc(2.125rem * var(--fs));
+  --s1: calc(0.25rem * var(--sp));
+  --s2: calc(0.5rem * var(--sp));
+  --s3: calc(0.75rem * var(--sp));
+  --s4: calc(1rem * var(--sp));
+  --s5: calc(1.5rem * var(--sp));
+  --s6: calc(2.25rem * var(--sp));
+  --gutter: 1.25rem;
+  --nav-h: 60px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--t-md);
+  line-height: 1.36;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  -webkit-touch-callout: none;
+  overflow-x: hidden;
+}
+/* the interface is not text to select: only what people read and copy (answers, conditions, fields) can be selected */
+.bar,
+.nav,
+.btn,
+.icon-btn,
+.chip,
+.seg,
+.row,
+.tool-btn,
+.sheet-head {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.lock {
+  overflow: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(520px 360px at 88% -4%, var(--glow-1), transparent 70%), radial-gradient(460px 340px at -12% 36%, var(--glow-2), transparent 70%);
+}
+[data-glow='0'] body::before {
+  display: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+ul,
+ol {
+  margin: 0;
+}
+code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+svg {
+  flex: none;
+}
+::selection {
+  background: var(--accent-soft);
+}
+
+/* ── frame ─────────────────────────────────────────────────────────────── */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) calc(var(--nav-h) + env(safe-area-inset-bottom) + 3rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+.page > section,
+.sheet-body > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.row-btns {
+  display: flex;
+  gap: var(--s3);
+}
+.row-btns > .btn {
+  flex: 1;
+}
+.center {
+  text-align: center;
+}
+.muted {
+  color: var(--text-2);
+  font-size: var(--t-sub);
+  line-height: 1.4;
+}
+.hint {
+  color: var(--text-3);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.clamp-1,
+.clamp-2,
+.clamp-3,
+.clamp-4 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.clamp-1 {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.clamp-2 {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.clamp-3 {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.clamp-4 {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.h1 {
+  font-size: var(--t-title);
+  line-height: 1.1;
+  letter-spacing: -0.014em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+/* small section captions (grouped lists) */
+.label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-3);
+}
+/* a section of content (Subjects, Recent): the large bold heading of the App Store and Books, with a quiet hint beside it */
+.label-lg {
+  font-size: var(--t-xl);
+  letter-spacing: -0.016em;
+  text-transform: none;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+.label-lg + .label {
+  font-size: var(--t-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+}
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0 0.2rem;
+}
+.label-row .label:last-child {
+  text-align: right;
+}
+.link-btn {
+  color: var(--text);
+  font-size: var(--t-sub);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Apple-style header: nothing behind it over the large title; once the content scrolls under it, the content melts away into a soft blur (the "scroll edge" of iOS 26), no hard line */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  align-items: center;
+  height: calc(env(safe-area-inset-top) + 58px);
+  padding-top: env(safe-area-inset-top);
+  margin: 0 calc(var(--gutter) * -1);
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 66%, transparent) 62%, color-mix(in srgb, var(--bg) 0%, transparent) 100%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(1.6);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(1.6);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 100%);
+  transition: opacity calc(var(--k) * 220ms);
+}
+.bar[data-scrolled='1']::before {
+  opacity: 1;
+}
+[data-blur='0'] .bar::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(to bottom, var(--bg) 70%, color-mix(in srgb, var(--bg) 0%, transparent));
+}
+.bar-side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bar-side.end {
+  justify-content: flex-end;
+}
+.bar-title {
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--t-md);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity calc(var(--k) * 180ms);
+}
+.bar[data-scrolled='1'] .bar-title {
+  opacity: 1;
+}
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: -0.25rem;
+}
+
+/* ── liquid glass ──────────────────────────────────────────────────────── */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  /* no outline: a hairline of light on the rim and a brighter one on the top edge, as on iOS 26 glass */
+  box-shadow: var(--shadow-panel), inset 0 0 0 0.5px var(--glass-border), inset 0 1px 0 var(--glass-edge);
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, var(--glass-gloss)) 0%, rgba(255, 255, 255, 0) 48%);
+}
+[data-blur='0'] .glass,
+[data-blur='0'] .btn-glass,
+[data-blur='0'] .icon-btn,
+[data-blur='0'] .seg {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── motion ────────────────────────────────────────────────────────────── */
+/* screen transitions, entrances and springs live in motion.css */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes dotIn {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulseDot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-anim='none'] *,
+[data-anim='none'] *::before,
+[data-anim='none'] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* the spinner is information ("loading"), so it keeps turning even without decorative motion */
+[data-anim='none'] .spin {
+  animation-duration: 0.9s !important;
+}
+[data-anim='none'] .dot-loader i {
+  animation-duration: 1.2s !important;
+}

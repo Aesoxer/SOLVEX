@@ -1,0 +1,247 @@
+[
+  {
+    "id": "medinskiy-torkunov-istoriya-rossii-11-prosv",
+    "title": "История России",
+    "subtitle": "1945 год - начало XXI века",
+    "subject": "history",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": "История России (10-11) Базовый Гос.учебник",
+    "level": "basic",
+    "year": 2026,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/963973/"
+      }
+    ],
+    "notes": "Название напечатано как «История России. 1945 год - начало XXI века. 11 класс. Базовый уровень. Учебник. ФГОС». Указано 4 ISBN (разные тиражи), поэтому ISBN не указан."
+  },
+  {
+    "id": "yudovskaya-baranov-medyakov-vseobshchaya-istoriya-9-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Нового времени",
+    "subject": "history",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Юдовская А. Я.",
+      "Баранов П. А.",
+      "Медяков А. С."
+    ],
+    "publisher": "Просвещение",
+    "series": "История. Всеобщая история",
+    "level": null,
+    "year": 2025,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924891/"
+      }
+    ],
+    "notes": "На странице указано 2 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "vseobshchaya-istoriya-bojtsov-shukurov-6-russkoe-slovo",
+    "title": "Всеобщая история",
+    "subtitle": "История средних веков",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Бойцов М. А.",
+      "Шукуров Р. М."
+    ],
+    "publisher": "Русское слово",
+    "series": "Инновационная школа",
+    "level": null,
+    "year": 2024,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/962532/"
+      }
+    ],
+    "notes": "На странице указано 2 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "arsentev-danilov-istoriya-rossii-6-ch1-prosv",
+    "title": "История России",
+    "subtitle": "В 2-х частях. Часть 1",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Арсентьев Н. М.",
+      "Данилов А. А.",
+      "Стефанович П. С."
+    ],
+    "publisher": "Просвещение",
+    "series": "История России",
+    "level": null,
+    "year": 2024,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924878/"
+      }
+    ],
+    "notes": "Часть 1 из 2. На странице указано 2 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "chernikova-chilikin-istoriya-rossii-6-prosv",
+    "title": "История России",
+    "subtitle": "С древнейших времен до начала XVI века",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Черникова Т. В.",
+      "Чиликин К. П."
+    ],
+    "publisher": "Просвещение",
+    "series": "История России. Под ред. Мединского (6-9)",
+    "level": null,
+    "year": 2025,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/923956/"
+      }
+    ],
+    "notes": "На странице указано 3 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "lubchenkov-mikhailov-istoriya-rossii-6-mnemozina",
+    "title": "История России",
+    "subtitle": "С древнейших времен до конца XVI века",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Лубченков Ю. Н.",
+      "Михайлов В. В."
+    ],
+    "publisher": "Мнемозина",
+    "series": "История",
+    "level": null,
+    "year": 2013,
+    "edition": null,
+    "isbn": "978-5-346-02391-3",
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/387534/"
+      }
+    ],
+    "notes": "Более раннее издание (2013), как указано на странице."
+  },
+  {
+    "id": "bogolyubov-ivanova-gorodetskaya-obshchestvoznanie-8-prosv",
+    "title": "Обществознание",
+    "subtitle": null,
+    "subject": "social",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Боголюбов Л. Н.",
+      "Иванова Л. Ф.",
+      "Городецкая Н. И."
+    ],
+    "publisher": "Просвещение",
+    "series": "Обществознание. Боголюбов Л.Н",
+    "level": null,
+    "year": 2026,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924902/"
+      }
+    ],
+    "notes": "Напечатано как «Обществознание. 8 класс. Учебник. ФГОС». Указано 4 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "letyagin-geografiya-5-nachalnyy-kurs-prosv-ventana",
+    "title": "География",
+    "subtitle": "Начальный курс",
+    "subject": "geography",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Летягин А. А."
+    ],
+    "publisher": "Просвещение/Вентана-Граф",
+    "series": "География. Роза ветров (Алгоритм успеха)",
+    "level": null,
+    "year": 2021,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/338972/"
+      }
+    ],
+    "notes": "На странице указано 10 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "barinova-dronov-geografiya-8-prosv-binom",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Баринова И. И.",
+      "Дронов В. П."
+    ],
+    "publisher": "Просвещение/Бином",
+    "series": null,
+    "level": null,
+    "year": 2020,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/642871/"
+      }
+    ],
+    "notes": "Напечатано как «География. 8 класс. Учебник. ФГОС». Указано 3 ISBN, поэтому ISBN не указан."
+  }
+]

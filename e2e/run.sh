@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
+#
+#   bash e2e/run.sh                 smoke + motion + graph
+#   bash e2e/run.sh smoke graph     only the named ones
+#   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
+#
+# Needs Chromium for Playwright:  npx playwright install chromium   (the first time only)
+set -u
+cd "$(dirname "$0")/.."
+
+PORT="${E2E_PORT:-3100}"
+TMP="$(mktemp -d)"
+export SHOTS="${SHOTS:-$PWD/e2e/shots}"
+export BASE="http://127.0.0.1:${PORT}"
+mkdir -p "$SHOTS"
+SUITES=("$@")
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph)
+
+node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
+
+# the suites share one server and one IP: without this the global limit of 120 requests a minute stops a later suite
+NODE_ENV=production COOKIE_SECURE=false PORT="$PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" AI_DEFAULT_PROVIDER=local RATE_GLOBAL_PER_MIN=100000 \
+  DATABASE_PATH="$TMP/e2e.sqlite" COVER_CACHE_DIR="$TMP/covers" \
+  node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server.log" 2>&1 &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
+
+for _ in $(seq 1 60); do
+  curl -sf "$BASE/api/config" >/dev/null && break
+  kill -0 $SERVER 2>/dev/null || { echo "the server did not start:"; cat "$TMP/server.log"; exit 1; }
+  sleep 0.25
+done
+
+STATUS=0
+for s in "${SUITES[@]}"; do
+  echo "── $s ──────────────────────────────"
+  node "e2e/$s.mjs" || STATUS=1
+done
+if [ $STATUS -eq 0 ]; then
+  echo "e2e: all suites passed"
+else
+  echo "e2e: FAILED. Last lines of the server log (LOG_LEVEL=info shows every request):"
+  tail -n 12 "$TMP/server.log" | cut -c1-220
+fi
+exit $STATUS

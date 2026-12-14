@@ -1,0 +1,43 @@
+# SOLVEX — progress log (keep updated; lets a new session continue without re-reading everything)
+
+Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripping, `node:sqlite` (FTS5), React 19 + esbuild from
+/opt/npm-tools, zod, katex, Tesseract CLI (rus+eng). Decisions and their costs: `docs/decisions.md`.
+
+## State: feature-complete for the brief, polished, documented (2026-12-14)
+
+### Done
+- [x] shared: types, subjects, normalisation, catalog search (typo + keyboard-layout fixing), zod schemas, local solver
+- [x] data: 60 verified textbooks (`data/textbooks.json`, built by `scripts/build-catalog.ts`, checked by `scripts/check-catalog.ts`);
+      cover addresses for 59 of them (`data/covers.json`, `docs/covers.md`); no exercise texts (copyright) + `scripts/import-exercises.ts`
+- [x] server: http (router, cookies, CSRF, CSP, rate limits), SQLite repo layer, auth (scrypt, hashed session tokens), routes,
+      AI engine + providers (anthropic, openai-compatible, local), OCR (tesseract TSV + vision), cover proxy
+- [x] web: Apple-style dark UI (type ramp, inset lists, scroll-edge blur, Phosphor icons), motion system (springs, ghost screens,
+      cascades, FLIP, sheets), Obsidian-style subject graph on Home, screens Home/Catalog/Textbook/Task/Result/History/Scan/Settings/Account,
+      settings registry (75 settings, 10 categories, search, live preview, per-category reset, profiles, export/import)
+- [x] PWA: manifest, service worker (offline shell + cached catalog), icons, 12 iPhone launch pictures (`npm run icons`)
+- [x] tests: 104 unit/integration (`npm test`); browser suites smoke (31 checks), motion, graph (`npm run test:e2e`)
+- [x] README, `.env.example`, Dockerfile, docs
+- [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), git repository with
+      one commit ready to push (the sandbox has no valid GitHub token and no linked GitHub account, so nothing was pushed from here)
+- [x] security fix: `TRUST_PROXY` is now a hop count and the client address is taken from the RIGHT of X-Forwarded-For (it used to
+      be the left-most value, which a client can forge to walk around every per-IP limit); tests in `tests/clientIp.test.ts` and `tests/server.test.ts`
+
+### Last full check (2026-12-14)
+tsc (sandbox shim) clean · `npm test` 104/104 · `npm run test:e2e` all three suites pass · `check-catalog --strict` passes ·
+server boots from `dist/` + `data/` without `node_modules` (Docker runtime layout simulated by hand).
+
+## Not verified (say so in every report)
+- iOS Safari / WebKit (only Chromium available): backdrop-filter + mask edges, `linear()` springs, `@property` fades, launch pictures
+- real AI providers (no keys), live cover downloads (no internet), `docker build` (no daemon), real `npm run typecheck` (sandbox uses a React type shim)
+
+## Known limits (be honest in the final report)
+- Catalog is small (60 verified entries); ISBN unknown for 29; federal-list membership unconfirmed for all.
+- Exercise database starts empty (user opt-in sharing or operator import).
+- SQLite, single node. No background push (reminders only while the app is open).
+- Cannot deploy from the sandbox: the user must host the site over https to install it on iPhone.
+- Vibration is unsupported on iOS Safari; the setting says so.
+- Covers in e2e screenshots/video are generated test pictures, not publisher artwork.
+
+## Scratch (not part of the product)
+`.sandbox/` holds helper scripts used during development (screenshot walks, debug probes, a server wrapper). It is ignored by git
+and excluded from the zip.

@@ -1,0 +1,363 @@
+{
+ "about": "Адреса обложек скопированы дословно со страниц-источников (мета-тег og:image / основное изображение карточки). Сами картинки в репозитории не хранятся: сервер подгружает их по запросу и кэширует (см. docs/covers.md). Обложка — работа издательства.",
+ "retrieved": "2026-12-11",
+ "items": {
+  "afanasyeva-rainbow-english-2-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/924292/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924292/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/485974/",
+   "pageTitle": "Английский язык. 2 класс. Учебное пособие. Часть 2. ФГОС: Афанасьева, Михеева, Баранова"
+  },
+  "arsentev-danilov-istoriya-rossii-6-ch1-prosv": {
+   "url": "https://imo10.labirint.ru/books/924878/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924878/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924878/",
+   "pageTitle": "История России. 6 класс. Учебник. В 2-х частях. Часть 1. ФГОС: Арсентьев, Данилов, Стефанович"
+  },
+  "arsentev-danilov-kurukin-istoriya-rossii-8-ch1-prosv": {
+   "url": "https://imo10.labirint.ru/books/924882/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924882/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924882/",
+   "pageTitle": "История России. 8 класс. Учебник. Часть 1. ФГОС: Арсентьев, Данилов, Курукин"
+  },
+  "arsentev-danilov-kurukin-istoriya-rossii-8-ch2": {
+   "url": "https://imo10.labirint.ru/books/924883/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924883/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924883/",
+   "pageTitle": "История России. 8 класс. Учебник. Часть 2. ФГОС: Арсентьев, Данилов, Курукин"
+  },
+  "atanasyan-butuzov-kadomtsev-geometry-10-11": {
+   "url": "https://imo10.labirint.ru/books/690188/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690188/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/reviews/goods/690188/",
+   "pageTitle": "Книга: Геометрия. 10-11 классы. Базовый и углубленный уровни. Учебник. ФГОС - Атанасян, Бутузов, Кадомцев. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "barinova-dronov-geografiya-8-prosv-binom": {
+   "url": "https://imo10.labirint.ru/books/642871/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/642871/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/642871/",
+   "pageTitle": "География. 8 класс. Учебник. ФГОС: Баринова, Дронов"
+  },
+  "belyaev-dymshits-biology-10-prosv": {
+   "url": "https://imo10.labirint.ru/books/690267/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690267/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/690267",
+   "pageTitle": "Биология. 10 класс. Учебник. Базовый уровень. ФГОС: Беляев, Дымшиц, Саблина"
+  },
+  "belyaev-dymshits-biology-11-prosv": {
+   "url": "https://imo10.labirint.ru/books/690269/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690269/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/690269/",
+   "pageTitle": "Биология. 11 класс. Учебник. Базовый уровень. ФГОС: Беляев, Дымшиц, Бородин"
+  },
+  "biboletova-enjoy-english-11-basic-prosv": {
+   "url": "https://imo10.labirint.ru/books/751952/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/751952/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/751952/",
+   "pageTitle": "Английский язык. 11 класс. Учебник. Базовый уровень. ФГОС: Биболетова, Бабушис, Снежко"
+  },
+  "biboletova-enjoy-english-2-prosv": {
+   "url": "https://imo10.labirint.ru/books/924295/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924295/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924295/",
+   "pageTitle": "Английский язык. 2 класс. Учебное пособие. ФГОС: Биболетова, Денисенко, Трубанева"
+  },
+  "biboletova-enjoy-english-4-prosv": {
+   "url": "https://imo10.labirint.ru/books/1000751/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/1000751/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/1000751/",
+   "pageTitle": "Английский язык. 4 класс. Учебное пособие: Биболетова, Денисенко, Трубанева"
+  },
+  "biboletova-enjoy-english-5-6-titul": {
+   "url": "https://imo10.labirint.ru/books/223829/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/223829/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/223829/",
+   "pageTitle": "Enjoy English. Учебник. 5-6 класс (CDmp3): Биболетова, Трубанева, Добрынина"
+  },
+  "bogolyubov-ivanova-gorodetskaya-obshchestvoznanie-8-prosv": {
+   "url": "https://imo10.labirint.ru/books/924902/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924902/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924902/",
+   "pageTitle": "Обществознание. 8 класс. Учебник. ФГОС: Боголюбов, Иванова, Городецкая"
+  },
+  "bosova-informatics-5-intro-basic-prosv": {
+   "url": "https://imo10.labirint.ru/books/1024438/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/1024438/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/1024438/",
+   "pageTitle": "Информатика. Вводный курс. 5 класс. Базовый уровень. Учебник: Босова, Босова"
+  },
+  "bykova-spotlight-2-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/688731/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/688731/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/688731/",
+   "pageTitle": "Английский язык. 2 класс. Учебник. В 2-х частях. Часть 2. ФГОС: Быкова, Дули, Эванс"
+  },
+  "chernikova-chilikin-istoriya-rossii-6-prosv": {
+   "url": "https://imo10.labirint.ru/books/923956/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/923956/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/923956/",
+   "pageTitle": "История России 6 класс. С древнейших времен до начала XVI века. Учебник. ФГОС: Черникова, Чиликин"
+  },
+  "gabrielyan-chemistry-8-advanced-prosv": {
+   "url": "https://imo10.labirint.ru/books/1003129/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/1003129/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/1003129/",
+   "pageTitle": "Химия. 8 класс. Углубленный уровень. Учебник. ФГОС: Габриелян, Остроумов, Сладков"
+  },
+  "gabrielyan-chemistry-8-basic-prosv": {
+   "url": "https://imo10.labirint.ru/books/911722/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/911722/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/911722/",
+   "pageTitle": "Химия. 8 класс. Учебник. Базовый уровень. ФГОС: Габриелян, Остроумов, Сладков"
+  },
+  "gabrielyan-chemistry-9-basic-prosv": {
+   "url": "https://imo10.labirint.ru/books/924916/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924916/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924916/",
+   "pageTitle": "Химия. 9 класс. Учебник. Базовый уровень. ФГОС: Габриелян, Остроумов, Сладков"
+  },
+  "geography-10-11-maksakovsky-basic-prosv": {
+   "url": "https://imo10.labirint.ru/books/690157/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690157/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/690157/",
+   "pageTitle": "География. 10-11 класс. Учебник. Базовый уровень. ФГОС: Владимир Максаковский"
+  },
+  "geography-10-nikolina-gladkiy-prosv": {
+   "url": "https://imo10.labirint.ru/books/924954/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924954/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924954/",
+   "pageTitle": "География. 10 класс. Учебник. Базовый и углубленный уровни. ФГОС: Николина, Гладкий"
+  },
+  "geydman-math-1-part1-mcnmo": {
+   "url": "https://imo10.labirint.ru/books/810045/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/810045/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/810045/",
+   "pageTitle": "Книга: Математика. 1 класс. Учебник. В 2-х частях. Часть 1. ФГОС - Гейдман, Мишарина, Зверева. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "kasyanov-physics-11-prosv-drofa": {
+   "url": "https://imo10.labirint.ru/books/766494/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/766494/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/766494/",
+   "pageTitle": "Физика. 11 класс. Учебник. Базовый уровень. ФГОС: Валерий Касьянов"
+  },
+  "kuzovlev-lapa-peregudova-english-9": {
+   "url": "https://imo10.labirint.ru/books/689126/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/689126/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/689126/",
+   "pageTitle": "Английский язык. 9 класс. Учебник. ФГОС: Кузовлев, Перегудова, Лапа"
+  },
+  "letyagin-geografiya-5-nachalnyy-kurs-prosv-ventana": {
+   "url": "https://imo10.labirint.ru/books/338972/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/338972/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/338972/",
+   "pageTitle": "География. 5 класс. Начальный курс. Учебник. ФГОС: Александр Летягин"
+  },
+  "literature-10-korovin-kapitanova-vershinina-prosv-advanced-ch1": {
+   "url": "https://imo10.labirint.ru/books/690096/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690096/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/690096/",
+   "pageTitle": "Литература. 10 класс. Учебник. Углублённый уровень. В 2-х частях. Часть 1. ФГОС: Коровин, Капитанова, Вершинина"
+  },
+  "literature-11-korovin-vershinina-goltsova-prosv-advanced-ch1": {
+   "url": "https://imo10.labirint.ru/books/690098/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690098/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/690098/",
+   "pageTitle": "Литература. 11 класс. Учебник. Углублённый уровень. В 2-х частях. Часть 1. ФГОС: Коровин, Вершинина, Гальцова"
+  },
+  "literature-2-climanova-goretskiy-prosv-ch1": {
+   "url": "https://imo10.labirint.ru/books/688359/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/688359/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/688359/",
+   "pageTitle": "Книга: Литературное чтение. 2 класс. Учебник. Часть 1. ФГОС - Климанова, Горецкий, Виноградская. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "literature-3-climanova-goretskiy-prosv-ch1": {
+   "url": "https://imo10.labirint.ru/books/1006581/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/1006581/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/1006581/",
+   "pageTitle": "Книга: Литературное чтение. 3 класс. Учебное пособие. Часть 1 - Климанова, Горецкий, Виноградская. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "literature-6-korovina-polukhina-zhuravlev-prosv-ch1": {
+   "url": "https://imo10.labirint.ru/books/911705/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/911705/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/911705/",
+   "pageTitle": "Книга: Литература. 6 класс. Учебник. Часть 1. ФГОС - Коровина, Полухина, Журавлев. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "literature-9-korovina-zhuravlev-korovin-prosv-ch1": {
+   "url": "https://imo10.labirint.ru/books/924816/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924816/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924816/",
+   "pageTitle": "Книга: Литература. 9 класс. Учебник. В 2-х частях. Часть 1. ФГОС - Коровина, Коровин, Журавлев. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "lubchenkov-mikhailov-istoriya-rossii-6-mnemozina": {
+   "url": "https://imo10.labirint.ru/books/387534/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/387534/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/387534/",
+   "pageTitle": "История России с древнейших времен до конца XVI века. 6 класс. Учебник. ФГОС: Лубченков, Михайлов"
+  },
+  "makarychev-algebra-7-advanced-prosv": {
+   "url": "https://imo10.labirint.ru/books/689382/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/689382/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/689382/",
+   "pageTitle": "Книга: Алгебра. 7 класс. Учебник. Углублённый уровень. ФП. ФГОС - Макарычев, Миндюк, Нешков. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "makarychev-algebra-8-advanced-prosv": {
+   "url": "https://imo10.labirint.ru/books/689383/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/689383/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/689383/",
+   "pageTitle": "Книга: Алгебра. 8 класс. Учебник. Углублённый уровень. ФП. ФГОС - Макарычев, Миндюк, Нешков"
+  },
+  "medinskiy-torkunov-istoriya-rossii-11-prosv": {
+   "url": "https://imo10.labirint.ru/books/963973/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/963973/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/963973/",
+   "pageTitle": "История России. 1945 год - начало XXI века. 11 класс. Базовый уровень. Учебник. ФГОС: Мединский, Торкунов"
+  },
+  "merzlyak-polyakov-geometry-8-advanced-prosv": {
+   "url": "https://imo10.labirint.ru/books/659849/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/659849/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/659849/",
+   "pageTitle": "Книга: Геометрия. 8 класс. Учебник. Углубленный уровень. ФГОС - Мерзляк, Поляков. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "merzlyak-polyakov-geometry-9-advanced-prosv": {
+   "url": "https://imo10.labirint.ru/books/700952/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/700952/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/700952/",
+   "pageTitle": "Книга: Геометрия. 9 класс. Учебник. Углубленный уровень. ФГОС - Мерзляк, Поляков. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "mordkovich-algebra-10-11-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/1024345/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/1024345/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/1024345/",
+   "pageTitle": "Книга: Алгебра и начала мат. анализа. 10 класс. Базовый и углубленный уровни. Учебное пособие. Часть 2 - Мордкович, Семенов, Мардахаева. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "moro-matematika-4-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/481031/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/481031/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/481031/",
+   "pageTitle": "Книга: Математика. 4 класс. Учебник. В 2-х частях. Часть 2. ФГОС - Моро, Волкова, Бантова. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "moro-math-2-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/688658/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/688658/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/688658",
+   "pageTitle": "Книга: Математика. 2 класс. Учебник. В 2-х частях. Часть 2. ФГОС - Моро, Волкова, Бантова. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "moro-math-3-part1-prosv": {
+   "url": "https://imo10.labirint.ru/books/325641/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/325641/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/325641/",
+   "pageTitle": "Книга: Математика. 3 класс. В 2-х частях. Часть 1. Учебник. ФГОС - Моро, Волкова, Бантова. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "moro-math-3-part2-prosv": {
+   "url": "https://imo10.labirint.ru/books/325642/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/325642/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/325642/",
+   "pageTitle": "Книга: Математика. 3 класс. В 2-х частях. Часть 2. Учебник. ФГОС - Моро, Волкова, Бантова. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "myakishev-physics-10-prosv": {
+   "url": "https://imo10.labirint.ru/books/690223/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/690223/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/reviews/goods/690223/",
+   "pageTitle": "Физика. 10 класс. Учебник. Базовый и углубленный уровни. ФГОС: Мякишев, Буховцев, Сотский"
+  },
+  "pasechnik-biology-5-prosv": {
+   "url": "https://imo10.labirint.ru/books/911721/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/911721/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/reviews/goods/911721/",
+   "pageTitle": "Биология. 5 класс. Учебник. Базовый уровень. ФГОС: Пасечник, Суматохин, Гапонюк"
+  },
+  "pasechnik-biology-8-prosv": {
+   "url": "https://imo10.labirint.ru/books/924923/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924923/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924923/",
+   "pageTitle": "Биология. 8 класс. Учебник. Базовый уровень. ФГОС: Пасечник, Суматохин, Гапонюк"
+  },
+  "peryshkin-physics-7-ekzamen": {
+   "url": "https://imo10.labirint.ru/books/970646/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/970646/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/970646/",
+   "pageTitle": "Физика. 7 класс. Учебник. ФГОС: Александр Перышкин"
+  },
+  "polyakov-eremin-informatics-10-part1-prosv": {
+   "url": "https://imo10.labirint.ru/books/773209/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/773209/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/583938/",
+   "pageTitle": "Информатика. 10 класс. Учебник. Базовый и углубленный уровни. В 2-х частях. Часть 1. ФГОС: Поляков, Еремин"
+  },
+  "rudnitskaya-matematika-4-part1-prosv": {
+   "url": "https://imo10.labirint.ru/books/579289/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/579289/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/579289/",
+   "pageTitle": "Книга: Математика. 4 класс. Учебник. Часть 1. ФГОС - Рудницкая, Юдачева. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "russian-2-kanakina-goretskiy-prosv-ch1": {
+   "url": "https://imo10.labirint.ru/books/911680/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/911680/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/911680/",
+   "pageTitle": "Книга: Русский язык. 2 класс. Учебник. Часть 1. ФГОС - Канакина, Горецкий. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "russian-5-razumovskaya-lvova-drofa": {
+   "url": "https://imo10.labirint.ru/books/341932/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/341932/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/reviews/goods/341932/",
+   "pageTitle": "Книга: Русский язык. 5 класс. Учебник. ФГОС - Разумовская, Львова, Капинос. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "russian-8-shmelev-savchuk-florenskaya-prosv": {
+   "url": "https://imo10.labirint.ru/books/662680/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/662680/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/662680/",
+   "pageTitle": "Книга: Русский язык. 8 класс. Учебник с приложением. ФГОС - Шмелев, Савчук, Флоренская. Купить книгу, читать рецензии | Лабиринт"
+  },
+  "semakin-informatics-10-basic-prosv-binom": {
+   "url": "https://imo10.labirint.ru/books/367038/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/367038/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/reviews/goods/367038/",
+   "pageTitle": "Информатика. 10 класс. Базовый уровень. Учебник. ФГОС: Семакин, Хеннер, Шеина"
+  },
+  "semakin-informatics-11-basic-fp-prosv-binom": {
+   "url": "https://imo10.labirint.ru/books/595326/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/595326/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/595326/",
+   "pageTitle": "Информатика. 11 класс. Учебник. Базовый уровень. ФП: Семакин, Хеннер, Шеина"
+  },
+  "social-6-nasonova-soboleva-prosv": {
+   "url": "https://imo10.labirint.ru/books/761529/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/761529/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/761529/",
+   "pageTitle": "Обществознание. 6 класс. Учебник. ФГОС: Насонова, Соболева"
+  },
+  "suvorova-algebra-9-prosv": {
+   "url": "https://content.img-gorod.ru/pim/products/images/7a/6e/018ee212-9512-7d54-a2c1-c16539c07a6e.jpg",
+   "small": "https://content.img-gorod.ru/pim/products/images/7a/6e/018ee212-9512-7d54-a2c1-c16539c07a6e.jpg?width=608&height=876",
+   "source": "https://www.chitai-gorod.ru/product/algebra-9-klass-uchebnik-2732197",
+   "pageTitle": "Алгебра. 9 класс. Учебник (Светлана Суворова) купить книгу в Читай-городе (978-5-09-071594-2)"
+  },
+  "vanyushkina-yudovskaya-baranov-vseobshchaya-istoriya-7-prosv": {
+   "url": "https://content.img-gorod.ru/pim/products/images/6d/9d/018ee210-2d0f-7791-ae6a-db66cc7d6d9d.jpg",
+   "small": "https://content.img-gorod.ru/pim/products/images/6d/9d/018ee210-2d0f-7791-ae6a-db66cc7d6d9d.jpg?width=608&height=876",
+   "source": "https://www.chitai-gorod.ru/product/vseobshchaya-istoriya-istoriya-novogo-vremeni-7-klass-uchebnoe-posobie-dlya-obshcheobrazovatelnyh-organizaciy-2731925",
+   "pageTitle": "Всеобщая история. История Нового времени. 7 класс. Учебное пособие для общеобразовательных организаций"
+  },
+  "volobuev-klokov-karpachev-istoriya-rossii-10-basic": {
+   "url": "https://imo10.labirint.ru/books/755318/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/755318/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/755318/",
+   "pageTitle": "История России. Начало XX - начало XXI века. 10 класс. Базовый уровень. Учебник. ФГОС. ИКС: Волобуев, Клоков, Карпачев"
+  },
+  "vseobshchaya-istoriya-bojtsov-shukurov-6-russkoe-slovo": {
+   "url": "https://imo10.labirint.ru/books/962532/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/962532/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/962532/",
+   "pageTitle": "Всеобщая История. 6 класс. История средних веков. ФГОС: Бойцов, Шукуров"
+  },
+  "yudovskaya-baranov-medyakov-vseobshchaya-istoriya-9-prosv": {
+   "url": "https://imo10.labirint.ru/books/924891/cover.jpg/484-0",
+   "small": "https://imo10.labirint.ru/books/924891/cover.jpg/242-0",
+   "source": "https://www.labirint.ru/books/924891/",
+   "pageTitle": "Всеобщая история. История Нового времени. 9 класс. Учебник. ФГОС: Юдовская, Баранов, Медяков"
+  }
+ },
+ "missing": {
+  "kuzovlev-lapa-peregudova-english-8": "На странице-источнике только картинка-заглушка, настоящей обложки нет"
+ }
+}

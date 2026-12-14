@@ -1,0 +1,616 @@
+/* Motion layer: springs, screen transitions, entrances, the sliding thumb.
+   Every duration is multiplied by --k, which the settings engine sets (animation style x speed; 0 = no motion).
+   Only transform and opacity are animated, so the work stays on the GPU. */
+
+/* ── springs ───────────────────────────────────────────────────────────── */
+:root {
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --spring-soft: cubic-bezier(0.3, 1.2, 0.55, 1);
+  --spring-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* a real damped spring where the browser can draw one (Safari 17.2+, Chrome 113+); the curves above stand in elsewhere */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.0337, 0.1206, 0.241, 0.3783, 0.5192, 0.6538, 0.775, 0.8787, 0.9628, 1.027, 1.0726, 1.1014, 1.1161, 1.1195, 1.1143, 1.1032, 1.0883, 1.0718, 1.0549, 1.039, 1.0248, 1.0128, 1.0031, 0.9958, 0.9907, 0.9875, 0.986, 0.9857, 0.9865, 0.9879, 0.9897, 0.9917, 0.9937, 0.9956, 0.9973, 1);
+    --spring-soft: linear(0, 0.0216, 0.0779, 0.1572, 0.2503, 0.3496, 0.4495, 0.5457, 0.6352, 0.716, 0.7872, 0.8484, 0.8996, 0.9415, 0.9747, 1.0001, 1.0189, 1.0319, 1.0401, 1.0446, 1.046, 1.0451, 1.0427, 1.0391, 1.0348, 1.0303, 1.0257, 1.0212, 1.0171, 1.0133, 1.01, 1.0072, 1.0048, 1.0028, 1.0013, 1.0001, 1);
+    --spring-gentle: linear(0, 0.0147, 0.0531, 0.1078, 0.173, 0.2441, 0.3175, 0.3907, 0.4615, 0.5287, 0.5914, 0.6489, 0.701, 0.7477, 0.7892, 0.8255, 0.8572, 0.8845, 0.9078, 0.9275, 0.9441, 0.9578, 0.9691, 0.9783, 0.9856, 0.9914, 0.9959, 0.9994, 1.0019, 1.0038, 1.005, 1.0058, 1.0062, 1.0063, 1.0062, 1.006, 1);
+  }
+}
+
+/* ── colours that can be animated: a theme change fades instead of flashing ───────────────── */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #050505; }
+@property --surface { syntax: '<color>'; inherits: true; initial-value: #0c0c0e; }
+@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #151518; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #f5f5f7; }
+@property --text-2 { syntax: '<color>'; inherits: true; initial-value: rgba(245, 245, 247, 0.68); }
+@property --text-3 { syntax: '<color>'; inherits: true; initial-value: rgba(245, 245, 247, 0.42); }
+@property --line { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.14); }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #f5f5f7; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #0b0b10; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: rgba(245, 245, 247, 0.16); }
+@property --answer { syntax: '<color>'; inherits: true; initial-value: #f5f5f7; }
+@property --on-answer { syntax: '<color>'; inherits: true; initial-value: #0b0b10; }
+@property --glow-1 { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.045); }
+@property --glow-2 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+html.theming {
+  transition: --bg calc(var(--k) * 420ms) var(--ease), --bg-2 calc(var(--k) * 420ms) var(--ease), --surface calc(var(--k) * 420ms) var(--ease),
+    --surface-2 calc(var(--k) * 420ms) var(--ease), --text calc(var(--k) * 420ms) var(--ease), --text-2 calc(var(--k) * 420ms) var(--ease),
+    --text-3 calc(var(--k) * 420ms) var(--ease), --line calc(var(--k) * 420ms) var(--ease), --accent calc(var(--k) * 420ms) var(--ease),
+    --on-accent calc(var(--k) * 420ms) var(--ease), --accent-soft calc(var(--k) * 420ms) var(--ease), --answer calc(var(--k) * 420ms) var(--ease),
+    --on-answer calc(var(--k) * 420ms) var(--ease), --glow-1 calc(var(--k) * 420ms) var(--ease), --glow-2 calc(var(--k) * 420ms) var(--ease);
+}
+
+/* ── screens: where they come from depends on where you are going ─────────────────────────── */
+[data-trans='1'] .route {
+  /* `backwards`, not `both`: a finished animation must not leave a transform behind (it would trap fixed-position children) */
+  animation: routeTab calc(var(--k) * 360ms) var(--ease) backwards;
+}
+[data-trans='1'] .route[data-dir='fwd'] {
+  animation-name: routeFwd;
+  animation-duration: calc(var(--k) * 440ms);
+}
+[data-trans='1'] .route[data-dir='back'] {
+  animation-name: routeBack;
+  animation-duration: calc(var(--k) * 360ms);
+}
+[data-trans='1'] .route[data-dir='none'] {
+  animation: none;
+}
+@keyframes routeTab {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes routeFwd {
+  from {
+    opacity: 0;
+    transform: translate3d(34px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes routeBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── entrances: the parts of a screen arrive one after another ─────────────────────────────── */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+:is(.page, .sheet-body) > :nth-child(1) {
+  --i: 0;
+}
+:is(.page, .sheet-body) > :nth-child(2) {
+  --i: 1;
+}
+:is(.page, .sheet-body) > :nth-child(3) {
+  --i: 2;
+}
+:is(.page, .sheet-body) > :nth-child(4) {
+  --i: 3;
+}
+:is(.page, .sheet-body) > :nth-child(5) {
+  --i: 4;
+}
+:is(.page, .sheet-body) > :nth-child(6) {
+  --i: 5;
+}
+:is(.page, .sheet-body) > :nth-child(7) {
+  --i: 6;
+}
+:is(.page, .sheet-body) > :nth-child(8) {
+  --i: 7;
+}
+:is(.page, .sheet-body) > :nth-child(9) {
+  --i: 8;
+}
+:is(.page, .sheet-body) > :nth-child(n + 10) {
+  --i: 9;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(1) {
+  --ri: 0;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(2) {
+  --ri: 1;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(3) {
+  --ri: 2;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(4) {
+  --ri: 3;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(5) {
+  --ri: 4;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(6) {
+  --ri: 5;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(7) {
+  --ri: 6;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(8) {
+  --ri: 7;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(9) {
+  --ri: 8;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(10) {
+  --ri: 9;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(11) {
+  --ri: 10;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(12) {
+  --ri: 11;
+}
+:is(.group, .shelf, .quick, .themes, .hscroll) > :nth-child(n + 13) {
+  --ri: 0;
+}
+
+/* --base is when this part starts, in ms: the parts of a freshly opened screen start one after another;
+   whatever appears later (a list that finished loading) starts at once (the route gets data-settled) */
+.route,
+.sheet {
+  --base: 0ms;
+}
+[data-stagger='1'] .route:not([data-settled]) .page > * {
+  --base: calc(50ms + var(--i, 9) * 46ms);
+}
+[data-stagger='1'] .sheet-root[data-shown='1'] .sheet-body > * {
+  --base: calc(150ms + var(--i, 6) * 42ms);
+}
+[data-trans='1'] .page > :not(.bar):not(.hero-wrap) {
+  animation: rise calc(var(--k) * 560ms) var(--ease) backwards;
+  animation-delay: calc(var(--k) * var(--base, 0ms));
+}
+[data-stagger='1'] .sheet-root[data-shown='1'] .sheet-body > * {
+  animation: rise calc(var(--k) * 480ms) var(--ease) backwards;
+  animation-delay: calc(var(--k) * var(--base, 0ms));
+}
+[data-stagger='1'] :is(.group, .shelf, .quick, .themes, .hscroll) > * {
+  animation: rowIn calc(var(--k) * 440ms) var(--ease) backwards;
+  animation-delay: calc(var(--k) * (var(--base, 0ms) + var(--ri, 0) * 28ms));
+}
+
+/* ── the sliding thumb under the selected item (segmented controls, the bottom bar) ─────────── */
+.thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: var(--tw, 0px);
+  height: var(--th, 0px);
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity calc(var(--k) * 200ms);
+}
+.thumb > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+}
+[data-thumb='1'] > .thumb {
+  opacity: 1;
+}
+[data-thumb='1'][data-ready='1'] > .thumb {
+  transition: transform calc(var(--k) * 520ms) var(--spring-soft), width calc(var(--k) * 520ms) var(--spring-soft), height calc(var(--k) * 520ms) var(--spring-soft), opacity calc(var(--k) * 200ms);
+}
+[data-thumb] > :is(button, a) {
+  position: relative;
+  z-index: 1;
+}
+/* with a working thumb the selected item has no background of its own: the thumb is its background */
+.seg[data-thumb='1'] > button[aria-pressed='true'],
+.nav-pill[data-thumb='1'] > .nav-item[aria-current='page'] {
+  background: transparent;
+}
+.seg[data-thumb] > button,
+.nav-pill[data-thumb] > .nav-item {
+  transition: color calc(var(--k) * 340ms) var(--ease), transform calc(var(--k) * 260ms) var(--spring);
+}
+.nav-item:active {
+  transform: scale(0.92);
+}
+.nav-item[aria-current='page'] svg {
+  animation: navHop calc(var(--k) * 560ms) var(--spring) backwards;
+}
+@keyframes navHop {
+  from {
+    transform: translate3d(0, 5px, 0) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ── switch: the knob stretches under the finger ───────────────────────── */
+.switch:not(:disabled):active .switch-knob {
+  width: 33px;
+}
+.switch[data-on='1']:not(:disabled):active .switch-knob {
+  transform: translateX(14px);
+}
+
+/* ── press feedback ────────────────────────────────────────────────────── */
+.shelf-item .cover {
+  transition: transform calc(var(--k) * 260ms) var(--spring);
+}
+.shelf-item:active .cover {
+  transform: scale(0.96);
+}
+.quick-btn,
+.chip,
+.star-btn,
+.tool-btn,
+.theme-card > button {
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: calc(var(--k) * 160ms), calc(var(--k) * 160ms), calc(var(--k) * 160ms), calc(var(--k) * 260ms);
+  transition-timing-function: var(--ease), var(--ease), var(--ease), var(--spring);
+}
+.quick-btn:active,
+.chip:active,
+.tool-btn:active {
+  transform: scale(0.95);
+}
+.star-btn:active {
+  transform: scale(0.88);
+}
+.chip[aria-pressed='true'] svg {
+  animation: popIn calc(var(--k) * 360ms) var(--spring) backwards;
+}
+.pop svg {
+  animation: starPop calc(var(--k) * 640ms) var(--spring);
+}
+@keyframes starPop {
+  0% {
+    transform: scale(0.4) rotate(-28deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ── dots ──────────────────────────────────────────────────────────────── */
+.hero-wrap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.meter > :nth-child(1) {
+  --mi: 0;
+}
+.meter > :nth-child(2) {
+  --mi: 1;
+}
+.meter > :nth-child(3) {
+  --mi: 2;
+}
+.meter > :nth-child(4) {
+  --mi: 3;
+}
+.meter > :nth-child(5) {
+  --mi: 4;
+}
+.meter > :nth-child(6) {
+  --mi: 5;
+}
+.meter > :nth-child(7) {
+  --mi: 6;
+}
+.meter > :nth-child(8) {
+  --mi: 7;
+}
+.meter > :nth-child(9) {
+  --mi: 8;
+}
+.meter > :nth-child(10) {
+  --mi: 9;
+}
+.meter > :nth-child(11) {
+  --mi: 10;
+}
+.meter > :nth-child(12) {
+  --mi: 11;
+}
+.meter > :nth-child(13) {
+  --mi: 12;
+}
+.meter > :nth-child(14) {
+  --mi: 13;
+}
+.meter > :nth-child(15) {
+  --mi: 14;
+}
+.meter > :nth-child(16) {
+  --mi: 15;
+}
+.meter > :nth-child(17) {
+  --mi: 16;
+}
+.meter > :nth-child(18) {
+  --mi: 17;
+}
+.meter > :nth-child(19) {
+  --mi: 18;
+}
+.meter > :nth-child(20) {
+  --mi: 19;
+}
+.meter i.on {
+  animation: meterPop calc(var(--k) * 560ms) var(--spring) backwards;
+  animation-delay: calc(var(--k) * (var(--base, 0ms) + var(--mi, 0) * 34ms));
+}
+@keyframes meterPop {
+  from {
+    transform: scale(0.2);
+    background-color: var(--line-strong);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ── sheets, toasts, banners ───────────────────────────────────────────── */
+.toast.leaving {
+  animation: toastOut calc(var(--k) * 260ms) var(--ease) forwards;
+}
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+}
+.banner {
+  animation: bannerIn calc(var(--k) * 520ms) var(--spring) backwards;
+}
+@keyframes bannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+.empty-icon {
+  animation: popIn calc(var(--k) * 520ms) var(--spring) backwards;
+  animation-delay: calc(var(--k) * 140ms);
+}
+
+/* ── a solution: it appears, the variants cross-fade, the hidden answer comes into focus ─────── */
+.answer-text {
+  animation: focusIn calc(var(--k) * 640ms) var(--ease) backwards;
+  animation-delay: calc(var(--k) * (var(--base, 0ms) + 180ms));
+}
+@keyframes focusIn {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.swap {
+  animation: swapIn calc(var(--k) * 380ms) var(--ease) backwards;
+}
+@keyframes swapIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.blurred {
+  transition: filter calc(var(--k) * 600ms) var(--ease);
+}
+
+/* ── work in progress: a light that travels ────────────────────────────── */
+.solving {
+  position: relative;
+  overflow: hidden;
+}
+.solving::after,
+.shot.scanning::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, var(--text), transparent);
+  opacity: 0;
+  animation: travel 1.5s var(--sheet-ease) infinite;
+}
+.shot {
+  position: relative;
+}
+.shot.scanning::after {
+  top: 0;
+  bottom: auto;
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--text) 38%, transparent) 70%, var(--text) 71%, transparent 72%);
+  opacity: 0;
+  animation: sweep 2.1s ease-in-out infinite alternate;
+}
+@keyframes travel {
+  from {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(263%);
+  }
+}
+@keyframes sweep {
+  from {
+    opacity: 0.85;
+    top: -46px;
+  }
+  to {
+    opacity: 0.85;
+    top: 100%;
+  }
+}
+.viewfinder i {
+  animation: breathe 3.2s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(var(--bx, 0), var(--by, 0));
+    opacity: 1;
+  }
+}
+.viewfinder i:nth-child(1) {
+  --bx: 4px;
+  --by: 4px;
+}
+.viewfinder i:nth-child(2) {
+  --bx: -4px;
+  --by: 4px;
+}
+.viewfinder i:nth-child(3) {
+  --bx: 4px;
+  --by: -4px;
+}
+.viewfinder i:nth-child(4) {
+  --bx: -4px;
+  --by: -4px;
+}
+
+/* ── the ask pill wakes up when there is something to send ─────────────── */
+.ask-go {
+  transition: transform calc(var(--k) * 360ms) var(--spring);
+}
+.ask[data-has='1'] .ask-go {
+  animation: nudge calc(var(--k) * 520ms) var(--spring);
+}
+@keyframes nudge {
+  from {
+    transform: scale(0.82);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ── scrolling: the big title gives way to the compact one ─────────────── */
+.page-head {
+  opacity: calc(1 - var(--prog, 0));
+  transform: translate3d(0, calc(var(--prog, 0) * -12px), 0);
+}
+[data-anim='none'] .page-head {
+  opacity: 1;
+  transform: none;
+}
+.order {
+  position: relative;
+}
+
+/* ── the screen that is leaving: a frozen picture on top of the new one, which fades or slides away ── */
+.ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ghost,
+.ghost * {
+  pointer-events: none !important;
+}
+.ghost .route,
+.ghost .route * {
+  animation: none !important;
+  transition: none !important;
+}
+.ghost[data-dir='tab'] {
+  animation: ghostTab calc(var(--k) * 240ms) var(--ease) forwards;
+}
+.ghost[data-dir='fwd'] {
+  animation: ghostFwd calc(var(--k) * 400ms) var(--ease) forwards;
+}
+.ghost[data-dir='back'] {
+  animation: ghostBack calc(var(--k) * 400ms) var(--ease) forwards;
+}
+@keyframes ghostTab {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ghostFwd {
+  to {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+}
+@keyframes ghostBack {
+  to {
+    opacity: 0;
+    transform: translate3d(36px, 0, 0);
+  }
+}

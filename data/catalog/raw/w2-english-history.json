@@ -1,0 +1,194 @@
+[
+  {
+    "id": "arsentev-danilov-kurukin-istoriya-rossii-8-ch1-prosv",
+    "title": "История России",
+    "subtitle": "Часть 1",
+    "subject": "history",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Арсентьев Н. М.",
+      "Данилов А. А.",
+      "Курукин И. В."
+    ],
+    "publisher": "Просвещение",
+    "series": "История России",
+    "level": null,
+    "year": 2025,
+    "edition": null,
+    "isbn": "978-5-09-102254-4",
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924882/"
+      }
+    ],
+    "notes": "На загруженной странице указано несколько ISBN; показан первый. Страница сообщает, что книга одобрена Министерством образования; федеральный перечень не упомянут."
+  },
+  {
+    "id": "arsentev-danilov-kurukin-istoriya-rossii-8-ch2",
+    "title": "История России",
+    "subtitle": "Часть 2",
+    "subject": "history",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Арсентьев Н. М.",
+      "Данилов А. А.",
+      "Курукин И. В."
+    ],
+    "publisher": null,
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/924883/"
+      }
+    ],
+    "notes": "Для этой части получено только название из результатов поиска; издательство, год и ISBN не подтверждены. Полные имена авторов взяты со страницы части 1 того же коллектива."
+  },
+  {
+    "id": "vanyushkina-yudovskaya-baranov-vseobshchaya-istoriya-7-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Нового времени",
+    "subject": "history",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Ванюшкина Л. М.",
+      "Юдовская А. Я.",
+      "Баранов П. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": 2020,
+    "edition": null,
+    "isbn": "978-5-09-023134-3",
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Читай-город - карточка книги",
+        "url": "https://www.chitai-gorod.ru/product/vseobshchaya-istoriya-istoriya-novogo-vremeni-7-klass-uchebnoe-posobie-dlya-obshcheobrazovatelnyh-organizaciy-2731925"
+      }
+    ],
+    "notes": "В заголовке страницы «Учебное пособие», а в поле «тип материала» — «Учебник»; оставлено как на странице. Страница называет УМК «Всеобщая история. Вигасин А.А., Сороко-Цюпа О.С. (5-9)». Другие ISBN на странице относятся к другим тиражам. Федеральный перечень на странице не упомянут."
+  },
+  {
+    "id": "volobuev-klokov-karpachev-istoriya-rossii-10-basic",
+    "title": "История России",
+    "subtitle": "Начало XX - начало XXI века",
+    "subject": "history",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Волобуев",
+      "Клоков",
+      "Карпачев"
+    ],
+    "publisher": null,
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/755318/"
+      }
+    ],
+    "notes": "Получено только название из результатов поиска (10 класс, базовый уровень, авторы по фамилиям). Инициалы отчеств, издательство («ИКС» встречается только в названии) и год не подтверждены."
+  },
+  {
+    "id": "kuzovlev-lapa-peregudova-english-8",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Лапа Н.",
+      "Перегудова Э.",
+      "Кузовлев В."
+    ],
+    "publisher": null,
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Читай-город - карточка книги",
+        "url": "https://www.chitai-gorod.ru/product/angliyskiy-yazyk-8-klass-uchebnik-360859"
+      }
+    ],
+    "notes": "Название и авторы взяты из поискового фрагмента книжного магазина. Инициалы имён — по именам, показанным на странице; инициалы отчеств, издательство и год не подтверждены."
+  },
+  {
+    "id": "kuzovlev-lapa-peregudova-english-9",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Кузовлев В.",
+      "Перегудова Э.",
+      "Лапа Н."
+    ],
+    "publisher": null,
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Лабиринт - карточка книги",
+        "url": "https://www.labirint.ru/books/689126/"
+      }
+    ],
+    "notes": "Название (с пометкой ФГОС) и фамилии авторов взяты из поискового фрагмента. Инициалы имён — со страницы 8 класса того же коллектива; инициалы отчеств, издательство и год не подтверждены."
+  },
+  {
+    "id": "starlight-english-7-advanced",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      7
+    ],
+    "authors": [],
+    "publisher": null,
+    "series": "Starlight",
+    "level": "advanced",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": null,
+    "sources": [
+      {
+        "title": "Knizhka.world - карточка книги",
+        "url": "https://knizhka.world/en/product/starlight-anglijskij-yazyk-7-klass-uchebnik-uglublyonnyj-uroven"
+      }
+    ],
+    "notes": "Level 'Углублённый уровень' and grade 7 from the page title in a search snippet. Authors, publisher and year not shown in the retrieved text, so authors is empty."
+  }
+]

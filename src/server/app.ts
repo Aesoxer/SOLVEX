@@ -1,0 +1,153 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Textbook } from '../shared/types.ts';
+import type { Engine } from './ai/engine.ts';
+import type { OcrService } from './ai/ocr.ts';
+import { SESSION_COOKIE, hashToken } from './auth.ts';
+import type { Config } from './config.ts';
+import type { Ctx } from './http.ts';
+import { ApiError, RateLimiter, RawReply, Router, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, unauthorized } from './http.ts';
+import type { CoverService } from './covers.ts';
+import type { Logger } from './logger.ts';
+import type { Repos } from './repo.ts';
+import { registerRoutes } from './routes.ts';
+
+export interface AppDeps {
+  config: Config;
+  repos: Repos;
+  engine: Engine;
+  ocr: OcrService;
+  catalog: Textbook[];
+  covers: CoverService;
+  log: Logger;
+}
+
+export interface App {
+  handle(req: IncomingMessage, res: ServerResponse): void;
+  close(): void;
+  router: Router;
+}
+
+export function createApp(deps: AppDeps): App {
+  const { config, repos, log } = deps;
+  const router = new Router();
+  const limiter = new RateLimiter();
+  registerRoutes(router, { ...deps, limiter });
+
+  async function dispatch(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    applySecurityHeaders(res, config);
+    const method = (req.method ?? 'GET').toUpperCase();
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://localhost');
+    } catch {
+      res.writeHead(400);
+      res.end();
+      return;
+    }
+    const pathname = url.pathname;
+    if (!pathname.startsWith('/api/')) {
+      if (!serveStatic(req, res, config.webDir, pathname)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not found');
+      }
+      return;
+    }
+
+    const started = Date.now();
+    const ip = clientIp(req, config.trustProxy);
+    const ipHash = hashIp(ip);
+    let status = 500;
+    let who = 'guest';
+    try {
+      // covers are many small cacheable images with a limit of their own, they must not eat the general budget
+      const wait = pathname.startsWith('/api/covers/') ? 0 : limiter.check(`global:${ipHash}`, config.limits.globalPerMin, 60_000);
+      if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много запросов. Подождите немного.', { retryAfterSec: wait });
+      const m = router.match(method, pathname);
+      if (m === null) throw new ApiError(404, 'not_found', 'Такого адреса нет');
+      if (m === 'method') throw new ApiError(405, 'bad_request', 'Этот метод здесь не поддерживается');
+      if (method !== 'GET' && method !== 'HEAD') checkCsrf(req, config);
+
+      const cookies: string[] = [];
+      const opts = m.route.opts;
+      const ctx: Ctx = {
+        req,
+        res,
+        url,
+        method,
+        params: m.params,
+        query: url.searchParams,
+        ip,
+        ipHash,
+        userAgent: String(req.headers['user-agent'] ?? '').slice(0, 200),
+        cookies: parseCookies(req.headers.cookie),
+        user: null,
+        sessionId: null,
+        status: 200,
+        headers: {},
+        async body(schema) {
+          const raw = await readJson(req, opts.bodyLimit ?? 64_000);
+          const parsed = schema.safeParse(raw);
+          if (!parsed.success) {
+            throw badRequest(parsed.error.issues[0]?.message ?? 'Некорректные данные', parsed.error.issues.slice(0, 5).map((i) => ({ path: i.path.join('.'), message: i.message })));
+          }
+          return parsed.data;
+        },
+        setCookie: (name, value, o) => void cookies.push(serializeCookie(name, value, config, o)),
+        clearCookie: (name) => void cookies.push(serializeCookie(name, '', config, { maxAgeSec: 0 })),
+      };
+
+      const token = ctx.cookies[SESSION_COOKIE];
+      if (token && token.length <= 128) {
+        const idHash = hashToken(token);
+        const s = repos.sessions.get(idHash);
+        if (s) {
+          ctx.user = repos.users.toPublic(s.user);
+          ctx.sessionId = idHash;
+          who = 'user';
+          if (Date.now() - s.lastSeenAt > 600_000) repos.sessions.touch(idHash);
+        }
+      }
+      if (opts.auth === 'required' && !ctx.user) throw unauthorized();
+      if (opts.rate) {
+        const key = `${opts.rate.key}:${opts.rate.perUser && ctx.user ? `u:${ctx.user.id}` : `ip:${ipHash}`}`;
+        const w = limiter.check(key, opts.rate.max, opts.rate.windowMs);
+        if (w) throw new ApiError(429, 'rate_limited', `Слишком много запросов. Повторите через ${w} с.`, { retryAfterSec: w });
+      }
+
+      const out = await m.route.handler(ctx);
+      if (cookies.length) res.setHeader('Set-Cookie', cookies);
+      status = ctx.status;
+      if (out instanceof RawReply) {
+        status = out.status;
+        res.writeHead(out.status, out.headers);
+        res.end(out.body ?? undefined);
+      } else if (out === undefined) {
+        status = 204;
+        res.writeHead(204, ctx.headers);
+        res.end();
+      } else sendJson(res, ctx.status, out, ctx.headers);
+    } catch (e) {
+      const err = e instanceof ApiError ? e : new ApiError(500, 'internal', 'Внутренняя ошибка сервера');
+      if (!(e instanceof ApiError)) log.error('unhandled error', { path: pathname, err: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+      status = err.status;
+      if (!res.headersSent) sendError(res, err);
+      else res.end();
+    } finally {
+      log.info('api', { m: method, p: pathname, s: status, ms: Date.now() - started, who });
+    }
+  }
+
+  return {
+    router,
+    handle(req, res) {
+      dispatch(req, res).catch((e: unknown) => {
+        log.error('dispatch failed', { err: e instanceof Error ? e.message : String(e) });
+        if (!res.headersSent) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Internal error');
+        } else res.end();
+      });
+    },
+    close: () => limiter.stop(),
+  };
+}

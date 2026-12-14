@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import { textbookSchema } from '../shared/schemas.ts';
+import type { Textbook } from '../shared/types.ts';
+import type { App } from './app.ts';
+import { createApp } from './app.ts';
+import { createEngine } from './ai/engine.ts';
+import type { Engine } from './ai/engine.ts';
+import { createOcrService } from './ai/ocr.ts';
+import { createCoverService } from './covers.ts';
+import type { CoverService } from './covers.ts';
+import type { OcrService } from './ai/ocr.ts';
+import { createAnthropicProvider } from './ai/providers/anthropic.ts';
+import { createLocalProvider } from './ai/providers/local.ts';
+import { createOpenAiProvider } from './ai/providers/openai.ts';
+import type { AiProvider } from './ai/types.ts';
+import type { Config } from './config.ts';
+import { openDb } from './db.ts';
+import type { Db } from './db.ts';
+import { createLogger, registerSecret } from './logger.ts';
+import type { Logger } from './logger.ts';
+import { createRepos } from './repo.ts';
+import type { Repos } from './repo.ts';
+
+export function loadCatalog(file: string): Textbook[] {
+  const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  const list = Array.isArray(raw) ? raw : (raw as { textbooks?: unknown }).textbooks;
+  return z.array(textbookSchema).parse(list) as Textbook[];
+}
+
+export interface Context {
+  config: Config;
+  db: Db;
+  repos: Repos;
+  engine: Engine;
+  ocr: OcrService;
+  covers: CoverService;
+  app: App;
+  log: Logger;
+  catalog: Textbook[];
+  close(): void;
+}
+
+/** Wires everything together. Tests pass their own providers and an in-memory database. */
+export function buildContext(config: Config, extra: { providers?: AiProvider[]; log?: Logger; covers?: CoverService } = {}): Context {
+  registerSecret(config.ai.anthropic.apiKey);
+  registerSecret(config.ai.openai.apiKey);
+  const log = extra.log ?? createLogger(config.logLevel);
+  const covers = extra.covers ?? createCoverService({ config, log });
+  const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate(b));
+  const db = openDb(config.dbPath);
+  const repos = createRepos(db);
+  const providers = extra.providers ?? [createLocalProvider(), createAnthropicProvider(config), createOpenAiProvider(config)];
+  const byId = new Map(catalog.map((b) => [b.id, b]));
+  const engine = createEngine({ config, repos, log, providers, getTextbook: (id) => byId.get(id) });
+  const ocr = createOcrService({ config, log, providers, catalog });
+  const app = createApp({ config, repos, engine, ocr, catalog, covers, log });
+
+  const maintain = (): void => {
+    try {
+      repos.sessions.purgeExpired();
+      repos.usage.purgeBefore(new Date(Date.now() - 3 * 86400_000).toISOString().slice(0, 10));
+    } catch (e) {
+      log.warn('maintenance failed', { err: (e as Error).message });
+    }
+  };
+  maintain();
+  const timer = setInterval(maintain, 3600_000);
+  timer.unref();
+
+  return {
+    config, db, repos, engine, ocr, covers, app, log, catalog,
+    close() {
+      clearInterval(timer);
+      app.close();
+      db.close();
+    },
+  };
+}
