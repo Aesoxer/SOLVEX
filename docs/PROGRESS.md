@@ -10,7 +10,7 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] data: 60 verified textbooks (`data/textbooks.json`, built by `scripts/build-catalog.ts`, checked by `scripts/check-catalog.ts`);
       cover addresses for 59 of them (`data/covers.json`, `docs/covers.md`); no exercise texts (copyright) + `scripts/import-exercises.ts`
 - [x] server: http (router, cookies, CSRF, CSP, rate limits), SQLite repo layer, auth (scrypt, hashed session tokens), routes,
-      AI engine + providers (anthropic, openai-compatible, local), OCR (tesseract TSV + vision), cover proxy
+      AI engine + providers (groq `qwen/qwen3.8-27b`, gemini, anthropic, openai-compatible, local; retries on 429/5xx), OCR (tesseract TSV + vision), cover proxy
 - [x] web: Apple-style dark UI (type ramp, inset lists, scroll-edge blur, Phosphor icons), motion system (springs, ghost screens,
       cascades, FLIP, sheets), Obsidian-style subject graph on Home, screens Home/Catalog/Textbook/Task/Result/History/Scan/Settings/Account,
       settings registry (75 settings, 10 categories, search, live preview, per-category reset, profiles, export/import)

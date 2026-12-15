@@ -32,8 +32,11 @@ policy strict (`img-src 'self'`). See `docs/covers.md`. Cost: live fetching depe
 shops keeping their pages.
 
 ## 6. AI behind a provider seam, keys only on the server
-`AiProvider` (`src/server/ai/types.ts`) is the only thing the engine knows. Anthropic, any OpenAI-compatible API and the
-built-in solver implement it. For computational tasks the engine cross-checks a model's final answer against the built-in
+`AiProvider` (`src/server/ai/types.ts`) is the only thing the engine knows. Groq (default model `qwen/qwen3.8-27b`), Google
+Gemini (through its OpenAI-compatible endpoint), Anthropic, any OpenAI-compatible API and the built-in solver implement it;
+Groq, Gemini and OpenAI share one chat-completions implementation (`providers/chat.ts`) that drops optional fields
+(`response_format`, reasoning options) and retries once when a model rejects them, strips `<think>` blocks from answers,
+and retries once on 429/5xx (honouring `Retry-After` up to 4 s). Keys are read only on the server. For computational tasks the engine cross-checks a model's final answer against the built-in
 solver where it can, and the result says whether the answer was AI-only, source-based or combined. Cost: an extra
 code path per provider; models that cannot return the requested JSON shape are reported as `bad_output`, not hidden.
 

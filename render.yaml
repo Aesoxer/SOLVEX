@@ -28,5 +28,6 @@ services:
         value: "1"
       - key: REGISTRATION_ENABLED
         value: "false"
-      # The AI key is NOT listed here on purpose: add ANTHROPIC_API_KEY (or OPENAI_API_KEY) afterwards in the service's
-      # Environment tab. Until then SOLVEX uses its built-in solver and says so on the home screen.
+      # The AI key is NOT listed here on purpose: add GROQ_API_KEY (default model qwen/qwen3.8-27b) and/or GEMINI_API_KEY
+      # afterwards in the service's Environment tab (ANTHROPIC_API_KEY / OPENAI_API_KEY also work, none is required).
+      # Until then SOLVEX uses its built-in solver and says so on the home screen.

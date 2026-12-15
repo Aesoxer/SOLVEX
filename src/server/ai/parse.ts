@@ -26,6 +26,23 @@ export function extractJson(text: string): unknown {
   throw new ProviderError('bad_output', 'Модель вернула ответ не в том формате');
 }
 
+/**
+ * Reasoning models (Qwen, DeepSeek...) may leave their chain of thought in the text between <think> tags. It is not
+ * part of the answer, and its braces would confuse the JSON search below.
+ */
+export function stripReasoning(text: string): string {
+  let t = text.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '');
+  // some chat templates open the tag themselves, so only the closing one comes back: everything before it is reasoning
+  const close = /<\/(?:think|thinking|reasoning)>/gi;
+  let end = -1;
+  for (let m = close.exec(t); m; m = close.exec(t)) end = m.index + m[0].length;
+  if (end >= 0) t = t.slice(end);
+  // an unfinished block: the answer was cut inside the reasoning, so there is no answer in it
+  const open = /<(?:think|thinking|reasoning)>/i.exec(t);
+  if (open) t = t.slice(0, open.index);
+  return t.trim();
+}
+
 const KIND_ALIASES: Record<string, VariantKind> = {
   detail: 'detailed', details: 'detailed', step_by_step: 'detailed', steps: 'detailed', brief: 'short', notebook: 'short', concise: 'short',
   alt: 'alternative', other: 'alternative', verification: 'check', verify: 'check', checking: 'check', complete: 'full', explanation: 'rule',

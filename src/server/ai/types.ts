@@ -42,11 +42,14 @@ export type ProviderErrorKind = 'auth' | 'rate' | 'timeout' | 'bad_output' | 'un
 export class ProviderError extends Error {
   kind: ProviderErrorKind;
   status: number | undefined;
-  constructor(kind: ProviderErrorKind, message: string, status?: number) {
+  /** how long the provider asked to wait before the next request (Retry-After), when it said */
+  retryAfterMs: number | undefined;
+  constructor(kind: ProviderErrorKind, message: string, status?: number, retryAfterMs?: number) {
     super(message);
     this.name = 'ProviderError';
     this.kind = kind;
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 

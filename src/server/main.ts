@@ -11,6 +11,8 @@ import { createCoverService } from './covers.ts';
 import type { CoverService } from './covers.ts';
 import type { OcrService } from './ai/ocr.ts';
 import { createAnthropicProvider } from './ai/providers/anthropic.ts';
+import { createGeminiProvider } from './ai/providers/gemini.ts';
+import { createGroqProvider } from './ai/providers/groq.ts';
 import { createLocalProvider } from './ai/providers/local.ts';
 import { createOpenAiProvider } from './ai/providers/openai.ts';
 import type { AiProvider } from './ai/types.ts';
@@ -43,14 +45,14 @@ export interface Context {
 
 /** Wires everything together. Tests pass their own providers and an in-memory database. */
 export function buildContext(config: Config, extra: { providers?: AiProvider[]; log?: Logger; covers?: CoverService } = {}): Context {
-  registerSecret(config.ai.anthropic.apiKey);
-  registerSecret(config.ai.openai.apiKey);
+  for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey]) registerSecret(key);
   const log = extra.log ?? createLogger(config.logLevel);
   const covers = extra.covers ?? createCoverService({ config, log });
   const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate(b));
   const db = openDb(config.dbPath);
   const repos = createRepos(db);
-  const providers = extra.providers ?? [createLocalProvider(), createAnthropicProvider(config), createOpenAiProvider(config)];
+  // the order matters: when the preferred provider has no key, the first one below that has a key answers
+  const providers = extra.providers ?? [createLocalProvider(), createGroqProvider(config), createGeminiProvider(config), createAnthropicProvider(config), createOpenAiProvider(config)];
   const byId = new Map(catalog.map((b) => [b.id, b]));
   const engine = createEngine({ config, repos, log, providers, getTextbook: (id) => byId.get(id) });
   const ocr = createOcrService({ config, log, providers, catalog });

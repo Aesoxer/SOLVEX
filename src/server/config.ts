@@ -8,6 +8,10 @@ export interface ProviderConfig {
   defaultModel: string | null;
   vision: boolean;
   jsonMode: boolean;
+  /** answer length limit of this provider; null or absent = the general AI_MAX_OUTPUT_TOKENS */
+  maxOutputTokens?: number | null;
+  /** extra request fields of this vendor (Groq/Qwen: reasoning_format, reasoning_effort) */
+  extraBody?: Record<string, unknown>;
 }
 
 export interface Config {
@@ -40,6 +44,8 @@ export interface Config {
     defaultProvider: string;
     timeoutMs: number;
     maxOutputTokens: number;
+    groq: ProviderConfig;
+    gemini: ProviderConfig;
     anthropic: ProviderConfig;
     openai: ProviderConfig;
     tesseractPath: string;
@@ -70,15 +76,35 @@ export function proxyHops(v: string | undefined): number {
   return /^[1-5]$/.test(t) ? Number(t) : 0;
 }
 const list = (v: string | undefined): string[] => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+/** The value when it is one of the allowed words, otherwise null (an unknown word is never sent to a provider). */
+const oneOf = (v: string | undefined, allowed: readonly string[]): string | null => {
+  const t = (v ?? '').trim().toLowerCase();
+  return allowed.includes(t) ? t : null;
+};
+const cleanUrl = (v: string | undefined, d: string): string => ((v ?? '').trim() || d).replace(/\/+$/, '');
 
 /** Project root: two levels above src/server and dist/server alike. */
 export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+export const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
+export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
 
 export function loadConfig(env: Record<string, string | undefined> = process.env, overrides: Partial<Config> = {}): Config {
   const nodeEnv = env.NODE_ENV === 'production' ? 'production' : env.NODE_ENV === 'test' ? 'test' : 'development';
   const root = PROJECT_ROOT;
   const anthropicModels = list(env.ANTHROPIC_MODELS);
   const openaiModels = list(env.OPENAI_MODELS);
+  const groqModels = list(env.GROQ_MODELS);
+  const geminiModels = list(env.GEMINI_MODELS);
+
+  // Qwen on Groq: "hidden" keeps the chain of thought out of the answer; "none" answers at once (cheap, and it fits the free
+  // token limits). An unset variable means this default, an empty one means "do not send the field".
+  const groqExtra: Record<string, unknown> = {};
+  const reasoningFormat = env.GROQ_REASONING_FORMAT === undefined ? 'hidden' : oneOf(env.GROQ_REASONING_FORMAT, ['hidden', 'parsed', 'raw']);
+  const reasoningEffort = env.GROQ_REASONING_EFFORT === undefined ? 'none' : oneOf(env.GROQ_REASONING_EFFORT, ['none', 'default', 'low', 'medium', 'high']);
+  if (reasoningFormat) groqExtra.reasoning_format = reasoningFormat;
+  if (reasoningEffort) groqExtra.reasoning_effort = reasoningEffort;
+
   const cfg: Config = {
     env: nodeEnv,
     host: env.HOST || '0.0.0.0',
@@ -104,9 +130,29 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       ttlDays: int(env.COVER_TTL_DAYS, 30, 1, 365),
     },
     ai: {
-      defaultProvider: env.AI_DEFAULT_PROVIDER || 'anthropic',
+      defaultProvider: env.AI_DEFAULT_PROVIDER || 'groq',
       timeoutMs: int(env.AI_TIMEOUT_MS, 60000, 1000, 300000),
       maxOutputTokens: int(env.AI_MAX_OUTPUT_TOKENS, 4000, 256, 16000),
+      groq: {
+        apiKey: env.GROQ_API_KEY ?? '',
+        baseUrl: cleanUrl(env.GROQ_BASE_URL, 'https://api.groq.com/openai/v1'),
+        models: groqModels.length ? groqModels : [GROQ_DEFAULT_MODEL],
+        defaultModel: env.GROQ_DEFAULT_MODEL || groqModels[0] || GROQ_DEFAULT_MODEL,
+        vision: bool(env.GROQ_VISION, true),
+        jsonMode: bool(env.GROQ_JSON_MODE, true),
+        maxOutputTokens: env.GROQ_MAX_OUTPUT_TOKENS ? int(env.GROQ_MAX_OUTPUT_TOKENS, 4000, 256, 32000) : null,
+        extraBody: groqExtra,
+      },
+      gemini: {
+        apiKey: env.GEMINI_API_KEY ?? '',
+        baseUrl: cleanUrl(env.GEMINI_BASE_URL, 'https://generativelanguage.googleapis.com/v1beta/openai'),
+        models: geminiModels.length ? geminiModels : [GEMINI_DEFAULT_MODEL],
+        defaultModel: env.GEMINI_DEFAULT_MODEL || geminiModels[0] || GEMINI_DEFAULT_MODEL,
+        vision: bool(env.GEMINI_VISION, true),
+        jsonMode: bool(env.GEMINI_JSON_MODE, true),
+        // Gemini models think before they answer and the thinking counts against the limit, so the answer gets more room
+        maxOutputTokens: int(env.GEMINI_MAX_OUTPUT_TOKENS, 8000, 256, 32000),
+      },
       anthropic: {
         apiKey: env.ANTHROPIC_API_KEY ?? '',
         baseUrl: (env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/+$/, ''),

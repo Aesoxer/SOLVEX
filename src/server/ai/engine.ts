@@ -22,6 +22,8 @@ export interface EngineDeps {
   providers: AiProvider[];
   getTextbook: (id: string) => Textbook | undefined;
   now?: () => number;
+  /** the pause between two tries of one request (tests replace it) */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface SolveContext {
@@ -107,6 +109,7 @@ export function buildPlan(category: TaskCategory, prefs: Pick<AiPrefs, 'autoShor
 export function createEngine(deps: EngineDeps): Engine {
   const { config, repos, log } = deps;
   const now = deps.now ?? (() => Date.now());
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const providers = new Map(deps.providers.map((p) => [p.id, p]));
   const cache = new TtlCache<Core>(CACHE_MAX, CACHE_TTL_MS, now);
   let inflight = 0;
@@ -147,6 +150,27 @@ export function createEngine(deps: EngineDeps): Engine {
     }
   }
 
+  /**
+   * How long to wait before asking again, or null when a second try is pointless. Worth one more try: malformed output,
+   * a short rate-limit pause (a long one is reported instead of making the person wait), a provider-side 5xx, a dropped
+   * connection. Not worth it: a timeout (the person has already waited a whole timeout), a wrong key, a refused request.
+   */
+  function retryDelay(e: unknown): number | null {
+    if (!(e instanceof ProviderError)) return null;
+    switch (e.kind) {
+      case 'bad_output':
+        return 0;
+      case 'rate':
+        return e.retryAfterMs === undefined ? 1500 : e.retryAfterMs <= 4000 ? Math.max(500, e.retryAfterMs) : null;
+      case 'unavailable':
+        return 800;
+      case 'upstream':
+        return e.status !== undefined && e.status >= 500 ? 800 : null;
+      default:
+        return null;
+    }
+  }
+
   async function callProvider(provider: AiProvider, input: Parameters<AiProvider['solve']>[0]): Promise<RawSolution> {
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -154,7 +178,9 @@ export function createEngine(deps: EngineDeps): Engine {
         return await provider.solve(input, AbortSignal.timeout(config.ai.timeoutMs));
       } catch (e) {
         lastError = e;
-        if (!(e instanceof ProviderError && e.kind === 'bad_output')) break; // only malformed output is worth one more try
+        const wait = attempt === 0 ? retryDelay(e) : null;
+        if (wait === null) break;
+        if (wait > 0) await sleep(wait);
       }
     }
     throw lastError;

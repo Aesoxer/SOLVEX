@@ -16,6 +16,7 @@
     "test:e2e": "bash e2e/run.sh",
     "catalog:check": "node scripts/check-catalog.ts",
     "covers:check": "node --disable-warning=ExperimentalWarning scripts/check-covers.ts",
+    "covers:merge": "node --disable-warning=ExperimentalWarning scripts/merge-covers.ts",
     "exercises:import": "node scripts/import-exercises.ts",
     "icons": "node scripts/make-icons.ts"
   },
