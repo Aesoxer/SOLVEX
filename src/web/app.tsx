@@ -16,6 +16,7 @@ import { ScanPage } from './pages/Scan.tsx';
 import { SearchPage } from './pages/Search.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { SolvePage } from './pages/Solve.tsx';
+import { TheoryPage } from './pages/Theory.tsx';
 import { Icon } from './ui/Icon.tsx';
 import { Button, ConfirmHost, Empty, Page, Row, Sheet } from './ui/kit.tsx';
 import { Toaster } from './ui/Toaster.tsx';
@@ -101,6 +102,7 @@ function Routes() {
   if (path === '/') return <Home />;
   if (path === '/search') return <SearchPage />;
   if (path === '/catalog') return <CatalogPage />;
+  if (path === '/theory') return <TheoryPage />;
   if ((m = match(path, '/book/:id'))) return <BookPage id={m.id as string} />;
   if (path === '/solve') return <SolvePage />;
   if (path === '/scan') return <ScanPage />;

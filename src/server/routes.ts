@@ -4,6 +4,7 @@ import type { CatalogSort } from '../shared/catalogSearch.ts';
 import { aiPrefsSchema, exerciseLookupSchema, favoriteSchema, changePasswordSchema, deleteAccountSchema, loginSchema, ocrRequestSchema, profileUpdateSchema, registerSchema, settingsBlobSchema, solveRequestSchema } from '../shared/schemas.ts';
 import { mergePrefs } from '../shared/prefs.ts';
 import { isSubjectId } from '../shared/subjects.ts';
+import { THEORY_SUBJECTS, buildTheoryIndex, isTheorySubject } from '../shared/theory.ts';
 import type { AppConfig, SolveResponse, SolveResult, Textbook } from '../shared/types.ts';
 import type { AppDeps } from './app.ts';
 import { SESSION_COOKIE, hashPassword, newSessionToken, passwordProblem, verifyDummy, verifyPassword } from './auth.ts';
@@ -34,6 +35,13 @@ const catalogQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(60).optional(),
 });
 
+const theorySearchQuery = z.object({
+  q: z.string().trim().min(2, 'Введите хотя бы два символа').max(100),
+  subject: z.enum(THEORY_SUBJECTS).optional(),
+  grade: z.coerce.number().int().min(5).max(11).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
 const paging = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).max(100000).default(0),
@@ -53,6 +61,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   const { config, repos, engine, ocr, catalog, covers, log, limiter } = d;
   const L = config.limits;
   const index = buildCatalogIndex(catalog);
+  const theory = d.theory ?? buildTheoryIndex([]);
   const today = (): string => new Date().toISOString().slice(0, 10);
   const ownerOf = (c: Ctx): string => (c.user ? `u:${c.user.id}` : `g:${c.ipHash}`);
   const dailyLimit = (c: Ctx): number => (c.user ? L.dailySolveUser : L.dailySolveGuest);
@@ -119,6 +128,22 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const b = index.byId.get(c.params.id ?? '');
     if (!b) throw notFound('Учебник не найден');
     return { textbook: b, exerciseCount: repos.exercises.countsByTextbook().get(b.id) ?? 0 };
+  });
+
+  // ── theory: definitions, theorems, proofs ────────────────────────────────
+  r.get('/api/theory', () => ({ sets: theory.summaries }));
+
+  r.get('/api/theory/search', (c) => {
+    const q = parseQuery(theorySearchQuery, c.query);
+    return theory.search(q.q, { subject: q.subject ?? null, grade: q.grade ?? null, ...(q.limit ? { limit: q.limit } : {}) });
+  });
+
+  r.get('/api/theory/:subject/:grade', (c) => {
+    const subject = c.params.subject ?? '';
+    const grade = Number(c.params.grade);
+    const set = isTheorySubject(subject) && Number.isInteger(grade) ? theory.get(subject, grade) : undefined;
+    if (!set) throw notFound('Для этого предмета и класса теории пока нет');
+    return set;
   });
 
   // The cover of a textbook, fetched from the source site by the server (see covers.ts). `s=l` is the large picture.

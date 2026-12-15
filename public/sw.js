@@ -32,7 +32,7 @@ async function trim(cache, max) {
   if (keys.length > max) await Promise.all(keys.slice(0, keys.length - max).map((k) => cache.delete(k)));
 }
 
-const CATALOG_API = /^\/api\/(catalog|config)/;
+const CATALOG_API = /^\/api\/(catalog|config|theory)/;
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

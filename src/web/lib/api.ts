@@ -1,4 +1,5 @@
 import type { CatalogPage } from '../../shared/catalogSearch.ts';
+import type { TheoryHit, TheorySet, TheorySummary } from '../../shared/theory.ts';
 import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
 
 export class ApiFail extends Error {
@@ -101,6 +102,16 @@ export const api = {
   textbook: (id: string) => call<{ textbook: Textbook; exerciseCount: number }>('GET', `/api/catalog/${encodeURIComponent(id)}`),
   exercises: (id: string, limit = 30, offset = 0) => call<{ items: ExerciseMatch[]; total: number }>('GET', `/api/textbooks/${encodeURIComponent(id)}/exercises?limit=${limit}&offset=${offset}`),
   lookup: (textbookId: string, number: string) => call<{ textbookId: string; number: string; matches: ExerciseMatch[] }>('POST', '/api/exercises/lookup', { textbookId, number }),
+
+  theory: () => call<{ sets: TheorySummary[] }>('GET', '/api/theory'),
+  theorySet: (subject: string, grade: number) => call<TheorySet>('GET', `/api/theory/${encodeURIComponent(subject)}/${grade}`),
+  theorySearch: (q: string, o: { subject?: string; grade?: number; limit?: number } = {}, signal?: AbortSignal) => {
+    const u = new URLSearchParams({ q });
+    if (o.subject) u.set('subject', o.subject);
+    if (o.grade) u.set('grade', String(o.grade));
+    if (o.limit) u.set('limit', String(o.limit));
+    return call<{ items: TheoryHit[]; total: number }>('GET', `/api/theory/search?${u}`, undefined, signal);
+  },
 
   solve: (req: SolveRequest & { save?: boolean }, signal?: AbortSignal) => call<SolveResponse>('POST', '/api/solve', req, signal),
   ocr: (body: { image: string; mime: string; engine: 'auto' | 'tesseract' | 'vision'; provider?: string | null; model?: string | null }, signal?: AbortSignal) => call<OcrResult>('POST', '/api/ocr', body, signal),

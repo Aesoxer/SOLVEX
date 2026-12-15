@@ -199,7 +199,7 @@ export const BUILTIN_PROFILES: SavedProfile[] = [
     'fx.blur': true, 'fx.gloss': true, 'fx.shadows': true, 'fx.glow': true, 'fx.dots': true, 'nav.content': 'both' } },
   { id: 'study', name: 'Режим учёбы', builtIn: true, blurb: 'Подробно, с проверкой, ответ скрыт до нажатия', values: {
     'study.hideAnswer': true, 'study.dailyGoal': 5, 'ai.profile': 'detailed', 'ai.detail': 5, 'ai.length': 'long', 'ai.difficulty': 'standard', 'ai.style': 'neutral',
-    'ai.variants': 4, 'ai.autoCheck': true, 'ai.alternatives': true, 'ai.autoShort': true, 'task.sections': ALL_SECTIONS, 'home.blocks': ['search', 'goal', 'subjects', 'recent', 'favorites'] } },
+    'ai.variants': 4, 'ai.autoCheck': true, 'ai.alternatives': true, 'ai.autoShort': true, 'task.sections': ALL_SECTIONS, 'home.blocks': ['search', 'goal', 'subjects', 'theory', 'recent', 'favorites'] } },
   { id: 'performance', name: 'Производительность', builtIn: true, blurb: 'Без размытия, бликов и анимаций', values: {
     'adv.perf': true, 'fx.blur': false, 'fx.gloss': false, 'fx.shadows': false, 'fx.glow': false, 'fx.dots': false, 'fx.pageTransitions': false, 'fx.stagger': false, 'fx.themeFade': false,
     'appearance.animStyle': 'none', 'list.pageSize': '10', 'home.blocks': ['search', 'subjects', 'recent'] } },

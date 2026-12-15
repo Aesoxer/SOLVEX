@@ -92,10 +92,11 @@ export const HOME_BLOCKS: Opt[] = [
   o('quick', 'Быстрые действия'),
   o('goal', 'Цель на день'),
   o('subjects', 'Граф предметов'),
+  o('theory', 'Теория'),
   o('recent', 'Недавно открытые'),
   o('favorites', 'Избранные учебники'),
 ];
-export const QUICK_ACTIONS: Opt[] = [o('photo', 'По фото'), o('number', 'По номеру'), o('text', 'По тексту'), o('catalog', 'Каталог')];
+export const QUICK_ACTIONS: Opt[] = [o('photo', 'По фото'), o('number', 'По номеру'), o('text', 'По тексту'), o('catalog', 'Каталог'), o('theory', 'Теория')];
 export const NAV_ITEMS: Opt[] = [o('home', 'Главная'), o('catalog', 'Каталог'), o('scan', 'Фото'), o('history', 'История')];
 export const TASK_SECTIONS: Opt[] = [
   o('condition', 'Условие'),
@@ -149,11 +150,11 @@ export const SETTINGS: SettingDef[] = [
   // ─── Интерфейс ─────────────────────────────────────────────────────────────
   { id: 'interface.startPage', category: 'interface', group: 'Запуск', label: 'Стартовая страница', description: 'Что открывается при запуске приложения.', keywords: 'старт запуск', control: { type: 'select', options: [o('home', 'Главная'), o('catalog', 'Каталог'), o('scan', 'Фото'), o('history', 'История')] }, default: 'home' },
   { id: 'home.hero', category: 'interface', group: 'Главный экран', label: 'Шапка главного экрана', description: 'Точечная надпись SOLVEX, обычный заголовок или без шапки.', keywords: 'шапка точки заголовок hero', control: { type: 'segmented', options: [o('dots', 'Точки'), o('title', 'Заголовок'), o('none', 'Скрыть')] }, default: 'dots' },
-  { id: 'home.blocks', category: 'interface', group: 'Главный экран', label: 'Блоки главного экрана', description: 'Включайте, скрывайте и меняйте порядок.', keywords: 'главная блоки порядок home', control: { type: 'order', options: HOME_BLOCKS, min: 1 }, default: ['search', 'goal', 'subjects', 'recent', 'favorites'] },
+  { id: 'home.blocks', category: 'interface', group: 'Главный экран', label: 'Блоки главного экрана', description: 'Включайте, скрывайте и меняйте порядок.', keywords: 'главная блоки порядок home', control: { type: 'order', options: HOME_BLOCKS, min: 1 }, default: ['search', 'goal', 'subjects', 'theory', 'recent', 'favorites'] },
   { id: 'home.graph', category: 'interface', group: 'Главный экран', label: 'Граф предметов', description: 'Живой: шарики слегка плавают, их можно тянуть, нити возвращают их на место. Спокойный: шарики стоят, пока их не тронешь.', keywords: 'граф шарики предметы obsidian физика анимация', control: { type: 'segmented', options: [o('live', 'Живой'), o('still', 'Спокойный')] }, default: 'live', visible: (c) => (c.values['home.blocks'] as string[]).includes('subjects') },
   { id: 'home.graphLinks', category: 'interface', group: 'Главный экран', label: 'Нити между близкими предметами', description: 'Тонкий пунктир между математикой, алгеброй и геометрией, русским и литературой и так далее.', keywords: 'граф связи нити линии пунктир', control: { type: 'switch' }, default: true, visible: (c) => (c.values['home.blocks'] as string[]).includes('subjects') },
   { id: 'home.subjects', category: 'interface', group: 'Главный экран', label: 'Предметы на главном экране', description: 'Какие предметы показывать на графе.', control: { type: 'chips', options: subjectOpts }, default: SUBJECTS.map((s) => s.id) },
-  { id: 'home.quickActions', category: 'interface', group: 'Главный экран', label: 'Быстрые действия', description: 'Кнопки под строкой поиска.', control: { type: 'chips', options: QUICK_ACTIONS, min: 1 }, default: ['photo', 'number', 'text', 'catalog'] },
+  { id: 'home.quickActions', category: 'interface', group: 'Главный экран', label: 'Быстрые действия', description: 'Кнопки под строкой поиска.', control: { type: 'chips', options: QUICK_ACTIONS, min: 1 }, default: ['photo', 'number', 'text', 'catalog', 'theory'] },
   { id: 'search.bar', category: 'interface', group: 'Главный экран', label: 'Строка поиска', description: 'Большая или компактная.', control: { type: 'segmented', options: [o('large', 'Большая'), o('compact', 'Компактная')] }, default: 'large' },
   { id: 'nav.items', category: 'interface', group: 'Навигация', label: 'Разделы в панели навигации', description: 'Настройки всегда доступны.', control: { type: 'chips', options: NAV_ITEMS, min: 2 }, default: ['home', 'catalog', 'scan', 'history'] },
   { id: 'task.sections', category: 'interface', group: 'Карточка задания', label: 'Что показывать в карточке задания', description: 'Разделы страницы с решением.', keywords: 'задание карточка секции', control: { type: 'chips', options: TASK_SECTIONS }, default: TASK_SECTIONS.map((s) => s.value) },

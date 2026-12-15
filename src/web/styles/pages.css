@@ -1129,3 +1129,158 @@ textarea.plain:focus-visible,
 .ask :is(input, textarea):focus-visible {
   outline: none;
 }
+
+/* ── Theory: definitions, theorems and their proofs ───────────────────────────────────────── */
+.th-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  transition: opacity calc(var(--k) * 180ms) var(--ease);
+}
+.th-list.busy {
+  opacity: 0.5;
+}
+.th-list > * {
+  animation: fadeIn calc(var(--k) * 260ms) var(--ease) backwards;
+}
+.th-topic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.th-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: background-color calc(var(--k) * 700ms) var(--ease), outline-color calc(var(--k) * 700ms) var(--ease);
+}
+/* the card a link from search or a textbook points at: it is tinted and ringed for a moment, which also works without motion */
+.th-card[data-hl] {
+  background: var(--surface-2);
+  outline-color: var(--line-strong);
+}
+.th-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.th-kind {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.th-card:is([data-kind='theorem'], [data-kind='axiom'], [data-kind='criterion']) .th-kind {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.th-title {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  letter-spacing: -0.014em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.th-proof-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.th-proof-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3) 0 var(--s4);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sub);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color calc(var(--k) * 160ms) var(--ease), transform calc(var(--k) * 160ms) var(--ease);
+}
+.th-proof-btn:active {
+  background: var(--fill-2);
+  transform: scale(0.985);
+}
+.th-proof-btn svg {
+  flex: none;
+  color: var(--text-2);
+  transition: transform calc(var(--k) * 300ms) var(--spring-gentle);
+}
+.th-proof-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+/* the proof unfolds by animating its row from 0fr to 1fr (no fixed height needed); closed, it is invisible and inert */
+.th-proof {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows calc(var(--k) * 300ms) var(--ease), opacity calc(var(--k) * 200ms) var(--ease), visibility 0s linear calc(var(--k) * 300ms);
+}
+.th-proof[data-open='1'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows calc(var(--k) * 300ms) var(--ease), opacity calc(var(--k) * 260ms) var(--ease) calc(var(--k) * 40ms), visibility 0s;
+}
+.th-proof-in {
+  min-height: 0;
+  overflow: hidden;
+}
+.th-proof-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+  border-radius: var(--r-sm);
+  background: var(--fill-3);
+  box-shadow: inset 2px 0 0 var(--line-strong);
+}
+.th-proof-box .rich {
+  font-size: var(--t-sub);
+}
+.th-proof-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.th-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.th-note svg {
+  flex: none;
+  margin-top: 2px;
+}

@@ -279,7 +279,8 @@ svg {
   gap: 1rem;
   padding: 0 0.2rem;
 }
-.label-row .label:last-child {
+/* the right-hand hint is right-aligned; a heading that stands alone (and may wrap to two lines) keeps the start edge */
+.label-row .label:last-child:not(:first-child) {
   text-align: right;
 }
 .link-btn {

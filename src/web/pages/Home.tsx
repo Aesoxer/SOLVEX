@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { SUBJECTS } from '../../shared/subjects.ts';
+import { SUBJECTS, gradeLabel } from '../../shared/subjects.ts';
+import { THEORY_SUBJECTS, THEORY_SUBJECT_NAME } from '../../shared/theory.ts';
 import { api } from '../lib/api.ts';
 import { useBooks } from '../lib/books.ts';
 import { plural, textbookMeta } from '../lib/format.ts';
@@ -13,7 +14,7 @@ import { session } from '../store/session.ts';
 import { Cover } from '../ui/Cover.tsx';
 import { DotMeter, DotText } from '../ui/dots.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { IconButton, Label, cx } from '../ui/kit.tsx';
+import { Group, IconButton, Label, Row, Skeleton, cx } from '../ui/kit.tsx';
 import { SubjectGraph } from '../ui/SubjectGraph.tsx';
 import type { GraphItem } from '../ui/SubjectGraph.tsx';
 
@@ -79,6 +80,7 @@ const QUICK: Record<string, { label: string; icon: string; to: string }> = {
   number: { label: 'Номер', icon: 'hash', to: '/solve?mode=number' },
   text: { label: 'Текст', icon: 'type', to: '/solve' },
   catalog: { label: 'Каталог', icon: 'catalog', to: '/catalog' },
+  theory: { label: 'Теория', icon: 'triangle', to: '/theory' },
 };
 
 function Quick() {
@@ -92,6 +94,35 @@ function Quick() {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Definitions, theorems and proofs: one row per subject that has material on the server (no row, no block, when there is none). */
+function TheoryBlock() {
+  const t = useAsync(() => api.theory(), []);
+  const sets = t.data?.sets ?? [];
+  if (t.loading && !t.data) return <section><Label large>Теория</Label><Skeleton h={118} /></section>;
+  if (sets.length === 0) return null;
+  return (
+    <section>
+      <Label large>Теория</Label>
+      <Group>
+        {THEORY_SUBJECTS.filter((s) => sets.some((x) => x.subject === s)).map((s) => {
+          const mine = sets.filter((x) => x.subject === s);
+          const items = mine.reduce((n, x) => n + x.items, 0);
+          const proofs = mine.reduce((n, x) => n + x.proofs, 0);
+          return (
+            <Row
+              key={s}
+              icon={s === 'geometry' ? 'triangle' : 'function'}
+              title={THEORY_SUBJECT_NAME[s]}
+              sub={`${gradeLabel(mine.map((x) => x.grade))} · ${items} ${plural(items, 'запись', 'записи', 'записей')}, ${proofs} ${plural(proofs, 'доказательство', 'доказательства', 'доказательств')}`}
+              to={`/theory?subject=${s}`}
+            />
+          );
+        })}
+      </Group>
+    </section>
   );
 }
 
@@ -174,6 +205,7 @@ export function Home() {
       case 'quick': return <Quick />;
       case 'goal': return <Goal />;
       case 'subjects': return <Subjects />;
+      case 'theory': return <TheoryBlock />;
       case 'recent': return <Shelf title="Недавно" ids={recent} empty />;
       case 'favorites': return <Shelf title="Избранное" ids={fav} empty />;
       default: return null;

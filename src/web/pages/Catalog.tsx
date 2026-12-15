@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SUBJECTS } from '../../shared/subjects.ts';
+import { THEORY_SUBJECTS, THEORY_SUBJECT_NAME } from '../../shared/theory.ts';
 import type { Textbook } from '../../shared/types.ts';
 import { api, humanError } from '../lib/api.ts';
 import type { CatalogParams, CatalogResponse } from '../lib/api.ts';
 import { rememberBooks } from '../lib/books.ts';
 import { plural } from '../lib/format.ts';
-import { useDebounced } from '../lib/hooks.ts';
+import { useAsync, useDebounced } from '../lib/hooks.ts';
 import { navigate, useLoc } from '../lib/router.tsx';
 import { useSetting } from '../store/settings.ts';
 import { BookRow } from '../ui/BookRow.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, Empty, ErrorBox, Group, IconButton, Notice, Page, SelectBox, Segmented, Sheet, Skeleton, Switch, TextField, cx } from '../ui/kit.tsx';
+import { Button, Empty, ErrorBox, Group, IconButton, Notice, Page, Row, SelectBox, Segmented, Sheet, Skeleton, Switch, TextField, cx } from '../ui/kit.tsx';
 
 const SORTS = [
   { value: 'relevance', label: 'По релевантности' },
@@ -111,6 +112,15 @@ export function CatalogPage() {
     }
   };
 
+  // choosing geometry or algebra offers the theory of that subject (only where the theory section has it)
+  const theory = useAsync(() => api.theory(), []);
+  const theoryLinks = THEORY_SUBJECTS.filter((s) => (params.subject ?? []).includes(s)).flatMap((s) => {
+    const grades = (theory.data?.sets ?? []).filter((t) => t.subject === s).map((t) => t.grade);
+    if (grades.length === 0) return [];
+    const g = params.grade && grades.includes(params.grade) ? params.grade : null;
+    return [{ subject: s, to: `/theory?subject=${s}${g ? `&grade=${g}` : ''}`, sub: g ? `${g} класс` : `классы: ${grades.join(', ')}` }];
+  });
+
   const data = first.data;
   const items = [...(data?.items ?? []), ...more];
   const total = data?.total ?? 0;
@@ -155,6 +165,12 @@ export function CatalogPage() {
         <span>{data ? `${total} ${plural(total, 'учебник', 'учебника', 'учебников')}` : ' '}</span>
         {anyFilter ? <button type="button" className="link-btn" onClick={reset}>Сбросить</button> : null}
       </div>
+
+      {theoryLinks.length > 0 ? (
+        <Group>
+          {theoryLinks.map((l) => <Row key={l.subject} icon={l.subject === 'geometry' ? 'triangle' : 'function'} title={`Теория: ${THEORY_SUBJECT_NAME[l.subject].toLowerCase()}`} sub={`Определения, теоремы, доказательства · ${l.sub}`} to={l.to} />)}
+        </Group>
+      ) : null}
 
       {first.error ? <ErrorBox message={first.error} onRetry={() => setTick((t) => t + 1)} /> : null}
       {first.loading && !data ? <div className="stack"><Skeleton h={84} /><Skeleton h={84} /><Skeleton h={84} /></div> : null}

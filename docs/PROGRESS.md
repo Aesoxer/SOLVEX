@@ -15,7 +15,12 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
       cascades, FLIP, sheets), Obsidian-style subject graph on Home, screens Home/Catalog/Textbook/Task/Result/History/Scan/Settings/Account,
       settings registry (75 settings, 10 categories, search, live preview, per-category reset, profiles, export/import)
 - [x] PWA: manifest, service worker (offline shell + cached catalog), icons, 12 iPhone launch pictures (`npm run icons`)
-- [x] tests: 104 unit/integration (`npm test`); browser suites smoke (31 checks), motion, graph (`npm run test:e2e`)
+- [x] AI: Groq (`qwen/qwen3.8-27b`) and Gemini providers behind one chat implementation, retries on 429/5xx, reasoning stripped; docs ask for these keys (not Anthropic)
+- [x] theory section (SOLVEX 2.0 add-on): `data/theory/{geometry,algebra}-{7,8,9}.json` — 140 records, 105 proofs, own wording after the school
+      programme (no textbook quotes), honest `proofNote` where a proof is beyond the course; `/api/theory*`, page `/theory` (search, deep links
+      `?subject&grade&item`, animated proofs), entry points: Home block, Catalog (geometry/algebra filter), Book page, unified search;
+      `scripts/check-theory.ts`, `tests/theory.test.ts`, `e2e/theory.mjs`
+- [x] tests: 131 unit/integration (`npm test`); browser suites smoke (31 checks), motion, graph, theory (`npm run test:e2e`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX
@@ -23,11 +28,20 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] security fix: `TRUST_PROXY` is now a hop count and the client address is taken from the RIGHT of X-Forwarded-For (it used to
       be the left-most value, which a client can forge to walk around every per-IP limit); tests in `tests/clientIp.test.ts` and `tests/server.test.ts`
 
-### Last full check (2026-12-14)
-tsc (sandbox shim) clean · `npm test` 104/104 · `npm run test:e2e` all three suites pass · `check-catalog --strict` passes ·
+### Last full check (2026-12-16)
+tsc (sandbox shim) clean · `npm test` 131/131 · `npm run test:e2e` all four suites pass · `check-catalog --strict` and `check-theory` pass ·
 server boots from `dist/` + `data/` without `node_modules` (Docker runtime layout simulated by hand).
 
+## Next (SOLVEX 2.0 brief, not started unless ticked above)
+- exercise structure: textbook → paragraph → number → condition → solution (paragraph + solution columns, TOC/paragraph API, prev/next, search by
+  number, show/hide solution, import of paragraphs); NEVER fabricate or mass-copy exercise texts (copyright; `docs/decisions.md` §3)
+- catalog expansion beyond 60 books (research agents hit the usage limit twice: retry with small budgets or use the federal list)
+- unified search over author / paragraph / keywords with filters; Home: popular books (server-side counters), last solved tasks
+- AI Solver: multi-task photos, editable OCR before sending (check Scan page), client-side downscale + 413 message
+- skeleton loading for books/exercises, mobile emulation pass (iPhone/Pixel), theory for grades 10–11 (stereometry, logarithms, derivatives)
+
 ## Not verified (say so in every report)
+- theory texts were written by the assistant and have not been reviewed by a teacher: they may contain slips; they are not textbook quotes
 - iOS Safari / WebKit (only Chromium available): backdrop-filter + mask edges, `linear()` springs, `@property` fades, launch pictures
 - real AI providers (no keys), live cover downloads (no internet), `docker build` (no daemon), real `npm run typecheck` (sandbox uses a React type shim)
 - the Render side: the "Deploy to Render" button, the Blueprint, the free-plan limits and the number of proxies in front of a service

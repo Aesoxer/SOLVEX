@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { TheoryIndex } from '../shared/theory.ts';
 import type { Textbook } from '../shared/types.ts';
 import type { Engine } from './ai/engine.ts';
 import type { OcrService } from './ai/ocr.ts';
@@ -17,6 +18,8 @@ export interface AppDeps {
   engine: Engine;
   ocr: OcrService;
   catalog: Textbook[];
+  /** definitions, theorems and proofs (data/theory); without it the theory section is simply empty */
+  theory?: TheoryIndex;
   covers: CoverService;
   log: Logger;
 }

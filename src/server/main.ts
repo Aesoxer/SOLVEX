@@ -23,6 +23,8 @@ import { createLogger, registerSecret } from './logger.ts';
 import type { Logger } from './logger.ts';
 import { createRepos } from './repo.ts';
 import type { Repos } from './repo.ts';
+import type { TheoryIndex } from '../shared/theory.ts';
+import { loadTheory } from './theory.ts';
 
 export function loadCatalog(file: string): Textbook[] {
   const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
@@ -40,6 +42,7 @@ export interface Context {
   app: App;
   log: Logger;
   catalog: Textbook[];
+  theory: TheoryIndex;
   close(): void;
 }
 
@@ -56,7 +59,8 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   const byId = new Map(catalog.map((b) => [b.id, b]));
   const engine = createEngine({ config, repos, log, providers, getTextbook: (id) => byId.get(id) });
   const ocr = createOcrService({ config, log, providers, catalog });
-  const app = createApp({ config, repos, engine, ocr, catalog, covers, log });
+  const theory = loadTheory(config.theoryDir);
+  const app = createApp({ config, repos, engine, ocr, catalog, theory, covers, log });
 
   const maintain = (): void => {
     try {
@@ -71,7 +75,7 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   timer.unref();
 
   return {
-    config, db, repos, engine, ocr, covers, app, log, catalog,
+    config, db, repos, engine, ocr, covers, app, log, catalog, theory,
     close() {
       clearInterval(timer);
       app.close();

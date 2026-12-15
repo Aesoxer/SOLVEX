@@ -59,3 +59,16 @@ written by the client and ignored. Taking the first entry (the common shortcut) 
 and escape every per-IP limit, including the daily quota that protects the operator's AI key. If the header is shorter than
 promised or malformed the connection's own address is used. Cost: with an unexpected number of proxies, visitors can share
 one bucket (too strict, never too lax), which `RATE_GLOBAL_PER_MIN` and the daily limits can absorb.
+
+## 10. Theory section: written for the project, data-only, proofs or an honest note
+Definitions, theorems and proofs for geometry and algebra (grades 7–9 so far) live in `data/theory/<subject>-<grade>.json`.
+They are written in our own words after the school programme and do **not** quote any textbook (the page says so): the
+publishers' texts are protected, and numbering and the order of proofs differ between textbooks anyway. Each theorem-like
+record (theorem, corollary, property, criterion, formula) must carry either a `proof` or a `proofNote` that says why there is
+none (for example "the proof needs limits, beyond the course"); `checkTheory` fails otherwise, so nothing is stated without
+one of the two. Every formula must render in KaTeX (`scripts/check-theory.ts`, `tests/theory.test.ts`). The server reads the
+folder at start, validates it with zod and refuses to boot on a broken file, naming the file and the path; a new grade or
+subject is one more file. The API (`/api/theory`, `/api/theory/:subject/:grade`, `/api/theory/search`) is cached by the
+service worker like the catalog, so the section also reads offline after the first visit. Costs: no figures (constructions
+are described in words, SVG diagrams are a later step); the material was not reviewed by a teacher and may contain slips;
+search is a small in-memory index (stems + keyword weights), not full-text SQL, which is fine at this size.

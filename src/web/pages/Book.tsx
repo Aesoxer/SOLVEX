@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_EXTERNAL_SOURCE_IDS, buildExternalLinks } from '../../shared/external.ts';
 import { gradeLabel, subjectById } from '../../shared/subjects.ts';
+import { THEORY_SUBJECT_NAME, isTheorySubject } from '../../shared/theory.ts';
 import type { ExerciseMatch, Textbook } from '../../shared/types.ts';
 import { api, humanError } from '../lib/api.ts';
 import { rememberBooks } from '../lib/books.ts';
@@ -55,6 +56,8 @@ export function BookPage({ id }: { id: string }) {
   const [lookErr, setLookErr] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const list = useAsync(() => (showAll ? api.exercises(id, 20, 0) : Promise.resolve(null)), [id, showAll]);
+  // the theory section exists for some subjects and grades only; a link is shown only where the page it leads to has content
+  const theory = useAsync(() => api.theory(), []);
   const auto = useRef(false);
 
   useEffect(() => {
@@ -117,6 +120,9 @@ export function BookPage({ id }: { id: string }) {
     ? buildExternalLinks({ text: '', subject: book.subject, grade: book.grades.length === 1 ? (book.grades[0] as number) : null, textbook: { title: book.title, authors: book.authors }, exerciseNumber: null }, (getSetting<string[]>('ai.externalSources') ?? []).length ? getSetting<string[]>('ai.externalSources') : [...DEFAULT_EXTERNAL_SOURCE_IDS], getSetting<string>('ai.searchEngine') as 'yandex' | 'google' | 'duckduckgo')
     : [];
   const count = info.data?.exerciseCount ?? 0;
+  const theoryGrades = isTheorySubject(book.subject)
+    ? (theory.data?.sets ?? []).filter((t) => t.subject === book.subject && (book.grades.length === 0 || book.grades.includes(t.grade))).slice(0, 3)
+    : [];
 
   return (
     <Page
@@ -157,6 +163,18 @@ export function BookPage({ id }: { id: string }) {
           </>
         ) : null}
       </section>
+
+      {theoryGrades.length > 0 && isTheorySubject(book.subject) ? (
+        <section>
+          <Label>Теория к учебнику</Label>
+          <Group>
+            {theoryGrades.map((t) => (
+              <Row key={t.grade} icon={book.subject === 'geometry' ? 'triangle' : 'function'} title={`${THEORY_SUBJECT_NAME[book.subject as 'geometry' | 'algebra']}, ${t.grade} класс`} sub={`${t.items} ${plural(t.items, 'запись', 'записи', 'записей')}, из них доказательств: ${t.proofs}`} to={`/theory?subject=${book.subject}&grade=${t.grade}`} />
+            ))}
+          </Group>
+          <p className="hint">Определения, теоремы и доказательства по школьной программе: изложены своими словами, нумерация в вашем учебнике может отличаться.</p>
+        </section>
+      ) : null}
 
       <section>
         <Label>Сведения</Label>

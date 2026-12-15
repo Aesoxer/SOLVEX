@@ -17,6 +17,7 @@ COPY src ./src
 COPY scripts ./scripts
 COPY public ./public
 COPY data/textbooks.json data/covers.json ./data/
+COPY data/theory ./data/theory
 RUN node scripts/build.ts
 
 # ── 2. runtime ──────────────────────────────────────────────────────────────
@@ -29,6 +30,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/data/textbooks.json /app/data/covers.json ./data/
+COPY --from=build /app/data/theory ./data/theory
 COPY package.json ./
 # The database and the cover cache live in /app/storage: mount a volume there. (Not /app/data: that folder holds the
 # catalog that ships with the image, and a volume would freeze an old copy of it.)

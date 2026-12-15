@@ -17,6 +17,7 @@
     "catalog:check": "node scripts/check-catalog.ts",
     "covers:check": "node --disable-warning=ExperimentalWarning scripts/check-covers.ts",
     "covers:merge": "node --disable-warning=ExperimentalWarning scripts/merge-covers.ts",
+    "theory:check": "node --disable-warning=ExperimentalWarning scripts/check-theory.ts",
     "exercises:import": "node scripts/import-exercises.ts",
     "icons": "node scripts/make-icons.ts"
   },

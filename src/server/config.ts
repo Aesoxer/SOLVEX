@@ -30,6 +30,8 @@ export interface Config {
   root: string;
   webDir: string;
   catalogFile: string;
+  /** folder with the theory reference (definitions, theorems, proofs): one JSON file per subject and grade */
+  theoryDir: string;
   covers: {
     enabled: boolean;
     file: string;
@@ -120,6 +122,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     root,
     webDir: resolve(root, 'dist/web'),
     catalogFile: resolve(root, 'data/textbooks.json'),
+    theoryDir: resolve(root, 'data/theory'),
     covers: {
       enabled: bool(env.COVERS_ENABLED, true),
       file: resolve(root, env.COVERS_FILE || './data/covers.json'),
