@@ -37,7 +37,8 @@ export interface OcrInput {
 
 export type RawOcr = Omit<OcrResult, 'provider'>;
 
-export type ProviderErrorKind = 'auth' | 'rate' | 'timeout' | 'bad_output' | 'unavailable' | 'upstream' | 'unsupported';
+/** quota: the provider's allowance for the day is spent (a pause of a minute does not help); rate: slow down for a moment */
+export type ProviderErrorKind = 'auth' | 'rate' | 'quota' | 'timeout' | 'bad_output' | 'unavailable' | 'upstream' | 'unsupported';
 
 export class ProviderError extends Error {
   kind: ProviderErrorKind;

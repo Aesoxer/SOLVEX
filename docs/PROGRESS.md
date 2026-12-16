@@ -21,6 +21,11 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
       `?subject&grade&item`, animated proofs), entry points: Home block, Catalog (geometry/algebra filter), Book page, unified search;
       `scripts/check-theory.ts`, `tests/theory.test.ts`, `e2e/theory.mjs`
 - [x] tests: 131 unit/integration (`npm test`); browser suites smoke (31 checks), motion, graph, theory (`npm run test:e2e`)
+- [x] AI: Cloudflare Workers AI provider (`providers/cloudflare.ts`, default `@cf/google/gemma-4-26b-a4b-it`, account id from `CLOUDFLARE_ACCOUNT_ID`
+      or found from the token), error kind `quota` (daily free allowance spent: no retry, clear message), token masked in logs; tests in
+      `tests/providers.test.ts`; NOT tried against the real service. The token pasted in the chat was never written anywhere: it goes only into
+      the host's environment variable and should be rotated
+- [x] «Интерактив» (`/lab`): hub + lazy-loaded tools (`src/web/lab/registry.ts`); Snake (`src/shared/lab/snake.ts`, tests, `e2e/lab.mjs`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX

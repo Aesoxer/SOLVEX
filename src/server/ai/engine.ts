@@ -137,6 +137,8 @@ export function createEngine(deps: EngineDeps): Engine {
         return new ApiError(502, 'ai_unavailable', 'ИИ-провайдер отклонил ключ сервера или у него закончились средства. Это настройка сервера: сообщите администратору.');
       case 'rate':
         return new ApiError(429, 'rate_limited', 'ИИ-провайдер сейчас перегружен. Попробуйте через минуту.', { retryAfterSec: 30 });
+      case 'quota':
+        return new ApiError(429, 'quota_exceeded', 'Дневной бесплатный лимит ИИ-провайдера исчерпан и обновится позже (у Cloudflare — в 00:00 UTC). Вычисления и уравнения встроенный решатель решает без ограничений.');
       case 'timeout':
         return new ApiError(504, 'ai_failed', 'ИИ не успел ответить. Попробуйте ещё раз или выберите менее подробный режим.');
       case 'unavailable':

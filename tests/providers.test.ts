@@ -7,6 +7,7 @@ import { createLogger } from '../src/server/logger.ts';
 import { createEngine } from '../src/server/ai/engine.ts';
 import type { Engine } from '../src/server/ai/engine.ts';
 import { stripReasoning } from '../src/server/ai/parse.ts';
+import { createCloudflareProvider } from '../src/server/ai/providers/cloudflare.ts';
 import { createGeminiProvider } from '../src/server/ai/providers/gemini.ts';
 import { createGroqProvider } from '../src/server/ai/providers/groq.ts';
 import { createLocalProvider } from '../src/server/ai/providers/local.ts';
@@ -17,6 +18,8 @@ import { VARIANT_PLAN } from '../src/shared/subjects.ts';
 import type { AiPrefs, ProviderInfo, SolveRequest } from '../src/shared/types.ts';
 
 const KEY = 'gsk_test_0123456789abcdef';
+const CF_KEY = 'cfut_test_0123456789abcdefABCDEFghij';
+const ACCOUNT = '0123456789abcdef0123456789abcdef';
 
 const PREFS: AiPrefs = {
   profile: 'school', detail: 3, length: 'medium', variants: 4, difficulty: 'auto', style: 'neutral', autoCheck: true, autoShort: true,
@@ -191,11 +194,145 @@ test('gemini: OpenAI-compatible endpoint of the Gemini API, bearer key, no Qwen 
   assert.equal(s.body.reasoning_effort, undefined);
 });
 
+// ─── Cloudflare Workers AI ──────────────────────────────────────────────────
+
+const CF_BASE = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/v1`;
+const CF_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+
+test('config: Cloudflare token is trimmed, the default model is one that the Free plan offers, thinking is off for Qwen', () => {
+  const c = loadConfig({});
+  assert.equal(c.ai.cloudflare.apiKey, '');
+  assert.equal(c.ai.cloudflare.accountId, '');
+  assert.equal(c.ai.cloudflare.defaultModel, CF_MODEL);
+  assert.deepEqual(c.ai.cloudflare.models, [CF_MODEL, '@cf/qwen/qwen3.8-27b', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash']);
+  assert.equal(c.ai.cloudflare.vision, true);
+  assert.equal(c.ai.cloudflare.maxOutputTokens, 6000);
+  assert.deepEqual(c.ai.cloudflare.extraBody, { chat_template_kwargs: { enable_thinking: false } });
+  assert.deepEqual(loadConfig({ CLOUDFLARE_THINKING: 'true' }).ai.cloudflare.extraBody, {});
+  const t = loadConfig({ CLOUDFLARE_API_TOKEN: `  ${CF_KEY}\n`, CLOUDFLARE_ACCOUNT_ID: ` ${ACCOUNT} `, CLOUDFLARE_MODELS: '@cf/a/x, @cf/b/y' });
+  assert.equal(t.ai.cloudflare.apiKey, CF_KEY);
+  assert.equal(t.ai.cloudflare.accountId, ACCOUNT);
+  assert.deepEqual(t.ai.cloudflare.models, ['@cf/a/x', '@cf/b/y']);
+  assert.equal(t.ai.cloudflare.defaultModel, '@cf/a/x');
+});
+
+test('cloudflare: request shape with a given account - the account is in the address, the token only in the header, no extra calls', async () => {
+  const { f, seen } = fakeFetch(() => ({ json: { ...chat(SOLUTION), model: CF_MODEL } }));
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), f);
+  const info = p.info();
+  assert.equal(info.id, 'cloudflare');
+  assert.equal(info.name, 'Cloudflare Workers AI');
+  assert.equal(info.available, true);
+  assert.equal(info.defaultModel, CF_MODEL);
+  assert.equal(info.capabilities.vision, true);
+  const out = await p.solve(input(), AbortSignal.timeout(5000));
+  assert.equal(out.answer, 'x = 4');
+  assert.equal(out.model, CF_MODEL);
+  assert.equal(seen.length, 1, 'with an account id nothing is asked from Cloudflare first');
+  const s = seen[0] as Seen;
+  assert.equal(s.url, `${CF_BASE}/chat/completions`);
+  assert.equal(s.headers.authorization, `Bearer ${CF_KEY}`);
+  assert.equal(s.body.model, CF_MODEL);
+  assert.equal(s.body.max_tokens, 6000);
+  assert.equal(s.body.max_completion_tokens, undefined);
+  assert.deepEqual(s.body.response_format, { type: 'json_object' });
+  assert.equal(s.body.chat_template_kwargs, undefined, 'the Qwen switch is not sent to other models');
+  assert.ok(!JSON.stringify(s.body).includes(CF_KEY) && !s.url.includes(CF_KEY), 'the token is in neither the body nor the address');
+});
+
+test('cloudflare: Qwen models get the "answer at once" switch, a model that refuses the extras is asked again plainly', async () => {
+  const { f, seen } = fakeFetch((s) => (s.body.chat_template_kwargs !== undefined ? { status: 400, json: { success: false, errors: [{ code: 5007, message: 'No such model' }] } } : { json: chat(SOLUTION) }));
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_ACCOUNT_ID: ACCOUNT, CLOUDFLARE_DEFAULT_MODEL: '@cf/qwen/qwen3.8-27b' }), f);
+  const out = await p.solve(input(), AbortSignal.timeout(5000));
+  assert.equal(out.answer, 'x = 4');
+  assert.equal(seen.length, 2);
+  assert.deepEqual((seen[0] as Seen).body.chat_template_kwargs, { enable_thinking: false });
+  assert.equal((seen[1] as Seen).body.chat_template_kwargs, undefined);
+  assert.equal((seen[1] as Seen).body.model, '@cf/qwen/qwen3.8-27b');
+});
+
+test('cloudflare: without an account id it is found from the token once, then remembered', async () => {
+  const { f, seen } = fakeFetch((s) => (s.url.includes('/accounts?') ? { json: { success: true, result: [{ id: ACCOUNT, name: 'Mine' }] } } : { json: chat(SOLUTION) }));
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY }), f);
+  assert.equal(p.info().available, true, 'the account is not needed to say that the provider is configured');
+  await p.solve(input(), AbortSignal.timeout(5000));
+  await p.solve(input(), AbortSignal.timeout(5000));
+  assert.deepEqual(seen.map((s) => s.url), ['https://api.cloudflare.com/client/v4/accounts?per_page=10', `${CF_BASE}/chat/completions`, `${CF_BASE}/chat/completions`]);
+  assert.equal((seen[0] as Seen).headers.authorization, `Bearer ${CF_KEY}`);
+});
+
+test('cloudflare: when the account cannot be found the message says which variable to set and never shows the token', async () => {
+  const k = CF_KEY;
+  const cases: Array<[string, (s: Seen) => { status?: number; json?: unknown }]> = [
+    ['forbidden', () => ({ status: 403, json: { success: false, errors: [{ code: 9109, message: `no access ${k}` }] } })],
+    ['empty list', () => ({ json: { success: true, result: [] } })],
+    ['garbage', () => ({ json: { success: true, result: [{ id: '../../evil' }] } })],
+  ];
+  for (const [name, handler] of cases) {
+    const { f, seen } = fakeFetch(handler);
+    const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: k }), f);
+    await assert.rejects(p.solve(input(), AbortSignal.timeout(5000)), (e: unknown) => e instanceof ProviderError && e.kind === 'unavailable' && /CLOUDFLARE_ACCOUNT_ID/.test(e.message) && !e.message.includes('cfut_'), name);
+    assert.equal(seen.length, 1, `${name}: the chat is not called without an account`);
+  }
+  const two = fakeFetch(() => ({ json: { success: true, result: [{ id: ACCOUNT }, { id: 'f'.repeat(32) }] } }));
+  await assert.rejects(createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: k }), two.f).solve(input(), AbortSignal.timeout(5000)), (e: unknown) => e instanceof ProviderError && /несколько аккаунтов/.test(e.message));
+  const bad = fakeFetch(() => ({ json: {} }));
+  await assert.rejects(createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: k, CLOUDFLARE_ACCOUNT_ID: '../x?y=1' }), bad.f).solve(input(), AbortSignal.timeout(5000)), (e: unknown) => e instanceof ProviderError && /задан неверно/.test(e.message));
+  assert.equal(bad.seen.length, 0, 'a malformed account id never reaches a URL');
+  const unauth = fakeFetch(() => ({ status: 401, json: {} }));
+  await assert.rejects(createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: k }), unauth.f).solve(input(), AbortSignal.timeout(5000)), (e: unknown) => e instanceof ProviderError && e.kind === 'auth');
+});
+
+test('cloudflare: the daily free allowance is a "quota" error, a busy moment is a "rate" error, a model of the paid plan is an access error', async () => {
+  let mode: 'daily' | 'busy' | 'plain' | 'paid' | 'nomodel' = 'daily';
+  const { f, seen } = fakeFetch(() => {
+    if (mode === 'daily') return { status: 429, json: { result: null, success: false, errors: [{ code: 3036, message: 'You have used up your daily free allocation of 10,000 neurons. Please upgrade to Cloudflare\'s Workers Paid plan.' }] } };
+    if (mode === 'busy') return { status: 429, json: { success: false, errors: [{ code: 3040, message: 'Capacity temporarily exceeded, please try again.' }] }, headers: { 'retry-after': '2' } };
+    if (mode === 'plain') return { status: 429, json: {} };
+    if (mode === 'paid') return { status: 403, json: { success: false, errors: [{ code: 5035, message: 'This model requires the Workers Paid plan' }] } };
+    return { status: 400, json: { success: false, errors: [{ code: 5007, message: 'No such model' }] } };
+  });
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), f);
+  const fails = (check: (e: ProviderError) => boolean) => assert.rejects(p.solve(input(), AbortSignal.timeout(5000)), (e: unknown) => e instanceof ProviderError && check(e) && !e.message.includes('cfut_') && !/neurons|Workers Paid/.test(e.message));
+  await fails((e) => e.kind === 'quota' && e.status === 429 && e.retryAfterMs === undefined);
+  assert.equal(seen.length, 1, 'a spent allowance is not asked again');
+  mode = 'busy';
+  await fails((e) => e.kind === 'rate' && e.retryAfterMs === 2000);
+  mode = 'plain';
+  await fails((e) => e.kind === 'rate');
+  mode = 'paid';
+  await fails((e) => e.kind === 'auth' && e.status === 403);
+  mode = 'nomodel';
+  await fails((e) => e.kind === 'upstream' && /название модели/.test(e.message));
+});
+
+test('cloudflare: without a token it says which variable is missing; photos are read as data URLs and the switch turns that off', async () => {
+  assert.equal(createCloudflareProvider(loadConfig({})).info().available, false);
+  assert.match(createCloudflareProvider(loadConfig({})).info().reason ?? '', /CLOUDFLARE_API_TOKEN/);
+  const { f, seen } = fakeFetch(() => ({ json: chat('{"text":"Решите 2x=8","exercise_number":"5","subject":"algebra","grade":7,"confidence":"high"}') }));
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), f);
+  const ocr = await p.ocr?.({ image: Buffer.from('FAKEIMAGE'), mime: 'image/png', model: null, subjectHint: null }, AbortSignal.timeout(5000));
+  assert.equal(ocr?.text, 'Решите 2x=8');
+  const part = (seen[0] as Seen).body.messages[1].content[1];
+  assert.equal(part.image_url.url, `data:image/png;base64,${Buffer.from('FAKEIMAGE').toString('base64')}`);
+  const off = fakeFetch(() => ({ json: {} }));
+  const q = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_VISION: 'false' }), off.f);
+  assert.equal(q.info().capabilities.vision, false);
+  await assert.rejects(q.ocr?.({ image: Buffer.from('x'), mime: 'image/png', model: null, subjectHint: null }, AbortSignal.timeout(5000)) as Promise<unknown>, (e: unknown) => e instanceof ProviderError && e.kind === 'unsupported' && /CLOUDFLARE_VISION/.test(e.message));
+  assert.equal(off.seen.length, 0, 'no request when photos are switched off');
+});
+
+test('logger: a Cloudflare token is masked even when it was never registered', async () => {
+  const { redact } = await import('../src/server/logger.ts');
+  assert.equal(redact(`failed with ${CF_KEY} in the text`).includes('cfut_'), false);
+  assert.equal(redact('Authorization: Bearer cfat_abcdefghijklmnopqrstuvwxyz0123456789').includes('abcdefghijkl'), false);
+});
+
 // ─── which provider answers ─────────────────────────────────────────────────
 
 function engineOf(env: Record<string, string>): Engine {
   const config = loadConfig(env);
-  return createEngine({ config, repos: createRepos(openDb(':memory:')), log: createLogger('silent'), providers: [createLocalProvider(), createGroqProvider(config), createGeminiProvider(config)], getTextbook: () => undefined });
+  return createEngine({ config, repos: createRepos(openDb(':memory:')), log: createLogger('silent'), providers: [createLocalProvider(), createGroqProvider(config), createGeminiProvider(config), createCloudflareProvider(config)], getTextbook: () => undefined });
 }
 
 test('engine: Groq answers by default; with no Groq key the first provider that has a key; with none, the built-in solver', () => {
@@ -204,7 +341,10 @@ test('engine: Groq answers by default; with no Groq key the first provider that 
   assert.equal(engineOf({ GEMINI_API_KEY: k }).defaultProviderId(), 'gemini');
   assert.equal(engineOf({ GROQ_API_KEY: k, GEMINI_API_KEY: k, AI_DEFAULT_PROVIDER: 'gemini' }).defaultProviderId(), 'gemini');
   assert.equal(engineOf({}).defaultProviderId(), 'local');
-  assert.deepEqual(engineOf({}).listProviders().map((p) => p.id), ['local', 'groq', 'gemini']);
+  assert.deepEqual(engineOf({}).listProviders().map((p) => p.id), ['local', 'groq', 'gemini', 'cloudflare']);
+  assert.equal(engineOf({ CLOUDFLARE_API_TOKEN: k }).defaultProviderId(), 'cloudflare', 'with only a Cloudflare token, Cloudflare answers');
+  assert.equal(engineOf({ CLOUDFLARE_API_TOKEN: k, GEMINI_API_KEY: k }).defaultProviderId(), 'gemini');
+  assert.equal(engineOf({ CLOUDFLARE_API_TOKEN: k, GROQ_API_KEY: k, AI_DEFAULT_PROVIDER: 'cloudflare' }).defaultProviderId(), 'cloudflare');
 });
 
 // ─── retries ────────────────────────────────────────────────────────────────
@@ -287,4 +427,12 @@ test('engine retries: two failures in a row end with the error, not a third try'
   const r = await run([new ProviderError('rate', 'limit', 429), new ProviderError('rate', 'limit', 429), OK]);
   assert.ok(r.outcome instanceof ApiError && r.outcome.status === 429);
   assert.equal(r.calls, 2);
+});
+
+test('engine: a spent daily allowance of the provider is reported plainly, is not retried and does not hide behind "try in a minute"', async () => {
+  const r = await run([new ProviderError('quota', 'spent', 429), OK]);
+  assert.ok(r.outcome instanceof ApiError && r.outcome.status === 429 && r.outcome.code === 'quota_exceeded', String(r.outcome));
+  assert.match((r.outcome as ApiError).message, /Дневной бесплатный лимит/);
+  assert.equal(r.calls, 1);
+  assert.deepEqual(r.sleeps, []);
 });

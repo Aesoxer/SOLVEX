@@ -23,8 +23,12 @@ export async function postJson(fetchImpl: FetchLike, url: string, headers: Recor
     throw new ProviderError('unavailable', 'Не удалось связаться с ИИ-провайдером');
   }
   if (!res.ok) {
-    await res.body?.cancel().catch(() => undefined);
     const s = res.status;
+    // Only a 429 body is read, to tell "the allowance of the day is spent" (Cloudflare Workers AI: error 3036, 10 000 neurons a day
+    // on the free plan) from "slow down". It is matched, never quoted: no message contains any of it.
+    const spent = s === 429 && /daily free allocation|"code"\s*:\s*3036\b/i.test(await res.text().then((t) => t.slice(0, 2000), () => ''));
+    if (s !== 429) await res.body?.cancel().catch(() => undefined);
+    if (spent) throw new ProviderError('quota', 'Дневной бесплатный лимит ИИ-провайдера исчерпан и обновится позже', s);
     if (s === 401 || s === 403) throw new ProviderError('auth', 'Ключ ИИ-провайдера недействителен или у него нет доступа к модели', s);
     if (s === 402) throw new ProviderError('auth', 'У ИИ-провайдера закончились средства на счёте', s);
     if (s === 429) throw new ProviderError('rate', 'ИИ-провайдер временно ограничил число запросов', s, retryAfterMs(res));

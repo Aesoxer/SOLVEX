@@ -40,6 +40,19 @@ and retries once on 429/5xx (honouring `Retry-After` up to 4 s). Keys are read o
 solver where it can, and the result says whether the answer was AI-only, source-based or combined. Cost: an extra
 code path per provider; models that cannot return the requested JSON shape are reported as `bad_output`, not hidden.
 
+Cloudflare Workers AI is a fourth implementation on the same chat code (`providers/cloudflare.ts`). Two things differ from
+the others. (1) The address holds the account id: it is read from `CLOUDFLARE_ACCOUNT_ID` and checked (32 hex digits, so
+nothing else can end up in a URL); when empty it is looked up once from the token (`GET /accounts`) and remembered, and if the
+token has no right to list accounts the message names the variable to set instead of guessing. (2) The free plan has a daily
+allowance (10 000 neurons), and Cloudflare answers 429 with error code 3036 when it is spent. A plain 429 means "wait a
+moment" and is retried, but a spent daily allowance would only be hammered, so the HTTP layer recognises that one body and
+raises a separate `quota` kind: not retried, reported as `quota_exceeded` with the reset time. The body is only matched, never
+quoted. The default model is one that Cloudflare lists as available on the Free plan; paid-only models return 403 and are
+reported as an access problem. The token is read from the environment only, registered with the logger's secret masker, and a
+`cf…_` pattern is masked even if it was never registered. Cost: the free-plan facts (allowance, models, error code) come from
+Cloudflare's documentation at the time of writing and no real call was made, so they can be out of date; photo reading
+through this endpoint is unverified and can be switched off with `CLOUDFLARE_VISION=false`.
+
 ## 7. No background push notifications
 Web Push needs a push service and per-device subscriptions that the deployment would have to own. Reminders therefore work
 while the app is open, and the settings screen says so instead of offering a toggle that cannot work.

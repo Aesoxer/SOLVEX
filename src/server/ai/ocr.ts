@@ -292,6 +292,7 @@ export function createOcrService(deps: OcrDeps): OcrService {
       if (e.kind === 'timeout') throw new ApiError(504, 'ai_failed', 'Распознавание заняло слишком много времени. Попробуйте фото поменьше.');
       if (e.kind === 'auth') throw new ApiError(502, 'ai_unavailable', 'ИИ-провайдер отклонил ключ сервера. Сообщите администратору.');
       if (e.kind === 'rate') throw new ApiError(429, 'rate_limited', 'ИИ-провайдер перегружен. Попробуйте через минуту.', { retryAfterSec: 30 });
+      if (e.kind === 'quota') throw new ApiError(429, 'quota_exceeded', 'Дневной бесплатный лимит ИИ-провайдера исчерпан и обновится позже. Текст задания можно ввести вручную.');
       if (e.kind === 'unsupported') throw new ApiError(422, 'unsupported_task', e.message);
       throw new ApiError(e.kind === 'unavailable' ? 503 : 502, e.kind === 'unavailable' ? 'ai_unavailable' : 'ai_failed', e.message);
     }

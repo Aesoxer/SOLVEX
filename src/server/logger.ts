@@ -9,7 +9,7 @@ export function registerSecret(value: string | undefined): void {
   if (value && value.length >= 8) secrets.add(value);
 }
 
-const PATTERNS: RegExp[] = [/sk-[A-Za-z0-9_-]{12,}/g, /(?<=Bearer\s)[A-Za-z0-9._-]{12,}/g, /(?<=sx_session=)[A-Za-z0-9_-]{16,}/g];
+const PATTERNS: RegExp[] = [/sk-[A-Za-z0-9_-]{12,}/g, /(?<=Bearer\s)[A-Za-z0-9._-]{12,}/g, /(?<=sx_session=)[A-Za-z0-9_-]{16,}/g, /cf(?:ut|at|k)_[A-Za-z0-9_-]{12,}/g];
 
 export function redact(text: string): string {
   let out = text;

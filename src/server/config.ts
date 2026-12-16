@@ -12,6 +12,8 @@ export interface ProviderConfig {
   maxOutputTokens?: number | null;
   /** extra request fields of this vendor (Groq/Qwen: reasoning_format, reasoning_effort) */
   extraBody?: Record<string, unknown>;
+  /** Cloudflare only: the account whose Workers AI is used (empty = found out from the token on the first request) */
+  accountId?: string;
 }
 
 export interface Config {
@@ -48,6 +50,7 @@ export interface Config {
     maxOutputTokens: number;
     groq: ProviderConfig;
     gemini: ProviderConfig;
+    cloudflare: ProviderConfig;
     anthropic: ProviderConfig;
     openai: ProviderConfig;
     tesseractPath: string;
@@ -90,6 +93,9 @@ export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..
 
 export const GROQ_DEFAULT_MODEL = 'qwen/qwen3.8-27b';
 export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
+/** Workers AI: the default is a model that Cloudflare lists as available on the Free plan and that reads photos; the others are one tap away in the settings */
+export const CLOUDFLARE_DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+export const CLOUDFLARE_MODELS = [CLOUDFLARE_DEFAULT_MODEL, '@cf/qwen/qwen3.8-27b', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'];
 
 export function loadConfig(env: Record<string, string | undefined> = process.env, overrides: Partial<Config> = {}): Config {
   const nodeEnv = env.NODE_ENV === 'production' ? 'production' : env.NODE_ENV === 'test' ? 'test' : 'development';
@@ -98,6 +104,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const openaiModels = list(env.OPENAI_MODELS);
   const groqModels = list(env.GROQ_MODELS);
   const geminiModels = list(env.GEMINI_MODELS);
+  const cloudflareModels = list(env.CLOUDFLARE_MODELS);
 
   // Qwen on Groq: "hidden" keeps the chain of thought out of the answer; "none" answers at once (cheap, and it fits the free
   // token limits). An unset variable means this default, an empty one means "do not send the field".
@@ -155,6 +162,21 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         jsonMode: bool(env.GEMINI_JSON_MODE, true),
         // Gemini models think before they answer and the thinking counts against the limit, so the answer gets more room
         maxOutputTokens: int(env.GEMINI_MAX_OUTPUT_TOKENS, 8000, 256, 32000),
+      },
+      cloudflare: {
+        // the same names Cloudflare's own tools (wrangler) read
+        apiKey: (env.CLOUDFLARE_API_TOKEN ?? '').trim(),
+        accountId: (env.CLOUDFLARE_ACCOUNT_ID ?? '').trim(),
+        // the account part of the address is added by the provider: .../accounts/<id>/ai/v1
+        baseUrl: 'https://api.cloudflare.com/client/v4',
+        models: cloudflareModels.length ? cloudflareModels : CLOUDFLARE_MODELS,
+        defaultModel: env.CLOUDFLARE_DEFAULT_MODEL || cloudflareModels[0] || CLOUDFLARE_DEFAULT_MODEL,
+        vision: bool(env.CLOUDFLARE_VISION, true),
+        jsonMode: bool(env.CLOUDFLARE_JSON_MODE, true),
+        // the models think before they answer, and the thinking counts against the limit
+        maxOutputTokens: int(env.CLOUDFLARE_MAX_OUTPUT_TOKENS, 6000, 256, 32000),
+        // Qwen only: answer at once instead of thinking first (cheaper and faster; the free allowance is counted in tokens)
+        extraBody: bool(env.CLOUDFLARE_THINKING, false) ? {} : { chat_template_kwargs: { enable_thinking: false } },
       },
       anthropic: {
         apiKey: env.ANTHROPIC_API_KEY ?? '',

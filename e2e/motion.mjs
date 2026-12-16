@@ -26,6 +26,21 @@ const watch = (page, errors) => {
 };
 const rect = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, sel);
 const lrect = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+/**
+ * Records one computed style of an element on every frame, inside the page, starting right now (call it BEFORE the action).
+ * Checking "is it mid-animation" with one sample taken after a fixed wait is a race: on a busy machine the sample lands
+ * before the first frame or after the last one. With the whole series the check asks "was there a frame in between".
+ */
+const traceStart = (page, sel, prop) => page.evaluate(([s, p]) => {
+  const out = { v: [], on: true };
+  window.__trace = out;
+  // "rect.left" etc. read the box, anything else is a computed style
+  const read = (el) => (p.startsWith('rect.') ? el.getBoundingClientRect()[p.slice(5)] : getComputedStyle(el)[p]);
+  const tick = () => { if (!out.on) return; const el = document.querySelector(s); out.v.push(el ? read(el) : null); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}, [sel, prop]);
+/** stops the recording and returns the series; wait long enough after the action before calling it, counted from the action, not from traceStart */
+const traceEnd = (page) => page.evaluate(() => { window.__trace.on = false; return window.__trace.v; });
 const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.querySelector(s); return el ? getComputedStyle(el)[p] : null; }, [sel, prop]);
 
 // ── 1. screens: direction ──────────────────────────────────────────────────────
@@ -34,11 +49,13 @@ const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.
   await page.goto(BASE + '/'); await page.waitForSelector('.graph.go'); await page.waitForTimeout(900);
   ok('screens: first screen after launch has no slide', (await page.getAttribute('.route', 'data-dir')) === 'none' && (await cs(page, '.route', 'animationName')) === 'none');
 
+  await traceStart(page, '.route', 'opacity');
   await page.click('.nav-item[aria-label="Каталог"]');
   await page.waitForTimeout(60);
   ok('screens: a bottom-bar tab cross-fades (tab)', (await page.getAttribute('.route', 'data-dir')) === 'tab' && (await cs(page, '.route', 'animationName')) === 'routeTab');
-  const op = Number(await cs(page, '.route', 'opacity'));
-  ok('screens: the new screen is mid-animation (not yet opaque)', op > 0 && op < 1, 'opacity ' + op);
+  await page.waitForTimeout(500);
+  const ops = (await traceEnd(page)).map(Number);
+  ok('screens: the new screen is mid-animation (not yet opaque)', ops.some((v) => v > 0 && v < 1), 'opacity ' + ops.slice(0, 14).map((v) => v.toFixed(2)).join(' '));
   await page.waitForSelector('.group > a.row'); await page.waitForTimeout(900);
 
   await page.click('.group > a.row >> nth=0');
@@ -71,40 +88,59 @@ const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.
   await ctx.close();
 }
 
+/**
+ * Watches the picture of the leaving screen frame by frame INSIDE the page, from just before `act` until it is gone.
+ * Sampling from outside at fixed delays (40 ms, 150 ms...) misses the moment on a busy machine: the 240 ms fade may already be over.
+ * Returns what the first frame showed and the opacity / horizontal shift of every frame.
+ */
+async function sampleGhost(page, act) {
+  await page.evaluate(() => {
+    const log = { first: null, frames: [], done: false };
+    window.__ghostLog = log;
+    const t0 = performance.now();
+    const tick = () => {
+      const g = document.querySelector('body > .ghost');
+      if (g) {
+        if (!log.first) {
+          const bar = g.querySelector('.bar');
+          log.first = { dir: g.dataset.dir, hidden: g.getAttribute('aria-hidden'), inert: g.hasAttribute('inert'), hero: g.querySelector('.hero-dots') !== null, pe: getComputedStyle(g).pointerEvents, top: g.scrollTop, bar: bar ? bar.getBoundingClientRect().top : null };
+        }
+        const m = getComputedStyle(g).transform;
+        log.frames.push({ op: Number(getComputedStyle(g).opacity), x: m && m !== 'none' ? Number(m.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4]) : 0 });
+      }
+      if (g || (!log.first && performance.now() - t0 < 4000)) requestAnimationFrame(tick); else log.done = true;
+    };
+    requestAnimationFrame(tick);
+  });
+  await act();
+  await page.waitForFunction(() => window.__ghostLog.done, null, { timeout: 8000 });
+  return page.evaluate(() => window.__ghostLog);
+}
+
 // ── 1b. the leaving screen stays for a moment as a picture ──────────────────────
 {
   const ctx = await newCtx(); const page = await ctx.newPage(); const errors = []; watch(page, errors);
   await page.goto(BASE + '/'); await page.waitForSelector('.graph.go'); await page.waitForTimeout(1200);
-  await page.click('.nav-item[aria-label="Каталог"]');
-  await page.waitForTimeout(40);
-  const g1 = await page.evaluate(() => { const g = document.querySelector('body > .ghost'); return g ? { dir: g.dataset.dir, hidden: g.getAttribute('aria-hidden'), inert: g.hasAttribute('inert'), hero: g.querySelector('.hero-dots') !== null, op: Number(getComputedStyle(g).opacity), pe: getComputedStyle(g).pointerEvents } : null; });
-  ok('ghost: the screen that was left is still there right after the tap', g1 !== null && g1.hero && g1.dir === 'tab', JSON.stringify(g1));
-  ok('ghost: and it cannot be touched or read out', g1 !== null && g1.hidden === 'true' && g1.inert && g1.pe === 'none');
-  await page.waitForTimeout(110);
-  const op2 = await page.evaluate(() => { const g = document.querySelector('body > .ghost'); return g ? Number(getComputedStyle(g).opacity) : -1; });
-  ok('ghost: it fades away (the new screen is not hidden behind a black gap)', op2 >= 0 && op2 < (g1?.op ?? 1), `opacity ${g1?.op} → ${op2}`);
-  await page.waitForTimeout(800);
+  const g1 = await sampleGhost(page, () => page.click('.nav-item[aria-label="Каталог"]'));
+  ok('ghost: the screen that was left is still there right after the tap', g1.first !== null && g1.first.hero && g1.first.dir === 'tab', JSON.stringify(g1.first));
+  ok('ghost: and it cannot be touched or read out', g1.first !== null && g1.first.hidden === 'true' && g1.first.inert && g1.first.pe === 'none');
+  const ops = g1.frames.map((f) => f.op);
+  ok('ghost: it fades away (the new screen is not hidden behind a black gap)', ops.length > 0 && ops.every((v, i) => i === 0 || v <= ops[i - 1] + 0.001) && (ops.length < 2 || ops[ops.length - 1] < ops[0]), `opacity ${ops.map((v) => v.toFixed(2)).join(' ')}`);
   ok('ghost: and removes itself', (await page.locator('body > .ghost').count()) === 0);
 
   await page.waitForSelector('.group > a.row'); await page.waitForTimeout(900);
   await page.evaluate(() => window.scrollTo(0, 420)); await page.waitForTimeout(300);
   const sy = await page.evaluate(() => window.scrollY);
-  await page.locator('.group > a.row').nth(3).click();
-  await page.waitForTimeout(40);
-  const g2 = await page.evaluate(() => { const g = document.querySelector('body > .ghost'); const bar = g?.querySelector('.bar'); return g ? { dir: g.dataset.dir, top: g.scrollTop, bar: bar ? bar.getBoundingClientRect().top : null } : null; });
-  ok('ghost: opening a book keeps the picture at the place where the list was scrolled', g2 !== null && g2.dir === 'fwd' && Math.abs(g2.top - sy) <= 2, JSON.stringify({ g2, sy }));
-  ok('ghost: the pinned header of the picture stays pinned', g2 !== null && g2.bar !== null && Math.abs(g2.bar) <= 2, JSON.stringify(g2));
-  await page.waitForTimeout(160);
-  const tr = await page.evaluate(() => { const g = document.querySelector('body > .ghost'); return g ? getComputedStyle(g).transform : null; });
-  const gx = tr && tr !== 'none' ? Number(tr.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4]) : 0;
+  const g2 = await sampleGhost(page, () => page.locator('.group > a.row').nth(3).click());
+  ok('ghost: opening a book keeps the picture at the place where the list was scrolled', g2.first !== null && g2.first.dir === 'fwd' && Math.abs(g2.first.top - sy) <= 2, JSON.stringify({ g2: g2.first, sy }));
+  ok('ghost: the pinned header of the picture stays pinned', g2.first !== null && g2.first.bar !== null && Math.abs(g2.first.bar) <= 2, JSON.stringify(g2.first));
+  const gx = Math.min(0, ...g2.frames.map((f) => f.x));
   ok('ghost: it slides to the left while the new screen comes from the right', gx < -1, 'translateX ' + gx);
   await page.waitForTimeout(900);
   await page.screenshot({ path: join(S, 'motion-book2.png') });
-  await page.click('.bar-side button[aria-label="Назад"]');
-  await page.waitForTimeout(40);
-  const g3 = await page.evaluate(() => document.querySelector('body > .ghost')?.dataset.dir ?? null);
-  ok('ghost: going back sends the picture of the book off to the right', g3 === 'back', String(g3));
-  await page.waitForTimeout(900);
+  const g3 = await sampleGhost(page, () => page.click('.bar-side button[aria-label="Назад"]'));
+  ok('ghost: going back sends the picture of the book off to the right', g3.first?.dir === 'back', String(g3.first?.dir ?? null));
+  await page.waitForTimeout(300);
   ok('ghost: nothing is left behind', (await page.locator('body > .ghost').count()) === 0);
   ok('motion: no console errors (ghost)', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -151,12 +187,14 @@ const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.
   const sr = async () => ({ t: await lrect(seg.locator('> .thumb')), a: await lrect(seg.locator('button[aria-pressed="true"]')) });
   const g0 = await sr();
   ok('thumb (segmented): under the selected option at the start', Math.abs(g0.t.x - g0.a.x) < 1.5 && Math.abs(g0.t.w - g0.a.w) < 1.5, JSON.stringify(g0));
+  // every frame of the slide is recorded (a spring may overshoot, and one sample at 70 ms can land anywhere)
+  await seg.locator('> .thumb').evaluate((el) => el.setAttribute('data-trace', '1'));
+  await traceStart(page, '[data-trace="1"]', 'rect.left');
   await seg.locator('button', { hasText: 'Быстрые' }).click();
-  await page.waitForTimeout(70);
-  const gm = await lrect(seg.locator('> .thumb'));
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1000);
+  const xs = (await traceEnd(page)).map(Number);
   const g2 = await sr();
-  ok('thumb (segmented): slides, then lands under "Быстрые"', gm.x > g0.t.x + 2 && gm.x < g2.t.x - 2 && Math.abs(g2.t.x - g2.a.x) < 1.5, `from ${g0.t.x.toFixed(0)} mid ${gm.x.toFixed(0)} to ${g2.t.x.toFixed(0)} want ${g2.a.x.toFixed(0)}`);
+  ok('thumb (segmented): slides, then lands under "Быстрые"', xs.some((x) => x > g0.t.x + 2 && x < g2.t.x - 2) && Math.abs(g2.t.x - g2.a.x) < 1.5, `from ${g0.t.x.toFixed(0)} frames ${xs.filter((_, i) => i % 6 === 0).map((x) => x.toFixed(0)).join(' ')} to ${g2.t.x.toFixed(0)} want ${g2.a.x.toFixed(0)}`);
   ok('thumb (segmented): the selected button has no background of its own', (await seg.locator('button[aria-pressed="true"]').evaluate((el) => getComputedStyle(el).backgroundColor)) === 'rgba(0, 0, 0, 0)');
   await seg.locator('button', { hasText: 'Плавные' }).click(); await page.waitForTimeout(600);
   ok('motion: no console errors (thumbs)', errors.length === 0, errors.join(' | '));
