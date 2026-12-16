@@ -1284,3 +1284,161 @@ textarea.plain:focus-visible,
   flex: none;
   margin-top: 2px;
 }
+
+/* ── Интерактив: игра «Змейка» ───────────────────────────────────────────────────────────── */
+.snake {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.snake-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.snake-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 72px;
+}
+.snake-stat.end {
+  align-items: flex-end;
+}
+.snake-stat b {
+  font-size: var(--t-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.snake-stat span {
+  font-size: var(--t-xs);
+  color: var(--text-3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.snake-pause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-2);
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color calc(var(--k) * 160ms) var(--ease), transform calc(var(--k) * 160ms) var(--ease);
+}
+.snake-pause:active {
+  transform: scale(0.92);
+  background: var(--fill);
+}
+/* the board lies back a little, as in the reference: wider at the bottom, narrower at the top */
+.snake-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: var(--s3) 0 var(--s2);
+  perspective: 900px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.snake-board {
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  transform: rotateX(14deg);
+  transform-origin: 50% 100%;
+}
+.snake-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 2px;
+  background: #070707;
+  box-shadow: 0 0 46px rgba(255, 255, 255, 0.07);
+}
+.snake-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: fadeIn calc(var(--k) * 220ms) var(--ease) backwards;
+}
+.snake-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 80%;
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r);
+  background: rgba(16, 16, 16, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  text-align: center;
+  pointer-events: auto;
+}
+.snake-card strong {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.snake-card > span {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: var(--t-sub);
+}
+.snake-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-rows: repeat(2, 56px);
+  gap: var(--s2);
+  justify-content: center;
+}
+.snake-pad button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.snake-pad button:active {
+  background: var(--fill);
+}
+.snake-pad .up { grid-column: 2; grid-row: 1; }
+.snake-pad .left { grid-column: 1; grid-row: 2; }
+.snake-pad .down { grid-column: 2; grid-row: 2; }
+.snake-pad .right { grid-column: 3; grid-row: 2; }
+.snake-pad .up svg { transform: rotate(180deg); }
+.snake-pad .left svg { transform: rotate(90deg); }
+.snake-pad .right svg { transform: rotate(-90deg); }
+.snake-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.snake-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border-radius: var(--r);
+  background: var(--surface);
+  font-size: var(--t-md);
+}

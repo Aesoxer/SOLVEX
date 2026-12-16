@@ -10,6 +10,7 @@ import { AccountPage } from './pages/Account.tsx';
 import { BookPage } from './pages/Book.tsx';
 import { CatalogPage } from './pages/Catalog.tsx';
 import { HistoryPage } from './pages/History.tsx';
+import { LabPage } from './pages/Lab.tsx';
 import { Home } from './pages/Home.tsx';
 import { ResultPage } from './pages/Result.tsx';
 import { ScanPage } from './pages/Scan.tsx';
@@ -103,6 +104,8 @@ function Routes() {
   if (path === '/search') return <SearchPage />;
   if (path === '/catalog') return <CatalogPage />;
   if (path === '/theory') return <TheoryPage />;
+  if (path === '/lab') return <LabPage />;
+  if ((m = match(path, '/lab/:tool'))) return <LabPage tool={m.tool as string} />;
   if ((m = match(path, '/book/:id'))) return <BookPage id={m.id as string} />;
   if (path === '/solve') return <SolvePage />;
   if (path === '/scan') return <ScanPage />;

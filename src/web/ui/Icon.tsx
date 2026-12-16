@@ -5,11 +5,11 @@
  */
 import type { IconType } from 'react-icons';
 import {
-  PiArrowCounterClockwise, PiArrowLeft, PiArrowRight, PiArrowSquareOut, PiArrowUp, PiArrowUpBold, PiArrowsClockwise, PiAtom, PiBank, PiBell, PiBellFill, PiBookBookmark, PiBookOpen, PiBooks, PiBooksFill,
-  PiBrain, PiCamera, PiCameraFill, PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold, PiCheck, PiCheckBold, PiCheckCircle, PiCheckCircleFill, PiClock, PiClockCounterClockwise, PiClockCounterClockwiseFill,
-  PiCopy, PiCpu, PiDatabase, PiDeviceMobile, PiDna, PiDotsThree, PiDotsThreeBold, PiDownloadSimple, PiExport, PiEye, PiEyeSlash, PiFileText, PiFlask, PiFunction, PiGearSix, PiGearSixFill, PiGlobe,
-  PiGraduationCap, PiHash, PiHeart, PiHeartFill, PiHouse, PiHouseFill, PiImage, PiInfo, PiKey, PiLightning, PiLock, PiMagnifyingGlass, PiMagnifyingGlassBold, PiMinus, PiPalette, PiPencilSimple, PiPlus,
-  PiPlusBold, PiQuestion, PiShield, PiSigma, PiSignOut, PiSlidersHorizontal, PiSparkle, PiSparkleFill, PiSquaresFour, PiStack, PiStar, PiStarFill, PiTarget, PiTextT, PiTranslate, PiTrash, PiTriangle,
+  PiArrowClockwise, PiArrowCounterClockwise, PiArrowLeft, PiArrowRight, PiArrowSquareOut, PiArrowUp, PiArrowUpBold, PiArrowsClockwise, PiAtom, PiBank, PiBell, PiBellFill, PiBookBookmark, PiBookOpen, PiBooks, PiBooksFill,
+  PiBone, PiBrain, PiCamera, PiCameraFill, PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold, PiCheck, PiCheckBold, PiCheckCircle, PiCheckCircleFill, PiClock, PiClockCounterClockwise, PiClockCounterClockwiseFill,
+  PiCopy, PiCpu, PiCube, PiDatabase, PiDeviceMobile, PiDna, PiDotsThree, PiDotsThreeBold, PiDownloadSimple, PiExport, PiEye, PiEyeSlash, PiFileText, PiFlask, PiFunction, PiGameController, PiGearSix, PiGearSixFill, PiGlobe,
+  PiGraduationCap, PiHash, PiHeart, PiHeartFill, PiHeartbeat, PiHouse, PiHouseFill, PiImage, PiInfo, PiKey, PiLightning, PiLock, PiMagnifyingGlass, PiMagnifyingGlassBold, PiMapTrifold, PiMinus, PiPalette, PiPause, PiPencilSimple, PiPlay, PiPlus,
+  PiPlusBold, PiQuestion, PiRuler, PiShield, PiSigma, PiSignOut, PiSlidersHorizontal, PiSparkle, PiSparkleFill, PiSquaresFour, PiStack, PiStar, PiStarFill, PiTable, PiTarget, PiTextT, PiTranslate, PiTrash, PiTriangle,
   PiUploadSimple, PiUser, PiUserFill, PiUsers, PiWarning, PiWarningCircle, PiWifiSlash, PiX, PiXBold,
 } from 'react-icons/pi';
 
@@ -96,6 +96,16 @@ const ICONS: Record<string, Def> = {
   help: { r: PiQuestion },
   heart: { r: PiHeart, f: PiHeartFill },
   zap: { r: PiLightning },
+  game: { r: PiGameController },
+  cube: { r: PiCube },
+  pulse: { r: PiHeartbeat },
+  ruler: { r: PiRuler },
+  bone: { r: PiBone },
+  map: { r: PiMapTrifold },
+  table: { r: PiTable },
+  play: { r: PiPlay },
+  pause: { r: PiPause },
+  'rotate-cw': { r: PiArrowClockwise },
 };
 
 export function Icon({ name, size = 20, strokeWidth = 1.8, fill, className }: { name: string; size?: number; strokeWidth?: number; fill?: string | boolean; className?: string }) {

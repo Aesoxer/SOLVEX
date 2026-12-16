@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
 #
-#   bash e2e/run.sh                 smoke + motion + graph + theory
+#   bash e2e/run.sh                 smoke + motion + graph + theory + lab
 #   bash e2e/run.sh smoke graph     only the named ones
 #   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
 #
@@ -15,7 +15,7 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 

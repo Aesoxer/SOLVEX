@@ -1,0 +1,26 @@
+import type { ComponentType } from 'react';
+
+/**
+ * The tools of the «Интерактив» section. A tool is one lazily loaded screen (its code is fetched when it is opened,
+ * so the main bundle does not grow with every table); to add one: write the component, add a line here.
+ */
+export interface LabTool {
+  id: string;
+  title: string;
+  /** one line under the title in the list */
+  sub: string;
+  icon: string;
+  group: 'tables' | 'games';
+  load: () => Promise<{ default: ComponentType }>;
+}
+
+export const LAB_GROUPS: Array<{ id: LabTool['group']; title: string }> = [
+  { id: 'tables', title: 'Таблицы и модели' },
+  { id: 'games', title: 'Игры' },
+];
+
+export const LAB_TOOLS: LabTool[] = [
+  { id: 'snake', title: 'Змейка', sub: 'Свайпы по полю, рекорд хранится на устройстве', icon: 'game', group: 'games', load: () => import('./Snake.tsx') },
+];
+
+export const labTool = (id: string): LabTool | undefined => LAB_TOOLS.find((t) => t.id === id);

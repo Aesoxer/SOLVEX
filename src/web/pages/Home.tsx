@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { SUBJECTS, gradeLabel } from '../../shared/subjects.ts';
 import { THEORY_SUBJECTS, THEORY_SUBJECT_NAME } from '../../shared/theory.ts';
+import { LAB_TOOLS } from '../lab/registry.ts';
 import { api } from '../lib/api.ts';
 import { useBooks } from '../lib/books.ts';
 import { plural, textbookMeta } from '../lib/format.ts';
@@ -126,6 +127,19 @@ function TheoryBlock() {
   );
 }
 
+/** The «Интерактив» section: tables, models and a game; the list comes from the tool registry, so it never goes stale. */
+function LabBlock() {
+  return (
+    <section>
+      <Label large>Интерактив</Label>
+      <Group>
+        {LAB_TOOLS.slice(0, 3).map((t) => <Row key={t.id} icon={t.icon} title={t.title} sub={t.sub} to={`/lab/${t.id}`} />)}
+        <Row icon="table" title="Все таблицы и игры" sub={`${LAB_TOOLS.length} ${plural(LAB_TOOLS.length, 'раздел', 'раздела', 'разделов')}`} to="/lab" />
+      </Group>
+    </section>
+  );
+}
+
 function Goal() {
   const goal = Number(useSetting<number>('study.dailyGoal'));
   const done = useDailyCount();
@@ -206,6 +220,7 @@ export function Home() {
       case 'goal': return <Goal />;
       case 'subjects': return <Subjects />;
       case 'theory': return <TheoryBlock />;
+      case 'lab': return <LabBlock />;
       case 'recent': return <Shelf title="Недавно" ids={recent} empty />;
       case 'favorites': return <Shelf title="Избранное" ids={fav} empty />;
       default: return null;
