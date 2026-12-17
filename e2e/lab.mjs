@@ -168,6 +168,196 @@ try {
   console.log(`FAIL  the run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── the periodic table ────────────────────────────────────────────────────────────────────────────────────────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  const dialog = page.getByRole('dialog');
+  const cell = (z) => page.locator(`.pt-cell[data-z="${z}"]`);
+  const rect = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
+  const cssVar = (z, name) => cell(z).evaluate((el, n) => el.style.getPropertyValue(n), name);
+  const closeCard = async () => {
+    await page.getByRole('button', { name: 'Закрыть' }).tap();
+    await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+  };
+
+  await page.goto(`${BASE}/lab`);
+  await page.waitForSelector('.group .row');
+  const entry = page.locator('.row', { hasText: 'Таблица Менделеева' });
+  ok('lab: the list offers the periodic table', (await entry.count()) === 1);
+  await entry.tap();
+  await page.waitForSelector('.pt-cell[data-z]');
+  await page.waitForTimeout(700);
+
+  const zs = await page.locator('.pt-cell[data-z]').evaluateAll((els) => els.map((e) => Number(e.dataset.z)));
+  ok('periodic: all 118 elements are drawn, each once', zs.length === 118 && new Set(zs).size === 118 && Math.min(...zs) === 1 && Math.max(...zs) === 118);
+  const R = {};
+  for (const z of [1, 2, 3, 10, 21, 26, 44, 57, 71, 89, 118]) R[z] = await rect(cell(z));
+  ok('periodic: He is at the far right of the first row, level with H', Math.abs(R[2].y - R[1].y) < 1 && R[2].x > R[1].x + 15 * R[1].w);
+  ok('periodic: Li stands right under H, Ne under He', Math.abs(R[3].x - R[1].x) < 1 && R[3].y > R[1].y + R[1].h * 0.9 && Math.abs(R[10].x - R[2].x) < 1);
+  ok('periodic: Ru stands under Fe (group 8)', Math.abs(R[44].x - R[26].x) < 1 && R[44].y > R[26].y);
+  ok('periodic: the lanthanides and actinides are drawn under the table, the first of them under group 3', R[57].y > R[118].y && R[89].y > R[57].y && Math.abs(R[57].x - R[21].x) < 1 && R[71].x > R[57].x);
+  const all = await page.locator('.pt-cell[data-z]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }));
+  ok('periodic: the whole table fits the screen width and a cell is wide enough to read', Math.min(...all.map((a) => a[0])) >= 0 && Math.max(...all.map((a) => a[1])) <= 440.5 && Math.min(...all.map((a) => a[2])) >= 19, `left ${Math.min(...all.map((a) => a[0]))} right ${Math.max(...all.map((a) => a[1]))} width ${Math.min(...all.map((a) => a[2]))}`);
+  ok('periodic: the page does not scroll sideways', (await overflow(page)) <= 0, String(await overflow(page)));
+  await shot(page, '50-periodic-fit');
+
+  // the card of an element
+  await cell(1).tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(500);
+  const d1 = await dialog.innerText();
+  ok('periodic: a tap opens the card of the element (name, reading, configuration)', /1 · Водород/.test(d1) && /Hydrogen/.test(d1) && /читается «аш»/.test(d1) && /1s¹/.test(d1), d1.slice(0, 160));
+  ok('periodic: the first element has no previous one', await page.getByRole('button', { name: 'Предыдущего элемента нет' }).isDisabled());
+  await page.getByRole('button', { name: /Следующий элемент/ }).tap();
+  await page.waitForTimeout(300);
+  ok('periodic: the arrow moves to the next element', /2 · Гелий/.test(await dialog.innerText()));
+  await page.getByRole('button', { name: /Предыдущий элемент/ }).tap();
+  await page.waitForTimeout(300);
+  ok('periodic: and back', /1 · Водород/.test(await dialog.innerText()));
+  await closeCard();
+  await cell(26).tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(500);
+  const dFe = await dialog.innerText();
+  ok('periodic: iron: [Ar] 3d⁶ 4s², oxidation states +2 +3 +6, a solid at 20 °C', /26 · Железо/.test(dFe) && dFe.includes('[Ar] 3d⁶ 4s²') && dFe.includes('+2, +3, +6') && /Твёрдое вещество/.test(dFe), dFe.slice(0, 400));
+  const nav = await rect(page.locator('.pt-nav'));
+  ok('periodic: the arrows of the card are on the screen', nav.bottom <= 956 && nav.y > 400, JSON.stringify(nav));
+  await shot(page, '51-periodic-card');
+  await closeCard();
+  await cell(118).tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(400);
+  const dOg = await dialog.innerText();
+  ok('periodic: the last element carries the note that its properties are predicted, and has no next one', /предсказаны расчётами/.test(dOg) && (await page.getByRole('button', { name: 'Следующего элемента нет' }).isDisabled()));
+  await closeCard();
+
+  // search
+  const box = page.getByLabel('Найти элемент');
+  await box.fill('железо');
+  await page.waitForTimeout(300);
+  ok('periodic: a search by name finds the element and fades the other 117', (await page.locator('.pt-find .chip').count()) === 1 && (await page.locator('.pt-cell[data-z][data-dim="1"]').count()) === 117);
+  await shot(page, '52-periodic-search');
+  await page.locator('.pt-find .chip').tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(400);
+  ok('periodic: the result opens its card', /26 · Железо/.test(await dialog.innerText()));
+  await closeCard();
+  const found = async (q) => {
+    await box.fill(q);
+    await page.waitForTimeout(250);
+    return page.locator('.pt-find .chip').allInnerTexts();
+  };
+  const bySymbol = await found('ne');
+  ok('periodic: a symbol is found first', bySymbol[0]?.startsWith('Ne'), bySymbol.join(' | '));
+  ok('periodic: a number finds its element', (await found('26')).join('|').startsWith('Fe'));
+  ok('periodic: «йод» is found as «иод» as well', (await found('иод')).join('|').startsWith('I') && (await found('йод')).join('|').startsWith('I'));
+  ok('periodic: the English name is found', (await found('iron')).join('|').startsWith('Fe'));
+  await box.fill('zzz');
+  await page.waitForTimeout(250);
+  ok('periodic: nothing found: a hint instead of results, nothing is faded', (await page.locator('.pt-empty').count()) === 1 && (await page.locator('.pt-cell[data-dim="1"]').count()) === 0);
+  await page.getByRole('button', { name: 'Очистить' }).tap();
+  ok('periodic: clearing the field brings the table back', (await page.locator('.pt-find, .pt-empty').count()) === 0 && (await page.locator('.pt-cell[data-dim="1"]').count()) === 0);
+
+  // the categories
+  const hal = page.locator('.pt-chip', { hasText: 'Галогены' });
+  await hal.tap();
+  await page.waitForTimeout(300);
+  ok('periodic: the legend chip lights the six halogens and fades the rest', (await page.locator('.pt-cell[data-z]:not([data-dim])').count()) === 6 && (await cell(17).getAttribute('data-dim')) === null && (await cell(26).getAttribute('data-dim')) === '1');
+  await shot(page, '53-periodic-halogens');
+  await hal.tap();
+  await page.waitForTimeout(300);
+  ok('periodic: the second tap on the chip lights everything again', (await page.locator('.pt-cell[data-dim="1"]').count()) === 0);
+
+  // colouring by a property
+  const sel = page.getByLabel('Раскраска таблицы');
+  await sel.selectOption('eneg');
+  await page.waitForTimeout(400);
+  const aF = Number(await cssVar(9, '--a'));
+  ok('periodic: by electronegativity fluorine is the strongest colour, neon (no value) has none', aF > 0.9 && (await cell(9).getAttribute('data-p')) === 'ramp' && (await cell(10).getAttribute('data-p')) === 'none' && (await page.locator('.pt-ramp').count()) === 1, `a=${aF}`);
+  ok('periodic: the scale under the table names the smallest and the largest value', /0,7/.test(await page.locator('.pt-ramp-labels').innerText()) && /3,98/.test(await page.locator('.pt-ramp-labels').innerText()));
+  await shot(page, '54-periodic-eneg');
+
+  // the state of matter at a temperature
+  await sel.selectOption('state');
+  await page.waitForTimeout(400);
+  const chipTexts = () => page.locator('.pt-chip').allInnerTexts();
+  const count = async (word) => Number(((await chipTexts()).find((t) => t.startsWith(word)) ?? '').split('·')[1]);
+  ok('periodic: at 20 °C: 11 gases, 2 liquids (Br, Hg), 84 solids, 21 without data', (await count('Газ')) === 11 && (await count('Жидкость')) === 2 && (await count('Твёрдое')) === 84 && (await count('Нет данных')) === 21, (await chipTexts()).join(' | '));
+  ok('periodic: at 20 °C bromine and mercury are drawn as liquids, oxygen as a gas, iron as a solid', (await cssVar(35, '--h')) === '28' && (await cssVar(80, '--h')) === '28' && (await cssVar(8, '--h')) === '200' && (await cell(26).getAttribute('data-p')) === 'solid');
+  await shot(page, '55-periodic-state-20');
+  await page.locator('.chip', { hasText: '100 °C · кипит вода' }).tap();
+  await page.waitForTimeout(350);
+  ok('periodic: at 100 °C bromine boils (gas), mercury is still a liquid, more liquids appear', (await cssVar(35, '--h')) === '200' && (await cssVar(80, '--h')) === '28' && (await count('Жидкость')) > 2, (await chipTexts()).join(' | '));
+  await page.locator('.chip', { hasText: '3000 °C' }).tap();
+  await page.waitForTimeout(350);
+  ok('periodic: at 3000 °C iron is a gas, tungsten is still a solid', (await cssVar(26, '--h')) === '200' && (await cell(74).getAttribute('data-p')) === 'solid');
+  await shot(page, '56-periodic-state-3000');
+  await page.getByLabel('Температура', { exact: true }).press('End');
+  await page.waitForTimeout(350);
+  ok('periodic: at the end of the slider (6000 °C) every element with a known boiling point is a gas', (await count('Газ')) >= 90 && (await count('Твёрдое')) === 0 && (await page.locator('.slider-val').innerText()).includes('6000'), (await chipTexts()).join(' | '));
+  await page.getByLabel('Температура', { exact: true }).press('Home');
+  await page.waitForTimeout(350);
+  ok('periodic: at the start (−268 °C) nothing is a liquid or gas except helium', (await count('Газ')) === 1 && (await count('Жидкость')) === 0, (await chipTexts()).join(' | '));
+  await page.locator('.chip', { hasText: '20 °C · комната' }).tap();
+
+  // the big table
+  await sel.selectOption('category');
+  await page.getByRole('button', { name: 'Крупно' }).tap();
+  await page.waitForTimeout(500);
+  const fr = await page.locator('.pt-frame').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, big: el.dataset.big }));
+  ok('periodic: the big table scrolls sideways inside its frame, the page itself stays still', fr.big === '1' && fr.sw > fr.cw * 2 && (await overflow(page)) <= 0, JSON.stringify(fr));
+  const big = await rect(cell(26));
+  ok('periodic: a big cell is a comfortable finger target', big.w >= 44 && big.h >= 44, JSON.stringify(big));
+  const bigText = await cell(26).innerText();
+  ok('periodic: a big cell shows number, symbol and atomic mass', /26/.test(bigText) && /Fe/.test(bigText) && /55,845/.test(bigText), bigText);
+  await shot(page, '57-periodic-big');
+  await page.locator('.pt-frame').evaluate((el) => { el.scrollLeft = 460; });
+  await page.waitForTimeout(200);
+  await shot(page, '58-periodic-big-scrolled');
+  await cell(79).tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(400);
+  ok('periodic: a tap on a cell of the big table opens its card', /79 · Золото/.test(await dialog.innerText()));
+  await closeCard();
+
+  // what is remembered, and a link to one element
+  await page.reload();
+  await page.waitForSelector('.pt-cell[data-z]');
+  ok('periodic: the size and the colouring are remembered on the device', (await page.locator('.pt-frame[data-big="1"]').count()) === 1);
+  await page.goto(`${BASE}/lab/periodic?z=79`);
+  await dialog.waitFor();
+  await page.waitForTimeout(400);
+  ok('periodic: a link with ?z=79 opens gold at once', /79 · Золото/.test(await dialog.innerText()));
+  await closeCard();
+  await page.getByRole('button', { name: 'Вся таблица' }).tap();
+  await page.waitForTimeout(400);
+
+  // the light theme
+  await page.goto(`${BASE}/settings/appearance`);
+  await page.waitForSelector('.theme-card button');
+  await page.locator('.theme-card button', { hasText: 'Arctic' }).click();
+  await page.waitForTimeout(500);
+  await page.goto(`${BASE}/lab/periodic`);
+  await page.waitForSelector('.pt-cell[data-z]');
+  await page.waitForTimeout(700);
+  await shot(page, '59-periodic-light');
+  await cell(26).tap();
+  await dialog.waitFor();
+  await page.waitForTimeout(500);
+  await shot(page, '60-periodic-light-card');
+  await closeCard();
+  await page.getByLabel('Раскраска таблицы').selectOption('density');
+  await page.waitForTimeout(400);
+  await shot(page, '61-periodic-light-density');
+  ok('periodic: the page does not scroll sideways in the light theme either', (await overflow(page)) <= 0);
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the periodic table run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 const uniq = [...new Set(problems)];
 if (uniq.length) {
   console.log(`\n${uniq.length} problem(s) logged by the page:`);

@@ -4,6 +4,7 @@ import { DELTA, createSnake, speedMs, step, turn } from '../../shared/lab/snake.
 import type { Cell, Dir, SnakeState } from '../../shared/lab/snake.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Segmented, Switch } from '../ui/kit.tsx';
+import { labStore } from './store.ts';
 
 const COLS = 15;
 const ROWS = 15;
@@ -11,22 +12,7 @@ const SWIPE = 22; // px of finger travel that count as a swipe
 type Phase = 'ready' | 'playing' | 'paused' | 'over';
 type Mode = 'walls' | 'wrap';
 
-const store = {
-  get(k: string): string | null {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null; // private mode or blocked storage: the game still works, it just forgets
-    }
-  },
-  set(k: string, v: string): void {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      /* ignore */
-    }
-  },
-};
+const store = labStore;
 const readBest = (m: Mode): number => Number(store.get(`solvex.snake.best.${m}`)) || 0;
 
 const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right', ц: 'up', ы: 'down', ф: 'left', в: 'right' };

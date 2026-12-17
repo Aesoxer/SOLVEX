@@ -20,6 +20,7 @@ export const LAB_GROUPS: Array<{ id: LabTool['group']; title: string }> = [
 ];
 
 export const LAB_TOOLS: LabTool[] = [
+  { id: 'periodic', title: 'Таблица Менделеева', sub: '118 элементов: поиск, раскраска по свойствам, плавление при нагреве', icon: 'table', group: 'tables', load: () => import('./PeriodicTable.tsx') },
   { id: 'snake', title: 'Змейка', sub: 'Свайпы по полю, рекорд хранится на устройстве', icon: 'game', group: 'games', load: () => import('./Snake.tsx') },
 ];
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATEGORIES, ELEMENTS, cellOf, configElectrons, configText, densityText, element, massText, num, oxText, rangeOf, scaleOf, searchElements, stateAt, yearText } from '../src/shared/lab/elements.ts';
+import { CATEGORIES, ELEMENTS, cellOf, configElectrons, configText, densityText, element, formatProp, massText, num, oxText, rangeOf, scaleOf, searchElements, shortValue, sig, stateAt, yearText } from '../src/shared/lab/elements.ts';
 import type { Category } from '../src/shared/lab/elements.ts';
 
 // typed here by hand, independently of the data file
@@ -284,4 +284,51 @@ test('colouring by a property: the scale runs from the smallest to the largest v
   assert.ok(Math.abs(d.hi - 22.59) < 0.01 && d.lo < 0.0001 && d.log);
   const en = rangeOf('eneg');
   assert.deepEqual([en.lo, en.hi], [0.7, 3.98]);
+});
+
+test('temperature slider: arsenic sublimes instead of melting, helium stays a gas down to its boiling point', () => {
+  assert.equal(stateAt(sym('As'), 500), 'solid');
+  assert.equal(stateAt(sym('As'), 614), 'gas'); // its "boiling point" is the sublimation point
+  assert.equal(stateAt(sym('As'), 700), 'gas');
+  assert.equal(stateAt(sym('He'), -268), 'gas');
+  assert.equal(stateAt(sym('H'), -260), 'solid');
+  assert.equal(stateAt(sym('W'), 6000), 'gas');
+  // at the top of the slider (6000 degrees) every element with a known boiling point is a gas, at the bottom (-268) every one with a known melting point is solid
+  assert.deepEqual(ELEMENTS.filter((e) => e.bp !== null && stateAt(e, 6000) !== 'gas').map((e) => e.sym), []);
+  assert.deepEqual(ELEMENTS.filter((e) => e.mp !== null && e.sym !== 'He' && stateAt(e, -268) !== 'solid').map((e) => e.sym), []);
+  // going up in temperature an element only moves forward: solid -> liquid -> gas
+  const order = { solid: 0, liquid: 1, gas: 2, unknown: -1 } as const;
+  for (const e of ELEMENTS) {
+    let last = -1;
+    for (let t = -268; t <= 6000; t += 25) {
+      const k = order[stateAt(e, t)];
+      if (k === -1) continue;
+      assert.ok(k >= last, `${e.sym} goes backwards at ${t}`);
+      last = k;
+    }
+  }
+});
+
+test('numbers on the cells and the legend: three significant digits, a decimal comma, a real minus', () => {
+  assert.equal(sig(0.00008988), '0,0000899');
+  assert.equal(sig(2.267), '2,27');
+  assert.equal(sig(22.59), '22,6');
+  assert.equal(sig(0.534), '0,534');
+  assert.equal(sig(-1.5), '\u22121,5');
+  assert.equal(formatProp('eneg', 3.98), '3,98');
+  assert.equal(formatProp('ie', 2372.3), '2372');
+  assert.equal(formatProp('mp', -259.16), '\u2212259');
+  assert.equal(formatProp('year', 1766), '1766');
+  assert.equal(shortValue(sym('Fe'), 'category'), '55,845');
+  assert.equal(shortValue(sym('Tc'), 'state'), '[98]');
+  assert.equal(shortValue(sym('Fe'), 'mp'), '1538');
+  assert.equal(shortValue(sym('Fe'), 'density'), '7,86');
+  assert.equal(shortValue(sym('H'), 'year'), '1766');
+  assert.equal(shortValue(sym('Fe'), 'year'), '\u0434\u0440\u0435\u0432\u043d.');
+  assert.equal(shortValue(sym('Ne'), 'eneg'), '\u2014');
+  assert.equal(shortValue(sym('Og'), 'density'), '\u2014');
+  for (const e of ELEMENTS) for (const p of ['category', 'eneg', 'ie', 'density', 'mp', 'year'] as const) {
+    const v = shortValue(e, p);
+    assert.ok(v.length > 0 && v.length <= 9, `${e.sym} ${p}: "${v}" must fit into a cell`);
+  }
 });

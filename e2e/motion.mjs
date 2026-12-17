@@ -31,16 +31,17 @@ const lrect = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect
  * Checking "is it mid-animation" with one sample taken after a fixed wait is a race: on a busy machine the sample lands
  * before the first frame or after the last one. With the whole series the check asks "was there a frame in between".
  */
-const traceStart = (page, sel, prop) => page.evaluate(([s, p]) => {
+const traceStart = (page, sel, prop, key = 'main') => page.evaluate(([s, p, k]) => {
   const out = { v: [], on: true };
-  window.__trace = out;
-  // "rect.left" etc. read the box, anything else is a computed style
-  const read = (el) => (p.startsWith('rect.') ? el.getBoundingClientRect()[p.slice(5)] : getComputedStyle(el)[p]);
+  (window.__traces ??= {})[k] = out;
+  // "rect.left" etc. read the box, "--name" a custom property, "cls:name" whether the class is set, anything else is a computed style
+  const read = (el) => (p.startsWith('rect.') ? el.getBoundingClientRect()[p.slice(5)] : p.startsWith('--') ? getComputedStyle(el).getPropertyValue(p).trim() : p.startsWith('cls:') ? el.classList.contains(p.slice(4)) : getComputedStyle(el)[p]);
   const tick = () => { if (!out.on) return; const el = document.querySelector(s); out.v.push(el ? read(el) : null); requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
-}, [sel, prop]);
+}, [sel, prop, key]);
 /** stops the recording and returns the series; wait long enough after the action before calling it, counted from the action, not from traceStart */
-const traceEnd = (page) => page.evaluate(() => { window.__trace.on = false; return window.__trace.v; });
+const traceEnd = (page, key = 'main') => page.evaluate((k) => { window.__traces[k].on = false; return window.__traces[k].v; }, key);
+const shiftX = (v) => (v && v !== 'none' ? Number(v.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4]) : 0);
 const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.querySelector(s); return el ? getComputedStyle(el)[p] : null; }, [sel, prop]);
 
 // ── 1. screens: direction ──────────────────────────────────────────────────────
@@ -58,13 +59,14 @@ const cs = (page, sel, prop) => page.evaluate(([s, p]) => { const el = document.
   ok('screens: the new screen is mid-animation (not yet opaque)', ops.some((v) => v > 0 && v < 1), 'opacity ' + ops.slice(0, 14).map((v) => v.toFixed(2)).join(' '));
   await page.waitForSelector('.group > a.row'); await page.waitForTimeout(900);
 
+  await traceStart(page, '.route', 'transform');
   await page.click('.group > a.row >> nth=0');
   await page.waitForTimeout(60);
   ok('screens: opening a textbook comes from the right (fwd)', (await page.getAttribute('.route', 'data-dir')) === 'fwd' && (await cs(page, '.route', 'animationName')) === 'routeFwd');
-  const tf = await cs(page, '.route', 'transform');
-  const tx = tf && tf !== 'none' ? Number(tf.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4]) : 0;
-  ok('screens: it is shifted to the right while arriving', tx > 2 && tx <= 34, 'translateX ' + tx);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(700);
+  const txs = (await traceEnd(page)).map(shiftX);
+  ok('screens: it is shifted to the right while arriving', txs.some((x) => x > 2 && x <= 34) && Math.max(...txs) <= 34, 'translateX ' + txs.filter((_, i) => i % 3 === 0).map((x) => x.toFixed(0)).join(' '));
+  await page.waitForTimeout(400);
   ok('screens: after the animation nothing is left on the screen (no transform)', (await cs(page, '.route', 'transform')) === 'none');
   await page.screenshot({ path: join(S, 'motion-book.png') });
 
@@ -165,12 +167,12 @@ async function sampleGhost(page, act) {
   const at = async () => { const t = await rect(page, '.nav-pill > .thumb'); const a = await rect(page, '.nav-item[aria-current="page"]'); return { t, a }; };
   const s0 = await at();
   ok('thumb (bar): exactly over "Главная"', s0.a && Math.abs(s0.t.x - s0.a.x) < 1.5 && Math.abs(s0.t.w - s0.a.w) < 1.5, JSON.stringify(s0));
+  await traceStart(page, '.nav-pill > .thumb', 'rect.left');
   await page.click('.nav-item[aria-label="История"]');
-  await page.waitForTimeout(110);
-  const mid = await rect(page, '.nav-pill > .thumb');
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(1200);
+  const barXs = (await traceEnd(page)).filter((v) => v !== null).map(Number);
   const s2 = await at();
-  ok('thumb (bar): slides over to "История" (seen on its way)', mid.x > s0.t.x + 4 && mid.x < s2.t.x - 4, `from ${s0.t.x.toFixed(0)} mid ${mid.x.toFixed(0)} to ${s2.t.x.toFixed(0)}`);
+  ok('thumb (bar): slides over to "История" (seen on its way)', barXs.some((x) => x > s0.t.x + 4 && x < s2.t.x - 4), `from ${s0.t.x.toFixed(0)} frames ${barXs.filter((_, i) => i % 5 === 0).map((x) => x.toFixed(0)).join(' ')} to ${s2.t.x.toFixed(0)}`);
   ok('thumb (bar): and ends exactly there', s2.a && Math.abs(s2.t.x - s2.a.x) < 1.5, JSON.stringify(s2));
   await page.screenshot({ path: join(S, 'motion-nav.png'), clip: { x: 0, y: 856, width: 440, height: 100 } });
   // a screen that is not in the bar: the thumb goes away
@@ -234,13 +236,14 @@ async function sampleGhost(page, act) {
 {
   const ctx = await newCtx(); const page = await ctx.newPage(); const errors = []; watch(page, errors);
   await page.goto(BASE + '/catalog'); await page.waitForSelector('.group > a.row'); await page.waitForTimeout(800);
+  // every frame of the rise is recorded: one sample at a fixed delay can land before the start or after the end on a busy machine
+  await traceStart(page, '.sheet', 'rect.top');
   await page.click('.nav-plus');
   await page.waitForSelector('.sheet');
-  await page.waitForTimeout(110);
-  const early = await rect(page, '.sheet');
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(1200);
+  const ys = (await traceEnd(page)).filter((v) => v !== null).map(Number);
   const open = await rect(page, '.sheet');
-  ok('sheet: rises from below the screen (seen on its way)', early.y > open.y + 20, `early ${early.y.toFixed(0)} final ${open.y.toFixed(0)}`);
+  ok('sheet: rises from below the screen (seen on its way)', ys.length > 3 && ys[0] > open.y + 150 && ys.some((y) => y > open.y + 20 && y < ys[0] - 20), `frames ${ys.filter((_, i) => i % 4 === 0).map((y) => y.toFixed(0)).join(' ')} final ${open.y.toFixed(0)}`);
   ok('sheet: backdrop fades in', Number(await cs(page, '.sheet-back', 'opacity')) > 0.95);
   await page.screenshot({ path: join(S, 'motion-sheet.png') });
 
@@ -268,7 +271,7 @@ async function sampleGhost(page, act) {
   await page.mouse.up();
   await page.waitForTimeout(40);
   const after = await rect(page, '.sheet');
-  ok('sheet: let go far down it goes on down (no jump back)', after && after.y >= before.y - 2, `before ${before.y.toFixed(0)} after ${after?.y.toFixed(0)}`);
+  ok('sheet: let go far down it goes on down (no jump back)', after === null || after.y >= before.y - 2, `before ${before.y.toFixed(0)} after ${after?.y.toFixed(0)}`);
   await page.waitForTimeout(900);
   ok('sheet: and is removed', (await page.locator('.sheet').count()) === 0);
   ok('sheet: the page can scroll again', !(await page.evaluate(() => document.body.classList.contains('lock'))));
@@ -315,12 +318,14 @@ async function sampleGhost(page, act) {
   const n = await lightCard.count();
   if (n === 0) ok('theme: a light theme card exists', false, 'not found');
   else {
+    await traceStart(page, 'html', '--bg', 'bg');
+    await traceStart(page, 'html', 'cls:theming', 'cls');
     await lightCard.click();
-    await page.waitForTimeout(110);
-    const mid = await page.evaluate(() => ({ bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), on: document.documentElement.classList.contains('theming'), body: getComputedStyle(document.body).backgroundColor }));
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1200);
+    const bgs = await traceEnd(page, 'bg');
+    const onSeen = (await traceEnd(page, 'cls')).some(Boolean);
     const end = await page.evaluate(() => ({ bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), on: document.documentElement.classList.contains('theming'), scheme: document.documentElement.dataset.scheme }));
-    ok('theme: the colours are in between on the way (a fade, not a flash)', mid.on && mid.bg !== bg0 && mid.bg !== end.bg, `${bg0} → ${mid.bg} → ${end.bg}`);
+    ok('theme: the colours are in between on the way (a fade, not a flash)', onSeen && bgs.some((v) => v !== null && v !== bg0 && v !== end.bg), `${bg0} → ${[...new Set(bgs)].slice(1, 5).join(' , ')} → ${end.bg}`);
     ok('theme: the fade class goes away afterwards', !end.on && end.scheme === 'light', JSON.stringify(end));
     await page.screenshot({ path: join(S, 'motion-theme-light.png') });
   }

@@ -93,6 +93,8 @@ export const element = (z: number): Element | undefined => ELEMENTS[z - 1];
 
 /** The state of the pure substance at a temperature (degrees Celsius, normal pressure), judged by its melting and boiling points. */
 export function stateAt(e: Pick<Element, 'mp' | 'bp'>, t = 20): State {
+  // arsenic sublimes at normal pressure: its "boiling point" (614 °C) lies below the melting point, which exists only under pressure
+  if (e.mp !== null && e.bp !== null && e.bp < e.mp) return t < e.bp ? 'solid' : 'gas';
   if (e.mp !== null && t < e.mp) return 'solid';
   if (e.bp !== null && t >= e.bp) return 'gas';
   if (e.mp !== null && e.bp !== null) return 'liquid';
@@ -178,7 +180,8 @@ export const PROPS: { id: PropId; label: string; unit?: string }[] = [
   { id: 'year', label: 'Год открытия' },
 ];
 
-type Numeric = Exclude<PropId, 'category' | 'state'>;
+export type NumericProp = Exclude<PropId, 'category' | 'state'>;
+type Numeric = NumericProp;
 
 function raw(e: Element, p: Numeric): number | null {
   switch (p) {
@@ -218,4 +221,43 @@ export function scaleOf(e: Element, p: Numeric): number | null {
 export function rangeOf(p: Numeric): { lo: number; hi: number; log: boolean } {
   const [lo, hi] = extent(p);
   return p === 'density' ? { lo: 10 ** lo, hi: 10 ** hi, log: true } : { lo, hi, log: false };
+}
+
+/** Three significant digits with a decimal comma: 0,0000899 · 2,27 · 22,6 · 1312 */
+export function sig(x: number, digits = 3): string {
+  return String(Number(x.toPrecision(digits))).replace('.', ',').replace('-', '\u2212');
+}
+
+/** A value of a numeric property as it is printed on the legend and in a big cell (density in g/cm3, the way the colour scale is drawn). */
+export function formatProp(p: NumericProp, x: number): string {
+  switch (p) {
+    case 'eneg':
+      return num(x, 2);
+    case 'ie':
+    case 'mp':
+      return num(x, 0);
+    case 'density':
+      return sig(x, 3);
+    case 'year':
+      return String(Math.round(x));
+  }
+}
+
+/** The small figure printed in a big cell: what the colouring is about (the atomic mass while the table is coloured by kind). */
+export function shortValue(e: Element, p: PropId): string {
+  switch (p) {
+    case 'category':
+    case 'state':
+      return massText(e);
+    case 'density':
+      return e.density === null ? '\u2014' : formatProp('density', e.density / 1000);
+    case 'year':
+      return e.year === null ? '\u2014' : e.ancient ? '\u0434\u0440\u0435\u0432\u043d.' : String(e.year);
+    case 'eneg':
+      return e.eneg === null ? '\u2014' : formatProp('eneg', e.eneg);
+    case 'ie':
+      return e.ie === null ? '\u2014' : formatProp('ie', e.ie);
+    case 'mp':
+      return e.mp === null ? '\u2014' : formatProp('mp', e.mp);
+  }
 }
