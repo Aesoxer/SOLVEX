@@ -21,6 +21,10 @@ import type { Config } from './config.ts';
 import { openDb } from './db.ts';
 import type { Db } from './db.ts';
 import { createLogger, registerSecret } from './logger.ts';
+import { createMonitor } from './monitor.ts';
+import type { Monitor } from './monitor.ts';
+import { createOwnerService } from './owner.ts';
+import type { OwnerService } from './owner.ts';
 import type { Logger } from './logger.ts';
 import { createRepos } from './repo.ts';
 import type { Repos } from './repo.ts';
@@ -42,6 +46,8 @@ export interface Context {
   covers: CoverService;
   app: App;
   log: Logger;
+  owner: OwnerService;
+  monitor: Monitor;
   catalog: Textbook[];
   theory: TheoryIndex;
   close(): void;
@@ -49,7 +55,7 @@ export interface Context {
 
 /** Wires everything together. Tests pass their own providers and an in-memory database. */
 export function buildContext(config: Config, extra: { providers?: AiProvider[]; log?: Logger; covers?: CoverService } = {}): Context {
-  for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.cloudflare.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey]) registerSecret(key);
+  for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.cloudflare.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey, config.owner.key]) registerSecret(key);
   const log = extra.log ?? createLogger(config.logLevel);
   const covers = extra.covers ?? createCoverService({ config, log });
   const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate(b));
@@ -58,14 +64,19 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   // the order matters: when the preferred provider has no key, the first one below that has a key answers
   const providers = extra.providers ?? [createLocalProvider(), createGroqProvider(config), createGeminiProvider(config), createCloudflareProvider(config), createAnthropicProvider(config), createOpenAiProvider(config)];
   const byId = new Map(catalog.map((b) => [b.id, b]));
-  const engine = createEngine({ config, repos, log, providers, getTextbook: (id) => byId.get(id) });
+  const monitor = createMonitor();
+  const owner = createOwnerService({ config, repos, log });
+  const engine = createEngine({ config, repos, log, providers, monitor, getTextbook: (id) => byId.get(id) });
   const ocr = createOcrService({ config, log, providers, catalog });
   const theory = loadTheory(config.theoryDir);
-  const app = createApp({ config, repos, engine, ocr, catalog, theory, covers, log });
+  const app = createApp({ config, repos, engine, ocr, catalog, theory, covers, log, owner, monitor });
 
   const maintain = (): void => {
     try {
       repos.sessions.purgeExpired();
+      owner.purge();
+      repos.admin.prune(2000);
+      repos.errors.prune(200);
       repos.usage.purgeBefore(new Date(Date.now() - 3 * 86400_000).toISOString().slice(0, 10));
     } catch (e) {
       log.warn('maintenance failed', { err: (e as Error).message });
@@ -76,7 +87,7 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   timer.unref();
 
   return {
-    config, db, repos, engine, ocr, covers, app, log, catalog, theory,
+    config, db, repos, engine, ocr, covers, app, log, owner, monitor, catalog, theory,
     close() {
       clearInterval(timer);
       app.close();

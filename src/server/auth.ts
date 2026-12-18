@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_COOKIE = 'sx_session';
 const KEYLEN = 64;
@@ -14,6 +14,16 @@ function derive(password: string, salt: Uint8Array, cost = COST): Promise<Buffer
 export async function hashPassword(password: string): Promise<{ salt: Buffer; hash: Buffer; params: string }> {
   const salt = randomBytes(16);
   return { salt, hash: await derive(password, salt), params: PARAMS_ID };
+}
+
+/** The same hash, computed at once: only for the start of the server (the owner's key), never for a request. */
+export function hashPasswordSync(password: string): { salt: Buffer; hash: Buffer; params: string } {
+  const salt = randomBytes(16);
+  return { salt, hash: scryptSync(password.normalize('NFKC'), salt, KEYLEN, { ...COST, maxmem: 64 * 1024 * 1024 }), params: PARAMS_ID };
+}
+export function verifyPasswordSync(password: string, salt: Uint8Array, hash: Uint8Array, params: string): boolean {
+  const got = scryptSync(password.normalize('NFKC'), salt, KEYLEN, { ...costFrom(params), maxmem: 64 * 1024 * 1024 });
+  return got.length === hash.length && timingSafeEqual(got, Buffer.from(hash));
 }
 
 function costFrom(params: string): typeof COST {

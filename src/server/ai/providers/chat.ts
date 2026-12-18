@@ -47,9 +47,9 @@ export function createChatProvider(spec: ChatSpec, cfg: Config, fetchImpl: Fetch
    * it then gets exactly one more try with the plain request, because the answer format is also enforced by the prompt
    * and read tolerantly. A wrong key or model name fails both tries and is reported as it is.
    */
-  async function call(body: Record<string, unknown>, json: boolean, signal: AbortSignal): Promise<unknown> {
+  async function call(body: Record<string, unknown>, json: boolean, signal: AbortSignal, tokens = limit): Promise<unknown> {
     const vendor = !spec.extraApplies || spec.extraApplies(String(body.model ?? '')) ? (c.extraBody ?? {}) : {};
-    const optional: Record<string, unknown> = { [spec.tokensField]: limit, ...(json && c.jsonMode ? { response_format: { type: 'json_object' } } : {}), ...vendor };
+    const optional: Record<string, unknown> = { [spec.tokensField]: tokens, ...(json && c.jsonMode ? { response_format: { type: 'json_object' } } : {}), ...vendor };
     const send = (extra: Record<string, unknown>) => postJson(fetchImpl, url, { authorization: `Bearer ${c.apiKey}` }, { ...body, ...extra }, signal);
     try {
       return await send(optional);
@@ -86,6 +86,13 @@ export function createChatProvider(spec: ChatSpec, cfg: Config, fetchImpl: Fetch
         if (truncated && e instanceof ProviderError) throw new ProviderError('bad_output', 'Ответ модели оборвался из-за лимита длины: уменьшите число вариантов или подробность');
         throw e;
       }
+    },
+    /** One tiny request: it proves the key, the account and the model, which is all the owner's check needs. What the model says is not looked at. */
+    async ping(signal: AbortSignal): Promise<{ model: string }> {
+      const model = c.defaultModel;
+      if (!model) throw new ProviderError('unavailable', 'Модель не выбрана');
+      const reply = await call({ model, messages: [{ role: 'user', content: 'Ответь одним словом: ок' }] }, false, signal, 16);
+      return { model: (reply as ChatReply).model ?? model };
     },
     async ocr(input: OcrInput, signal: AbortSignal): Promise<RawOcr> {
       if (!c.vision) throw new ProviderError('unsupported', `Выбранная модель не принимает изображения (${spec.envPrefix}_VISION=false)`);

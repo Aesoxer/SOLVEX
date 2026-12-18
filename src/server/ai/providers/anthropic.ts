@@ -52,6 +52,12 @@ export function createAnthropicProvider(cfg: Config, fetchImpl: FetchLike = fetc
         throw e;
       }
     },
+    async ping(signal: AbortSignal): Promise<{ model: string }> {
+      const model = c.defaultModel;
+      if (!model) throw new ProviderError('unavailable', 'Модель не выбрана');
+      const reply = await call({ model, max_tokens: 16, messages: [{ role: 'user', content: 'Ответь одним словом: ок' }] }, signal);
+      return { model: (reply as AnthropicReply).model ?? model };
+    },
     async ocr(input: OcrInput, signal: AbortSignal): Promise<RawOcr> {
       const model = input.model ?? c.defaultModel;
       if (!model) throw new ProviderError('unavailable', 'Модель не выбрана');

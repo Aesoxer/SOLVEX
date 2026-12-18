@@ -1,13 +1,17 @@
 import { z } from 'zod';
 import { buildCatalogIndex, searchCatalog } from '../shared/catalogSearch.ts';
 import type { CatalogSort } from '../shared/catalogSearch.ts';
-import { aiPrefsSchema, exerciseLookupSchema, favoriteSchema, changePasswordSchema, deleteAccountSchema, loginSchema, ocrRequestSchema, profileUpdateSchema, registerSchema, settingsBlobSchema, solveRequestSchema } from '../shared/schemas.ts';
+import { accessKeySchema, aiPrefsSchema, exerciseLookupSchema, favoriteSchema, changePasswordSchema, deleteAccountSchema, loginSchema, ocrRequestSchema, profileUpdateSchema, registerSchema, settingsBlobSchema, solveRequestSchema } from '../shared/schemas.ts';
 import { mergePrefs } from '../shared/prefs.ts';
 import { isSubjectId } from '../shared/subjects.ts';
 import { THEORY_SUBJECTS, buildTheoryIndex, isTheorySubject } from '../shared/theory.ts';
+import type { AccessInfo } from '../shared/owner.ts';
 import type { AppConfig, SolveResponse, SolveResult, Textbook } from '../shared/types.ts';
 import type { AppDeps } from './app.ts';
 import { SESSION_COOKIE, hashPassword, newSessionToken, passwordProblem, verifyDummy, verifyPassword } from './auth.ts';
+import { hashAccessKey, normalizeAccessKey } from './owner.ts';
+import type { RedeemFail } from './repo.ts';
+import { registerOwnerRoutes } from './routes.owner.ts';
 import type { Ctx, RateLimiter, Router } from './http.ts';
 import { ApiError, RawReply, badRequest, conflict, forbidden, notFound } from './http.ts';
 
@@ -64,8 +68,22 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   const theory = d.theory ?? buildTheoryIndex([]);
   const today = (): string => new Date().toISOString().slice(0, 10);
   const ownerOf = (c: Ctx): string => (c.user ? `u:${c.user.id}` : `g:${c.ipHash}`);
-  const dailyLimit = (c: Ctx): number => (c.user ? L.dailySolveUser : L.dailySolveGuest);
+  /** An account with a live access key gets the larger limit; a revoked or expired key gives nothing, at once. */
+  const dailyLimit = (c: Ctx): number => (c.user ? (repos.keys.grantFor(c.user.id).active ? Math.max(L.dailySolveUser, L.dailySolveKey) : L.dailySolveUser) : L.dailySolveGuest);
+  const accessOf = (userId: string): AccessInfo => {
+    const g = repos.keys.grantFor(userId);
+    return { active: g.active, until: g.until === null ? null : new Date(g.until).toISOString(), keys: g.keys, dailyLimit: g.active ? Math.max(L.dailySolveUser, L.dailySolveKey) : L.dailySolveUser };
+  };
+  const KEY_REFUSED: Record<RedeemFail, ApiError> = {
+    unknown: new ApiError(404, 'not_found', 'Такого ключа нет. Проверьте, что он введён без ошибок.'),
+    revoked: new ApiError(409, 'conflict', 'Этот ключ отозван владельцем.'),
+    expired: new ApiError(409, 'conflict', 'Срок действия этого ключа истёк.'),
+    used: new ApiError(409, 'conflict', 'Все активации этого ключа уже использованы.'),
+    again: new ApiError(409, 'conflict', 'Вы уже активировали этот ключ.'),
+  };
+  const keyRefused = (reason: RedeemFail): ApiError => new ApiError(KEY_REFUSED[reason].status, KEY_REFUSED[reason].code, KEY_REFUSED[reason].message);
   const textbookOr400 = (id: string): Textbook => index.byId.get(id) ?? (() => { throw badRequest('Такого учебника нет в каталоге'); })();
+  const userOr401 = (c: Ctx): NonNullable<Ctx['user']> => c.user ?? (() => { throw new ApiError(401, 'unauthorized', 'Войдите в аккаунт'); })();
   const userOf = (c: Ctx): NonNullable<Ctx['user']> => c.user ?? (() => { throw new ApiError(401, 'unauthorized', 'Войдите в аккаунт'); })();
 
   // Results of the last solves per owner, so that "save to history" cannot store anything the server did not produce.
@@ -94,7 +112,8 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     version: config.version,
     providers: engine.listProviders(),
     defaultProvider: engine.defaultProviderId(),
-    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled },
+    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled, owner: d.owner.enabled(), registrationKey: config.registrationRequiresKey },
+    durableStorage: config.dataPersistent || d.storageStatus?.().mode === 'durable',
     ocrEngines: { tesseract: ocr.tesseract().available, vision: engine.listProviders().some((p) => p.available && p.capabilities.vision) },
     limits: { maxImageBytes: L.maxImageBytes, maxTextChars: L.maxTextChars },
   }));
@@ -218,19 +237,25 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const wait = limiter.check(`register:${c.ipHash}`, 6, 3600_000);
     if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много регистраций с этого адреса. Попробуйте позже.', { retryAfterSec: wait });
     const b = await c.body(registerSchema);
+    // an invitation from the owner: required on a server that is set to accept nobody without one, otherwise optional
+    const typed = (b.accessKey ?? '').trim();
+    if (config.registrationRequiresKey && !typed) throw badRequest('Для регистрации нужен ключ доступа от владельца');
+    const keyHash = typed ? (() => { const n = normalizeAccessKey(typed); return n ? hashAccessKey(n) : null; })() : null;
+    if (typed && !keyHash) throw badRequest('Ключ доступа указан неверно');
     const problem = passwordProblem(b.password, b.login);
     if (problem) throw badRequest(problem);
     if (repos.users.byLogin(b.login)) throw conflict('Этот логин уже занят');
     const { salt, hash, params } = await hashPassword(b.password);
-    let row;
+    let made;
     try {
-      row = repos.users.create(b.login, b.displayName?.trim() || null, salt, hash, params);
+      made = repos.users.createWithKey(b.login, b.displayName?.trim() || null, salt, hash, params, keyHash);
     } catch {
       throw conflict('Этот логин уже занят');
     }
-    startSession(c, row.id);
+    if (!made.ok) throw keyRefused(made.reason);
+    startSession(c, made.user.id);
     c.status = 201;
-    return { user: repos.users.toPublic(row) };
+    return { user: repos.users.toPublic(made.user), access: accessOf(made.user.id) };
   }, { auth: 'optional' });
 
   // Only FAILED attempts are counted: many students share one IP (school Wi-Fi, mobile carrier NAT).
@@ -252,8 +277,11 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
       failRecord(c, b.login);
       throw new ApiError(401, 'unauthorized', 'Неверный логин или пароль');
     }
+    // said only to the one who knows the password, so the message does not tell strangers which logins exist
+    if (row.status === 'blocked') throw new ApiError(403, 'forbidden', 'Этот аккаунт заблокирован владельцем сервиса.');
     startSession(c, row.id);
-    return { user: repos.users.toPublic(row) };
+    repos.users.markSeen(row.id);
+    return { user: repos.users.toPublic(row), access: accessOf(row.id) };
   }, { auth: 'optional' });
 
   r.post('/api/auth/logout', (c) => {
@@ -262,7 +290,26 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     return { ok: true };
   }, { auth: 'optional' });
 
-  r.get('/api/me', (c) => ({ user: c.user }), { auth: 'optional' });
+  r.get('/api/me', (c) => ({ user: c.user, access: c.user ? accessOf(c.user.id) : null }), { auth: 'optional' });
+
+  // An access key from the owner: more requests a day for as long as the key lives. Wrong guesses are counted and limited.
+  r.post('/api/me/key', async (c) => {
+    const u = userOr401(c);
+    const b = await c.body(accessKeySchema);
+    // A person gets ten wrong keys an hour. The address gets more: a whole school sits behind one, and a key has 100 random bits,
+    // so no number of attempts a server can serve would find one.
+    const ipKey = `keyfail:ip:${c.ipHash}`;
+    const userKey = `keyfail:user:${u.id}`;
+    const wait = Math.max(limiter.exceeded(userKey, 10, 3600_000), limiter.exceeded(ipKey, 100, 3600_000));
+    if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много неверных ключей. Попробуйте позже.', { retryAfterSec: wait });
+    const normalized = normalizeAccessKey(b.key);
+    const res = normalized ? repos.keys.redeem(hashAccessKey(normalized), u.id) : ({ ok: false, reason: 'unknown' } as const);
+    if (!res.ok) {
+      if (res.reason === 'unknown') [userKey, ipKey].forEach((k) => limiter.record(k));
+      throw keyRefused(res.reason);
+    }
+    return { access: accessOf(u.id) };
+  }, { auth: 'required' });
 
   r.patch('/api/me', async (c) => {
     const u = userOf(c);
@@ -400,4 +447,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     repos.users.setSettings(u.id, JSON.stringify(b), b.updatedAt);
     return { applied: true, settings: b };
   }, { auth: 'required', bodyLimit: 256_000, rate: { key: 'settings', max: 60, windowMs: 60_000, perUser: true } });
+
+  // ── the owner ────────────────────────────────────────────────────────────
+  registerOwnerRoutes(r, d);
 }

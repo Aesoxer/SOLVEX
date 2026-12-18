@@ -79,6 +79,11 @@ export function createCloudflareProvider(cfg: Config, fetchImpl: FetchLike = fet
     async solve(input: SolveInput, signal: AbortSignal): Promise<RawSolution> {
       return (await chat(signal)).solve(input, signal);
     },
+    async ping(signal: AbortSignal): Promise<{ model: string }> {
+      const p = await chat(signal);
+      if (!p.ping) throw new ProviderError('unsupported', 'Этот провайдер не умеет проверяться');
+      return p.ping(signal);
+    },
     async ocr(input: OcrInput, signal: AbortSignal): Promise<RawOcr> {
       if (!c.vision) throw new ProviderError('unsupported', 'Выбранная модель не принимает изображения (CLOUDFLARE_VISION=false)');
       const p = await chat(signal);

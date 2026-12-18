@@ -91,6 +91,70 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (day, owner, kind)
   );
   `,
+  // 2: the owner (one row, one key), access keys, blocking of users, the administrators' journal, errors, totals
+  `
+  ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+  ALTER TABLE users ADD COLUMN blocked_at INTEGER;
+  ALTER TABLE users ADD COLUMN last_seen_at INTEGER;
+  UPDATE users SET last_seen_at = created_at WHERE last_seen_at IS NULL;
+  CREATE INDEX users_created ON users(created_at DESC);
+  CREATE TABLE owner (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    key_salt BLOB NOT NULL,
+    key_hash BLOB NOT NULL,
+    key_params TEXT NOT NULL,
+    key_source TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    rotated_at INTEGER NOT NULL
+  );
+  CREATE TABLE owner_sessions (
+    id TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    user_agent TEXT NOT NULL DEFAULT '',
+    ip_hash TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE access_keys (
+    id TEXT PRIMARY KEY,
+    key_hash TEXT NOT NULL UNIQUE,
+    hint TEXT NOT NULL,
+    label TEXT,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    max_activations INTEGER NOT NULL,
+    activations INTEGER NOT NULL DEFAULT 0,
+    revoked_at INTEGER
+  );
+  CREATE INDEX access_keys_created ON access_keys(created_at DESC);
+  CREATE TABLE key_activations (
+    key_id TEXT NOT NULL REFERENCES access_keys(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    activated_at INTEGER NOT NULL,
+    PRIMARY KEY (key_id, user_id)
+  );
+  CREATE INDEX key_activations_user ON key_activations(user_id);
+  CREATE TABLE admin_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    target TEXT,
+    detail TEXT,
+    ip_hash TEXT
+  );
+  CREATE TABLE error_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    area TEXT NOT NULL,
+    code TEXT NOT NULL,
+    message TEXT NOT NULL,
+    detail TEXT
+  );
+  CREATE TABLE counters (
+    key TEXT PRIMARY KEY,
+    value INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ];
 
 export type Db = DatabaseSync;

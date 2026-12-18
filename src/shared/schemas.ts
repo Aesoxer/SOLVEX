@@ -88,7 +88,11 @@ export const registerSchema = z.object({
   login: z.string().trim().toLowerCase().regex(/^[a-z0-9_.-]{3,32}$/, 'Логин: 3–32 символа, латиница, цифры, _ . -'),
   password: z.string().min(8, 'Пароль не короче 8 символов').max(200),
   displayName: z.string().trim().max(40).nullable().optional(),
+  /** an invitation from the owner; required only when the server is set to accept nobody without one */
+  accessKey: z.string().trim().max(64).optional(),
 });
+
+export const accessKeySchema = z.object({ key: z.string().trim().min(1, 'Введите ключ').max(64, 'Ключ слишком длинный') });
 
 export const loginSchema = z.object({
   login: z.string().trim().toLowerCase().min(1).max(64),

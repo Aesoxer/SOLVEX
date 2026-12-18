@@ -436,3 +436,41 @@ test('engine: a spent daily allowance of the provider is reported plainly, is no
   assert.equal(r.calls, 1);
   assert.deepEqual(r.sleeps, []);
 });
+
+// ─── the owner's check (ping) ───────────────────────────────────────────────
+
+test('ping: one tiny request with the key in the header only; the answer text is not looked at; failures keep their kind', async () => {
+  const { f, seen } = fakeFetch(() => ({ json: { choices: [{ message: { content: '' }, finish_reason: 'length' }], model: 'qwen/qwen3.8-27b' } }));
+  const p = createGroqProvider(loadConfig({ GROQ_API_KEY: KEY }), f);
+  assert.ok(p.ping, 'Groq can be checked');
+  const out = await p.ping?.(AbortSignal.timeout(5000));
+  assert.deepEqual(out, { model: 'qwen/qwen3.8-27b' }, 'an empty answer is still a working provider');
+  assert.equal(seen.length, 1);
+  const s = seen[0] as Seen;
+  assert.equal(s.url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.equal(s.headers.authorization, `Bearer ${KEY}`);
+  assert.equal(s.body.max_completion_tokens, 16, 'a handful of tokens, not the whole answer budget');
+  assert.equal(s.body.response_format, undefined, 'no JSON mode for a check');
+  assert.equal(s.body.messages.length, 1);
+  assert.ok(!JSON.stringify(s.body).includes(KEY));
+
+  for (const [status, kind] of [[401, 'auth'], [429, 'rate'], [500, 'upstream']] as const) {
+    const bad = fakeFetch(() => ({ status, json: {} }));
+    await assert.rejects(createGroqProvider(loadConfig({ GROQ_API_KEY: KEY }), bad.f).ping?.(AbortSignal.timeout(5000)) ?? Promise.resolve(), (e: unknown) => e instanceof ProviderError && e.kind === kind && !e.message.includes(KEY), String(status));
+  }
+  const gem = createGeminiProvider(loadConfig({ GEMINI_API_KEY: 'gm_test_0123456789' }), fakeFetch(() => ({ json: chat('ок') })).f);
+  assert.ok(gem.ping, 'Gemini can be checked');
+});
+
+test('ping: Cloudflare finds its account like a real request does, and a missing model is said plainly', async () => {
+  const { f, seen } = fakeFetch((s) => (s.url.includes('/accounts?') ? { json: { success: true, result: [{ id: ACCOUNT }] } } : { json: { ...chat('ок'), model: CF_MODEL } }));
+  const p = createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY }), f);
+  assert.deepEqual(await p.ping?.(AbortSignal.timeout(5000)), { model: CF_MODEL });
+  assert.deepEqual(seen.map((s) => s.url), ['https://api.cloudflare.com/client/v4/accounts?per_page=10', `${CF_BASE}/chat/completions`]);
+  assert.equal((seen[1] as Seen).body.max_tokens, 16);
+  assert.ok(!JSON.stringify(seen.map((s) => s.body)).includes(CF_KEY));
+  const quota = fakeFetch(() => ({ status: 429, json: { success: false, errors: [{ code: 3036, message: 'You have used up your daily free allocation of 10,000 neurons.' }] } }));
+  await assert.rejects(createCloudflareProvider(loadConfig({ CLOUDFLARE_API_TOKEN: CF_KEY, CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), quota.f).ping?.(AbortSignal.timeout(5000)) ?? Promise.resolve(), (e: unknown) => e instanceof ProviderError && e.kind === 'quota');
+  const none = createGroqProvider(loadConfig({ GROQ_API_KEY: KEY, GROQ_DEFAULT_MODEL: '' }), fakeFetch(() => ({ json: {} })).f);
+  if (none.info().defaultModel === null) await assert.rejects(none.ping?.(AbortSignal.timeout(5000)) ?? Promise.resolve(), (e: unknown) => e instanceof ProviderError && e.kind === 'unavailable');
+});

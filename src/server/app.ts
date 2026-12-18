@@ -4,6 +4,10 @@ import type { Textbook } from '../shared/types.ts';
 import type { Engine } from './ai/engine.ts';
 import type { OcrService } from './ai/ocr.ts';
 import { SESSION_COOKIE, hashToken } from './auth.ts';
+import type { Monitor } from './monitor.ts';
+import { OWNER_COOKIE } from './owner.ts';
+import type { OwnerService } from './owner.ts';
+import type { StorageStatus } from '../shared/owner.ts';
 import type { Config } from './config.ts';
 import type { Ctx } from './http.ts';
 import { ApiError, RateLimiter, RawReply, Router, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, unauthorized } from './http.ts';
@@ -22,6 +26,11 @@ export interface AppDeps {
   theory?: TheoryIndex;
   covers: CoverService;
   log: Logger;
+  /** the owner (key sign-in, sessions); without it the owner's panel does not exist */
+  owner: OwnerService;
+  monitor: Monitor;
+  /** where the copy of the database lives (see storage.ts); absent in tests */
+  storageStatus?: () => StorageStatus;
 }
 
 export interface App {
@@ -31,7 +40,7 @@ export interface App {
 }
 
 export function createApp(deps: AppDeps): App {
-  const { config, repos, log } = deps;
+  const { config, repos, log, monitor } = deps;
   const router = new Router();
   const limiter = new RateLimiter();
   registerRoutes(router, { ...deps, limiter });
@@ -85,6 +94,7 @@ export function createApp(deps: AppDeps): App {
         cookies: parseCookies(req.headers.cookie),
         user: null,
         sessionId: null,
+        owner: null,
         status: 200,
         headers: {},
         async body(schema) {
@@ -96,20 +106,24 @@ export function createApp(deps: AppDeps): App {
           return parsed.data;
         },
         setCookie: (name, value, o) => void cookies.push(serializeCookie(name, value, config, o)),
-        clearCookie: (name) => void cookies.push(serializeCookie(name, '', config, { maxAgeSec: 0 })),
+        clearCookie: (name, o) => void cookies.push(serializeCookie(name, '', config, { ...o, maxAgeSec: 0 })),
       };
 
       const token = ctx.cookies[SESSION_COOKIE];
       if (token && token.length <= 128) {
         const idHash = hashToken(token);
         const s = repos.sessions.get(idHash);
-        if (s) {
+        // a blocked account has no sessions (blocking ends them), and one that somehow survives is not accepted either
+        if (s && s.user.status !== 'blocked') {
           ctx.user = repos.users.toPublic(s.user);
           ctx.sessionId = idHash;
           who = 'user';
           if (Date.now() - s.lastSeenAt > 600_000) repos.sessions.touch(idHash);
         }
       }
+      // the owner's cookie is read only for the owner's own addresses, and only there does it mean anything
+      if (pathname.startsWith('/api/owner/')) ctx.owner = deps.owner.session(ctx.cookies[OWNER_COOKIE]);
+      if (opts.auth === 'owner' && !ctx.owner) throw unauthorized('Нужен вход владельца');
       if (opts.auth === 'required' && !ctx.user) throw unauthorized();
       if (opts.rate) {
         const key = `${opts.rate.key}:${opts.rate.perUser && ctx.user ? `u:${ctx.user.id}` : `ip:${ipHash}`}`;
@@ -133,10 +147,14 @@ export function createApp(deps: AppDeps): App {
       const err = e instanceof ApiError ? e : new ApiError(500, 'internal', 'Внутренняя ошибка сервера');
       if (!(e instanceof ApiError)) log.error('unhandled error', { path: pathname, err: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
       status = err.status;
+      // what the owner sees under "recent errors": only server-side failures, with the address and never with what the person sent
+      if (err.status >= 500) repos.errors.note('api', err.code, err.message, `${method} ${pathname}`);
       if (!res.headersSent) sendError(res, err);
       else res.end();
     } finally {
-      log.info('api', { m: method, p: pathname, s: status, ms: Date.now() - started, who });
+      const ms = Date.now() - started;
+      monitor.request(status, ms);
+      log.info('api', { m: method, p: pathname, s: status, ms, who });
     }
   }
 

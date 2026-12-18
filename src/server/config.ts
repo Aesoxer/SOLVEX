@@ -25,8 +25,16 @@ export interface Config {
   /** how many reverse proxies stand in front of the app: 0 = none (use the connection's own address) */
   trustProxy: number;
   dbPath: string;
+  /** the operator says the database file lives on a disk that survives restarts (a mounted volume, a paid Render disk) */
+  dataPersistent: boolean;
   sessionDays: number;
   registrationEnabled: boolean;
+  /** with this on, an account can only be created with an access key from the owner (an invitation) */
+  registrationRequiresKey: boolean;
+  /** the single Owner: the key comes from the server's environment, it is never kept in a file or sent to the page */
+  owner: { key: string; force: boolean; sessionHours: number; idleMinutes: number };
+  /** where the server runs (read from the host's own variables; shown in the owner's panel) */
+  platform: { name: 'render' | 'other'; service: string | null; commit: string | null };
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
   version: string;
   root: string;
@@ -62,6 +70,8 @@ export interface Config {
     globalPerMin: number;
     dailySolveGuest: number;
     dailySolveUser: number;
+    /** the daily limit of an account with an active access key */
+    dailySolveKey: number;
     maxBodyBytes: number;
     maxImageBytes: number;
     maxTextChars: number;
@@ -122,8 +132,17 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     cookieSecure: bool(env.COOKIE_SECURE, nodeEnv === 'production'),
     trustProxy: proxyHops(env.TRUST_PROXY),
     dbPath: resolve(root, env.DATABASE_PATH || './data/solvex.sqlite'),
+    dataPersistent: bool(env.DATA_PERSISTENT, false),
     sessionDays: int(env.SESSION_DAYS, 60, 1, 365),
     registrationEnabled: bool(env.REGISTRATION_ENABLED, true),
+    registrationRequiresKey: bool(env.REGISTRATION_REQUIRES_KEY, false),
+    owner: {
+      key: (env.OWNER_KEY ?? '').trim(),
+      force: bool(env.OWNER_KEY_FORCE, false),
+      sessionHours: int(env.OWNER_SESSION_HOURS, 12, 1, 72),
+      idleMinutes: int(env.OWNER_IDLE_MINUTES, 60, 5, 720),
+    },
+    platform: { name: env.RENDER === 'true' ? 'render' : 'other', service: env.RENDER_SERVICE_NAME || null, commit: env.RENDER_GIT_COMMIT ? env.RENDER_GIT_COMMIT.slice(0, 7) : null },
     logLevel: (['debug', 'info', 'warn', 'error', 'silent'] as const).find((l) => l === env.LOG_LEVEL) ?? 'info',
     version: '0.1.0',
     root,
@@ -203,10 +222,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       globalPerMin: int(env.RATE_GLOBAL_PER_MIN, 120, 10),
       dailySolveGuest: int(env.DAILY_SOLVE_LIMIT_GUEST, 40, 1),
       dailySolveUser: int(env.DAILY_SOLVE_LIMIT_USER, 150, 1),
+      dailySolveKey: int(env.DAILY_SOLVE_LIMIT_KEY, 600, 1),
       maxBodyBytes: int(env.MAX_BODY_BYTES, 6_000_000, 10_000),
       maxImageBytes: int(env.MAX_IMAGE_BYTES, 4_000_000, 10_000),
       maxTextChars: int(env.MAX_TEXT_CHARS, 6000, 200),
     },
   };
-  return { ...cfg, ...overrides, ai: { ...cfg.ai, ...(overrides.ai ?? {}) }, limits: { ...cfg.limits, ...(overrides.limits ?? {}) }, covers: { ...cfg.covers, ...(overrides.covers ?? {}) } };
+  return { ...cfg, ...overrides, ai: { ...cfg.ai, ...(overrides.ai ?? {}) }, limits: { ...cfg.limits, ...(overrides.limits ?? {}) }, covers: { ...cfg.covers, ...(overrides.covers ?? {}) }, owner: { ...cfg.owner, ...(overrides.owner ?? {}) } };
 }

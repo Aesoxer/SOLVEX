@@ -257,7 +257,18 @@ export interface AppConfig {
   version: string;
   providers: ProviderInfo[];
   defaultProvider: string | null;
-  features: { registration: boolean; ocr: boolean; accounts: boolean; covers: boolean };
+  features: {
+    registration: boolean;
+    ocr: boolean;
+    accounts: boolean;
+    covers: boolean;
+    /** an owner is set up on this server, so the owner's sign-in page exists */
+    owner: boolean;
+    /** accounts can only be created with an access key (an invitation from the owner) */
+    registrationKey: boolean;
+  };
+  /** false: the server keeps accounts only on its own disk, which a restart of the hosting may wipe */
+  durableStorage: boolean;
   /** Which engines can read photos on this server */
   ocrEngines: { tesseract: boolean; vision: boolean };
   limits: { maxImageBytes: number; maxTextChars: number };

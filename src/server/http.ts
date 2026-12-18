@@ -77,6 +77,10 @@ export class RateLimiter {
 export interface CookieOpts {
   maxAgeSec?: number;
   httpOnly?: boolean;
+  /** where the cookie is sent: the default is the whole site */
+  path?: string;
+  /** Strict: not even a link from another site carries it (default Lax) */
+  sameSite?: 'Lax' | 'Strict';
 }
 
 export interface Ctx {
@@ -92,9 +96,11 @@ export interface Ctx {
   cookies: Record<string, string>;
   user: UserPublic | null;
   sessionId: string | null;
+  /** the owner's session (only filled on /api/owner/*, only from the owner's own cookie) */
+  owner: { id: string; expiresAt: number } | null;
   body<T>(schema: ZodType<T, ZodTypeDef, unknown>): Promise<T>;
   setCookie(name: string, value: string, opts?: CookieOpts): void;
-  clearCookie(name: string): void;
+  clearCookie(name: string, opts?: Pick<CookieOpts, 'path' | 'sameSite'>): void;
   /** Overrides the status of the default JSON response */
   status: number;
   headers: Record<string, string>;
@@ -211,7 +217,7 @@ export function sendError(res: ServerResponse, err: ApiError): void {
 }
 
 export function serializeCookie(name: string, value: string, cfg: Pick<Config, 'cookieSecure'>, opts: CookieOpts = {}): string {
-  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'SameSite=Lax'];
+  const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${opts.path ?? '/'}`, `SameSite=${opts.sameSite ?? 'Lax'}`];
   if (opts.httpOnly !== false) parts.push('HttpOnly');
   if (cfg.cookieSecure) parts.push('Secure');
   if (opts.maxAgeSec !== undefined) parts.push(`Max-Age=${opts.maxAgeSec}`);
@@ -221,8 +227,8 @@ export function serializeCookie(name: string, value: string, cfg: Pick<Config, '
 // ─── router ─────────────────────────────────────────────────────────────────
 
 export interface RouteOpts {
-  /** required: 401 without a session; optional: user filled when present */
-  auth?: 'required' | 'optional';
+  /** required: 401 without a session; optional: user filled when present; owner: only the owner's own session (the user's cookie does not count) */
+  auth?: 'required' | 'optional' | 'owner';
   rate?: { key: string; max: number; windowMs: number; perUser?: boolean };
   /** Maximum JSON body size in bytes (default 64 KB) */
   bodyLimit?: number;

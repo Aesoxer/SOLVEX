@@ -61,6 +61,8 @@ export interface AiProvider {
   info(): ProviderInfo;
   solve(input: SolveInput, signal: AbortSignal): Promise<RawSolution>;
   ocr?(input: OcrInput, signal: AbortSignal): Promise<RawOcr>;
+  /** One tiny real request (one token of answer) that shows whether the key, the account and the model work: the owner's "check" button. */
+  ping?(signal: AbortSignal): Promise<{ model: string }>;
 }
 
 export type { ExerciseMatch };

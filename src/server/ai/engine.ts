@@ -10,6 +10,7 @@ import type {
 import type { Config } from '../config.ts';
 import { ApiError } from '../http.ts';
 import type { Logger } from '../logger.ts';
+import type { Monitor } from '../monitor.ts';
 import type { Repos } from '../repo.ts';
 import { findMatches } from './matching.ts';
 import type { AiProvider, RawSolution, RawVariant } from './types.ts';
@@ -19,6 +20,8 @@ export interface EngineDeps {
   config: Config;
   repos: Repos;
   log: Logger;
+  /** what happens to calls to the providers is measured here (the owner's panel shows it) */
+  monitor?: Monitor;
   providers: AiProvider[];
   getTextbook: (id: string) => Textbook | undefined;
   now?: () => number;
@@ -175,9 +178,12 @@ export function createEngine(deps: EngineDeps): Engine {
 
   async function callProvider(provider: AiProvider, input: Parameters<AiProvider['solve']>[0]): Promise<RawSolution> {
     let lastError: unknown;
+    const t0 = now();
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return await provider.solve(input, AbortSignal.timeout(config.ai.timeoutMs));
+        const out = await provider.solve(input, AbortSignal.timeout(config.ai.timeoutMs));
+        if (provider.id !== 'local') deps.monitor?.ai(provider.id, { ok: true, ms: now() - t0 });
+        return out;
       } catch (e) {
         lastError = e;
         const wait = attempt === 0 ? retryDelay(e) : null;
@@ -185,7 +191,16 @@ export function createEngine(deps: EngineDeps): Engine {
         if (wait > 0) await sleep(wait);
       }
     }
+    if (provider.id !== 'local') noteProviderFailure(provider, lastError);
     throw lastError;
+  }
+
+  /** The outcome of a real call that failed: into the measurements and into the journal (the kind and the status only, never the text of the person). */
+  function noteProviderFailure(provider: AiProvider, e: unknown): void {
+    const kind = e instanceof ProviderError ? e.kind : 'unknown';
+    const status = e instanceof ProviderError ? e.status : undefined;
+    deps.monitor?.ai(provider.id, { ok: false, kind, ...(status !== undefined ? { status } : {}) });
+    repos.errors.note('ai', kind, `${provider.name}: ${kind}${status !== undefined ? ` (HTTP ${status})` : ''}`);
   }
 
   function pickModel(provider: AiProvider, requested: string | null, warnings: string[]): string | null {
