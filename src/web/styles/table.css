@@ -1,0 +1,179 @@
+/* DataTable: a table on a wide box, a list of cards on a narrow one. The box decides (container query), not the screen. */
+.dt {
+  container-type: inline-size;
+}
+.dt-table {
+  background: var(--surface);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+.dt-head {
+  display: none;
+}
+
+/* a card: the name and the status on the first line, the other values under it, each with its small caption */
+.dt-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+  padding: 0.85rem 1rem;
+  animation: fadeIn calc(var(--k) * 240ms) var(--ease) backwards;
+  transition: background-color calc(var(--k) * 140ms);
+}
+.dt-row + .dt-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+  pointer-events: none;
+}
+.dt-row:has(.dt-open:active) {
+  background: var(--fill-2);
+}
+.dt-td {
+  min-width: 0;
+  font-size: var(--t-sm);
+  color: var(--text-2);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dt-td.is-primary {
+  order: -3;
+  flex: 1 1 0;
+  font-size: var(--t-md);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+.dt-td.is-badge {
+  order: -2;
+  flex: none;
+  color: inherit;
+}
+.dt-break {
+  order: -1;
+  flex: 0 0 100%;
+  height: 0;
+}
+.dt-td.wide-only,
+.dt-td.is-blank:not(.is-primary):not(.is-badge) {
+  display: none;
+}
+.dt-lab {
+  margin-right: 0.35em;
+  color: var(--text-3);
+  font-size: var(--t-xs);
+}
+.dt-val {
+  font-variant-numeric: tabular-nums;
+}
+/* the record opens by a tap anywhere on it: the button of the first cell is stretched over the whole row */
+.dt-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+.dt-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.dt-open:focus-visible {
+  outline: none;
+}
+.dt-open:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: calc(var(--r) * 0.5);
+}
+
+.dt-empty {
+  padding: 0.5rem 0;
+}
+.dt-skel {
+  min-height: 64px;
+  align-items: center;
+  animation: none;
+}
+.skel-bar {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--fill-3) 30%, var(--fill-2) 50%, var(--fill-3) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+.skel-bar.w60 {
+  flex: 0 0 55%;
+}
+.skel-bar.w30 {
+  flex: 0 0 25%;
+}
+
+@container (min-width: 640px) {
+  .dt-head {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 0 1rem;
+    padding: 0.7rem 1.1rem;
+    font-size: var(--t-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    box-shadow: inset 0 -0.5px 0 var(--sep);
+  }
+  .dt-th.end {
+    text-align: right;
+  }
+  .dt-row {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 0 1rem;
+    align-items: center;
+    padding: 0.75rem 1.1rem;
+  }
+  .dt-row[data-open='1']:hover {
+    background: var(--fill-3);
+  }
+  .dt-row + .dt-row::before {
+    left: 1.1rem;
+  }
+  .dt-td,
+  .dt-td.is-primary,
+  .dt-td.is-badge {
+    order: 0;
+    flex: none;
+    font-size: var(--t-sub);
+  }
+  .dt-td.is-primary {
+    color: var(--text);
+  }
+  .dt-td.end {
+    text-align: right;
+  }
+  .dt-td.wide-only,
+  .dt-td.is-blank:not(.is-primary):not(.is-badge) {
+    display: block;
+  }
+  .dt-td.is-blank {
+    color: var(--text-3);
+  }
+  .dt-lab,
+  .dt-break {
+    display: none;
+  }
+  .dt-skel {
+    display: flex;
+  }
+}

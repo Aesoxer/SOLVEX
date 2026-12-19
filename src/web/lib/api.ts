@@ -1,4 +1,5 @@
 import type { CatalogPage } from '../../shared/catalogSearch.ts';
+import type { AccessInfo, OwnerKeyItem, OwnerLogItem, OwnerStats, OwnerStatus, OwnerUserItem } from '../../shared/owner.ts';
 import type { TheoryHit, TheorySet, TheorySummary } from '../../shared/theory.ts';
 import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
 
@@ -64,6 +65,21 @@ export interface CatalogParams {
 }
 export type CatalogResponse = CatalogPage & { exerciseCounts: Record<string, number> };
 
+/** The pieces of an owner list request: the same for people, keys and the journal. */
+const ownerQs = (o: Record<string, string | number | undefined>): string => {
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') u.set(k, String(v));
+  const s = u.toString();
+  return s ? `?${s}` : '';
+};
+export interface OwnerState {
+  enabled: boolean;
+  loggedIn: boolean;
+  expiresAt: string | null;
+}
+export type OwnerKeyPreset = '1d' | '7d' | '30d' | '90d' | '180d' | '1y' | 'custom' | 'never';
+export type OwnerProviderStatus = OwnerStatus['ai'][number];
+
 function qs(p: CatalogParams): string {
   const u = new URLSearchParams();
   if (p.q) u.set('q', p.q);
@@ -85,9 +101,12 @@ function qs(p: CatalogParams): string {
 export const api = {
   config: () => call<AppConfig>('GET', '/api/config'),
   usage: () => call<UsageInfo>('GET', '/api/usage'),
-  me: () => call<{ user: UserPublic | null }>('GET', '/api/me'),
-  login: (login: string, password: string) => call<{ user: UserPublic }>('POST', '/api/auth/login', { login, password }),
-  register: (login: string, password: string, displayName: string | null) => call<{ user: UserPublic }>('POST', '/api/auth/register', { login, password, displayName }),
+  me: () => call<{ user: UserPublic | null; access?: AccessInfo }>('GET', '/api/me'),
+  login: (login: string, password: string) => call<{ user: UserPublic; access?: AccessInfo }>('POST', '/api/auth/login', { login, password }),
+  register: (login: string, password: string, displayName: string | null, accessKey?: string) =>
+    call<{ user: UserPublic; access?: AccessInfo }>('POST', '/api/auth/register', { login, password, displayName, ...(accessKey ? { accessKey } : {}) }),
+  /** an access key given by the owner of the service */
+  redeemKey: (key: string) => call<{ ok: true; access: AccessInfo }>('POST', '/api/me/key', { key }),
   logout: () => call<{ ok: true }>('POST', '/api/auth/logout', {}),
   updateProfile: (displayName: string | null) => call<{ user: UserPublic }>('PATCH', '/api/me', { displayName }),
   changePassword: (current: string, next: string) => call<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { current, next }),
@@ -131,4 +150,26 @@ export const api = {
   removeFavorite: (kind: 'textbook' | 'task', refId: string) => call<{ ok: true }>('DELETE', `/api/favorites?kind=${kind}&refId=${encodeURIComponent(refId)}`),
   getSettings: () => call<{ settings: unknown }>('GET', '/api/settings'),
   putSettings: (blob: unknown) => call<{ applied: boolean; settings: unknown }>('PUT', '/api/settings', blob),
+
+  /** The owner's panel. Every address except `state`, `login` and `logout` answers 401 without the owner's own cookie. */
+  owner: {
+    state: () => call<OwnerState>('GET', '/api/owner/state'),
+    login: (key: string) => call<{ ok: true; expiresAt: string }>('POST', '/api/owner/login', { key }),
+    logout: () => call<{ ok: true }>('POST', '/api/owner/logout', {}),
+    stats: (signal?: AbortSignal) => call<OwnerStats>('GET', '/api/owner/stats', undefined, signal),
+    status: (signal?: AbortSignal) => call<OwnerStatus>('GET', '/api/owner/status', undefined, signal),
+    checkAi: (provider: string) => call<OwnerProviderStatus>('POST', '/api/owner/status/ai-check', { provider }),
+    users: (o: { q?: string; status?: 'active' | 'blocked'; limit?: number; offset?: number }, signal?: AbortSignal) => call<{ items: OwnerUserItem[]; total: number }>('GET', `/api/owner/users${ownerQs(o)}`, undefined, signal),
+    blockUser: (id: string) => call<{ ok: true }>('POST', `/api/owner/users/${encodeURIComponent(id)}/block`, { confirm: true }),
+    unblockUser: (id: string) => call<{ ok: true }>('POST', `/api/owner/users/${encodeURIComponent(id)}/unblock`, {}),
+    /** the login has to be typed again: an account is not deleted by a stray tap */
+    deleteUser: (id: string, login: string) => call<{ ok: true }>('DELETE', `/api/owner/users/${encodeURIComponent(id)}`, { confirm: login }),
+    keys: (o: { status?: 'active' | 'used' | 'expired' | 'revoked'; limit?: number; offset?: number }, signal?: AbortSignal) => call<{ items: OwnerKeyItem[]; total: number }>('GET', `/api/owner/keys${ownerQs(o)}`, undefined, signal),
+    /** the only answer that ever carries the key itself */
+    createKey: (b: { preset: OwnerKeyPreset; expiresAt?: string; maxActivations: number; label?: string }) => call<{ key: string; item: OwnerKeyItem }>('POST', '/api/owner/keys', b),
+    revokeKey: (id: string) => call<{ ok: true; item: OwnerKeyItem }>('POST', `/api/owner/keys/${encodeURIComponent(id)}/revoke`, { confirm: true }),
+    keyActivations: (id: string) => call<{ items: Array<{ login: string; activatedAt: string }> }>('GET', `/api/owner/keys/${encodeURIComponent(id)}/activations`),
+    rotateKey: (current: string, next?: string) => call<{ ok: true; key?: string; otherSessionsClosed: number }>('POST', '/api/owner/key/rotate', next ? { current, next } : { current }),
+    log: (o: { limit?: number; offset?: number }, signal?: AbortSignal) => call<{ items: OwnerLogItem[]; total: number }>('GET', `/api/owner/log${ownerQs(o)}`, undefined, signal),
+  },
 };

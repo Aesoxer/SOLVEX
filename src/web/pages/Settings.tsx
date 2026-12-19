@@ -368,6 +368,7 @@ function SearchResults({ q }: { q: string }) {
 
 export function SettingsPage({ cat }: { cat?: string }) {
   const user = useStore(session, (s) => s.user);
+  const hasOwner = useStore(session, (s) => s.config?.features.owner === true);
   const p = useStore(pwa);
   const state = useSettings();
   const [q, setQ] = useState('');
@@ -402,6 +403,7 @@ export function SettingsPage({ cat }: { cat?: string }) {
           <Group>
             {CATEGORIES.map((c) => <Row key={c.id} icon={c.icon} title={c.title} sub={c.description} to={`/settings/${c.id}`} />)}
           </Group>
+          {hasOwner ? <Group><Row icon="shield" title="Панель владельца" sub="Пользователи, ключи доступа, состояние сервера. Вход по ключу" to="/owner" /></Group> : null}
           {changed ? <Group><Row icon="reset" title="Вернуть настройки, как при запуске" sub="Отменить все изменения за этот сеанс" onClick={() => { restore(startSnap); toast('Настройки возвращены'); }} /></Group> : null}
           {state.activeProfile ? <p className="hint center">Профиль: {allProfiles(state).find((x) => x.id === state.activeProfile)?.name}</p> : null}
           <p className="hint center">SOLVEX {p.version ? `v${p.version}` : ''}{p.build ? ` · ${p.build.slice(0, 7)}` : ''}</p>

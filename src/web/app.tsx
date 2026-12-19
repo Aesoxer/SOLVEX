@@ -11,6 +11,7 @@ import { BookPage } from './pages/Book.tsx';
 import { CatalogPage } from './pages/Catalog.tsx';
 import { HistoryPage } from './pages/History.tsx';
 import { LabPage } from './pages/Lab.tsx';
+import { OwnerPage } from './pages/Owner.tsx';
 import { Home } from './pages/Home.tsx';
 import { ResultPage } from './pages/Result.tsx';
 import { ScanPage } from './pages/Scan.tsx';
@@ -114,6 +115,7 @@ function Routes() {
   if (path === '/settings') return <SettingsPage />;
   if ((m = match(path, '/settings/:cat'))) return <SettingsPage cat={m.cat as string} />;
   if (path === '/account') return <AccountPage />;
+  if (path === '/owner') return <OwnerPage />;
   return <NotFound />;
 }
 

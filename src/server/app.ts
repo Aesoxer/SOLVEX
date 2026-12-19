@@ -123,7 +123,7 @@ export function createApp(deps: AppDeps): App {
       }
       // the owner's cookie is read only for the owner's own addresses, and only there does it mean anything
       if (pathname.startsWith('/api/owner/')) ctx.owner = deps.owner.session(ctx.cookies[OWNER_COOKIE]);
-      if (opts.auth === 'owner' && !ctx.owner) throw unauthorized('Нужен вход владельца');
+      if (opts.auth === 'owner' && !ctx.owner) throw new ApiError(401, 'owner_required', 'Нужен вход владельца');
       if (opts.auth === 'required' && !ctx.user) throw unauthorized();
       if (opts.rate) {
         const key = `${opts.rate.key}:${opts.rate.perUser && ctx.user ? `u:${ctx.user.id}` : `ip:${ipHash}`}`;

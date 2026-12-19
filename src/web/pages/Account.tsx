@@ -5,7 +5,7 @@ import { download, fmtDate } from '../lib/format.ts';
 import { useAsync } from '../lib/hooks.ts';
 import { navigate } from '../lib/router.tsx';
 import { useStore } from '../lib/store.ts';
-import { session, setUser, signIn, signOut, signUp } from '../store/session.ts';
+import { redeemAccessKey, session, setUser, signIn, signOut, signUp } from '../store/session.ts';
 import { toast } from '../store/toast.ts';
 import { Button, Empty, Group, Label, Notice, Page, Row, Segmented, Sheet, Skeleton, TextField, confirmIf } from '../ui/kit.tsx';
 
@@ -15,17 +15,21 @@ function AuthForm() {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [accessKey, setAccessKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accounts = config?.features.accounts !== false;
   const canRegister = config?.features.registration !== false;
+  // keys exist when the server has an owner; on some servers an account can be made only with one (an invitation)
+  const keyRequired = config?.features.registrationKey === true;
+  const keyField = mode === 'up' && (keyRequired || config?.features.owner === true);
 
   const submit = async (): Promise<void> => {
     setError(null);
     setBusy(true);
     try {
       if (mode === 'in') await signIn(login.trim(), password);
-      else await signUp(login.trim(), password, name.trim() || null);
+      else await signUp(login.trim(), password, name.trim() || null, accessKey.trim() || undefined);
       toast(mode === 'in' ? 'Вы вошли' : 'Аккаунт создан');
       navigate('/settings', { replace: true });
     } catch (e) {
@@ -45,9 +49,10 @@ function AuthForm() {
         <TextField label="Логин" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={64} value={login} onChange={(e) => setLogin(e.target.value)} hint={mode === 'up' ? '3–32 символа: латиница, цифры, _ . -' : undefined} />
         {mode === 'up' ? <TextField label="Имя (необязательно)" name="name" autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /> : null}
         <TextField label="Пароль" name="password" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} hint={mode === 'up' ? 'Не короче 8 символов' : undefined} />
+        {keyField ? <TextField label={keyRequired ? 'Ключ доступа' : 'Ключ доступа (необязательно)'} name="access-key" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={60} value={accessKey} onChange={(e) => setAccessKey(e.target.value)} hint={keyRequired ? 'Регистрация по приглашению: ключ выдаёт владелец сервиса' : 'Если владелец дал вам ключ, введите его: лимит запросов к ИИ будет выше'} /> : null}
         </div>
         {error ? <Notice kind="error">{error}</Notice> : null}
-        <Button type="submit" size="lg" full loading={busy} disabled={!login.trim() || !password}>{mode === 'in' ? 'Войти' : 'Создать аккаунт'}</Button>
+        <Button type="submit" size="lg" full loading={busy} disabled={!login.trim() || !password || (keyField && keyRequired && !accessKey.trim())}>{mode === 'in' ? 'Войти' : 'Создать аккаунт'}</Button>
       </form>
     </>
   );
@@ -86,8 +91,45 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
+/** An access key from the owner of the service: raises the daily limit of AI requests while it lives. */
+function AccessKeySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const access = useStore(session, (s) => s.access);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const go = async (): Promise<void> => {
+    if (busy || !key.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const a = await redeemAccessKey(key.trim());
+      toast(`Ключ принят: ${a.dailyLimit} запросов к ИИ в день`);
+      setKey('');
+      onClose();
+    } catch (e) {
+      setError(humanError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Ключ доступа">
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        <p className="muted">Ключ выдаёт владелец сервиса. Пока он действует, лимит запросов к ИИ в день выше обычного.</p>
+        {access?.active ? <Notice kind="ok">Сейчас ключ действует {access.until ? `до ${fmtDate(access.until)}` : 'без срока'}. Лимит: {access.dailyLimit} запросов в день.</Notice> : null}
+        <TextField label="Ключ" name="access-key" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={60} placeholder="SVX-XXXX-XXXX-XXXX-XXXX-XXXX" value={key} onChange={(e) => setKey(e.target.value)} />
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        <Button type="submit" size="lg" full loading={busy} disabled={!key.trim()}>Активировать</Button>
+      </form>
+    </Sheet>
+  );
+}
+
 function Profile() {
   const user = useStore(session, (s) => s.user);
+  const config = useStore(session, (s) => s.config);
+  const access = useStore(session, (s) => s.access);
+  const [keyOpen, setKeyOpen] = useState(false);
   const [name, setName] = useState(user?.displayName ?? '');
   const [pw, setPw] = useState(false);
   const [del, setDel] = useState(false);
@@ -157,6 +199,15 @@ function Profile() {
       </section>
 
       <Group>
+        {config?.features.owner ? (
+          <Row
+            icon="zap"
+            title="Ключ доступа"
+            sub={access?.active ? `Действует ${access.until ? `до ${fmtDate(access.until, false)}` : 'без срока'} · ${access.dailyLimit} запросов к ИИ в день` : 'Есть ключ от владельца? Введите его, лимит запросов станет выше'}
+            onClick={() => setKeyOpen(true)}
+            chevron
+          />
+        ) : null}
         <Row icon="key" title="Сменить пароль" onClick={() => setPw(true)} chevron />
         <Row icon="download" title="Скачать мои данные" sub="Всё, что хранится на сервере, одним файлом" onClick={async () => { try { download('solvex-account.json', JSON.stringify(await api.exportAccount(), null, 2)); toast('Файл сохранён'); } catch (e) { toast(humanError(e), 'error'); } }} />
         <Row icon="logout" title="Выйти" onClick={async () => { await signOut(); toast('Вы вышли'); navigate('/settings', { replace: true }); }} />
@@ -164,6 +215,7 @@ function Profile() {
       </Group>
 
       <PasswordSheet open={pw} onClose={() => setPw(false)} />
+      <AccessKeySheet open={keyOpen} onClose={() => setKeyOpen(false)} />
       <Sheet open={del} onClose={() => setDel(false)} title="Удалить аккаунт?" footer={<Button variant="danger" size="lg" full disabled={!delPw} onClick={async () => { if (await confirmIf({ title: 'Точно удалить?', text: 'Это нельзя отменить.', confirm: 'Удалить навсегда' })) void deleteAccount(); }}>Удалить навсегда</Button>}>
         <p className="muted">Введите пароль, чтобы подтвердить. Данные на этом устройстве останутся.</p>
         <TextField label="Пароль" type="password" autoComplete="current-password" maxLength={200} value={delPw} onChange={(e) => setDelPw(e.target.value)} error={delErr} />

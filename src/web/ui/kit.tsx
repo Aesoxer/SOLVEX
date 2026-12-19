@@ -336,6 +336,9 @@ export function Page({ title, kicker, back, right, children, className, compactT
 }
 
 // ── bottom sheet ───────────────────────────────────────────────────────────────
+/** the sheets that are open now; the last one is on top */
+const openSheets: object[] = [];
+
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; footer?: ReactNode }) {
   const [present, setPresent] = useState(open);
   const [shown, setShown] = useState(false);
@@ -357,17 +360,25 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     return () => clearTimeout(t);
   }, [open]);
 
+  // several sheets can be open at once (a question over a record): the page stays locked until the last one is gone, and Escape closes the top one only
+  const token = useRef<object>({});
   useEffect(() => {
     if (!present) return;
+    openSheets.push(token.current);
     document.body.classList.add('lock');
+    return () => {
+      const i = openSheets.indexOf(token.current);
+      if (i >= 0) openSheets.splice(i, 1);
+      if (openSheets.length === 0) document.body.classList.remove('lock');
+    };
+  }, [present]);
+  useEffect(() => {
+    if (!present) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && openSheets[openSheets.length - 1] === token.current) onClose();
     };
     addEventListener('keydown', onKey);
-    return () => {
-      document.body.classList.remove('lock');
-      removeEventListener('keydown', onKey);
-    };
+    return () => removeEventListener('keydown', onKey);
   }, [present, onClose]);
 
   useEffect(() => {

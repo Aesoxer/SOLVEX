@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
 #
-#   bash e2e/run.sh                 smoke + motion + graph + theory + lab
+#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner
 #   bash e2e/run.sh smoke graph     only the named ones
 #   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
 #
@@ -15,12 +15,15 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 
+# a throw-away owner key for this run only (the server hashes it, the owner suite types it into the key screen)
+export E2E_OWNER_KEY="${E2E_OWNER_KEY:-e2e-owner-key-Qm4x9Zt7Lp2c}"
+
 # the suites share one server and one IP: without this the global limit of 120 requests a minute stops a later suite
-NODE_ENV=production COOKIE_SECURE=false PORT="$PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" AI_DEFAULT_PROVIDER=local RATE_GLOBAL_PER_MIN=100000 \
+NODE_ENV=production COOKIE_SECURE=false PORT="$PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" AI_DEFAULT_PROVIDER=local RATE_GLOBAL_PER_MIN=100000 OWNER_KEY="$E2E_OWNER_KEY" \
   DATABASE_PATH="$TMP/e2e.sqlite" COVER_CACHE_DIR="$TMP/covers" \
   node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server.log" 2>&1 &
 SERVER=$!

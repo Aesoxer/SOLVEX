@@ -277,6 +277,8 @@ export interface AppConfig {
 export type ApiErrorCode =
   | 'bad_request'
   | 'unauthorized'
+  /** the owner's own addresses without the owner's session (the panel then shows the key screen again) */
+  | 'owner_required'
   | 'forbidden'
   | 'not_found'
   | 'conflict'

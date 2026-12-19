@@ -246,7 +246,8 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
       }
     }
     if (!row) throw new ApiError(500, 'internal', 'Не удалось создать ключ');
-    repos.admin.log('key.create', `…${row.id.slice(0, 8)}`, `${b.preset}${expiresAt ? ` до ${iso(expiresAt).slice(0, 16).replace('T', ' ')} UTC` : ''}, активаций: ${b.maxActivations}`, c.ipHash);
+    const lifetime = KEY_PRESETS.find((p) => p.id === b.preset)?.label ?? b.preset;
+    repos.admin.log('key.create', `SVX-${row.hint}`, `${lifetime}${expiresAt ? `, до ${iso(expiresAt).slice(0, 16).replace('T', ' ')} UTC` : ''}, активаций: ${b.maxActivations}`, c.ipHash);
     c.status = 201;
     // the only moment the key exists in readable form: afterwards the server has just its hash
     return { key: plain, item: keyItem(row) };
@@ -257,7 +258,7 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
     const k = repos.keys.byId(c.params.id ?? '');
     if (!k) throw notFound('Ключ не найден');
     if (!repos.keys.revoke(k.id)) throw conflict('Этот ключ уже отозван');
-    repos.admin.log('key.revoke', `…${k.id.slice(0, 8)}`, k.label, c.ipHash);
+    repos.admin.log('key.revoke', `SVX-${k.hint}`, k.label, c.ipHash);
     return { ok: true, item: keyItem(repos.keys.byId(k.id) as AccessKeyRow) };
   }, guarded);
 

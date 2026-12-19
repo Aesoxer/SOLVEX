@@ -7,6 +7,8 @@ import { applyAppearance, watchSystem } from './store/settings.ts';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/pages.css';
+import './styles/table.css';
+import './styles/owner.css';
 import './styles/motion.css';
 
 applyAppearance();

@@ -520,7 +520,7 @@ test('the journal: every owner action, newest first, who-what-when without any s
   const anna = addUser(h, 'anna');
   await new Client(h.base).post('/api/owner/login', { key: 'wrongly-typed-key-ABC123xyz' });
   const o = await ownerIn(h);
-  const made = (await o.post('/api/owner/keys', { preset: '7d', maxActivations: 2, label: 'Класс 7Б' })).json as { key: string; item: { id: string } };
+  const made = (await o.post('/api/owner/keys', { preset: '7d', maxActivations: 2, label: 'Класс 7Б' })).json as { key: string; item: { id: string; hint: string } };
   await o.post(`/api/owner/users/${anna.id}/block`, { confirm: true });
   await o.post(`/api/owner/users/${anna.id}/unblock`, {});
   await o.post(`/api/owner/keys/${made.item.id}/revoke`, { confirm: true });
@@ -539,8 +539,11 @@ test('the journal: every owner action, newest first, who-what-when without any s
   assert.ok(log.items.every((it, i) => i === 0 || (log.items[i - 1] as { id: number }).id > it.id), 'newest first');
   const byAction = (a: string) => log.items.find((i) => i.action === a);
   assert.equal(byAction('user.block')?.target, '@anna');
-  assert.match(byAction('key.create')?.target ?? '', /^…[0-9a-f]{8}$/);
-  assert.match(byAction('key.create')?.detail ?? '', /7d/);
+  // the journal names a key by the first group the list shows too (never more of it), and says the lifetime in words
+  assert.equal(byAction('key.create')?.target, `SVX-${made.item.hint}`);
+  assert.match(byAction('key.create')?.target ?? '', /^SVX-[0-9A-HJKMNP-TV-Z]{4}$/);
+  assert.match(byAction('key.create')?.detail ?? '', /7 дней/);
+  assert.equal(byAction('key.revoke')?.target, `SVX-${made.item.hint}`);
   assert.ok(Date.parse(byAction('owner.login')?.at ?? '') > Date.now() - 60_000);
 
   const page = (await fresh.get('/api/owner/log?limit=3&offset=3')).json;
