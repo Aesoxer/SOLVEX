@@ -12,10 +12,14 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword, hashPasswordSync, hashToken, newSessionToken, verifyDummy, verifyPassword, verifyPasswordSync } from './auth.ts';
+import type { OwnerAccountState, OwnerPanelHint } from '../shared/owner.ts';
 import type { Config } from './config.ts';
+import type { RateLimiter } from './http.ts';
 import type { Logger } from './logger.ts';
 import type { Repos } from './repo.ts';
 
+/** The owner session's cookie goes to the owner's API only and never rides along with a link from another site. */
+export const OWNER_COOKIE_OPTS = { path: '/api/owner', sameSite: 'Strict' } as const;
 export const OWNER_COOKIE = 'sx_owner';
 export const OWNER_KEY_MIN = 16;
 
@@ -56,9 +60,35 @@ export const hashAccessKey = (normalized: string): string => createHash('sha256'
 /** The first group: enough for the owner to tell keys apart in the list, not enough to use a key. */
 export const accessKeyHint = (normalized: string): string => normalized.slice(0, 4);
 
+/** Wrong owner keys: so many per address and so many for the whole server in a window, wherever a key is tried. */
+export const OWNER_GUESS = { ipMax: 5, ipWindowMs: 15 * 60_000, allMax: 60, allWindowMs: 3600_000 } as const;
+
+/**
+ * The counters of wrong owner keys. The sign-in, the check of the current key and the registration of the reserved login all
+ * share them, so none of those doors is a looser way to guess the key than the others.
+ */
+export function ownerGuessGuard(limiter: RateLimiter): { wait(ipHash: string): number; record(ipHash: string): void } {
+  return {
+    wait: (ipHash) => Math.max(limiter.exceeded(`ownerfail:ip:${ipHash}`, OWNER_GUESS.ipMax, OWNER_GUESS.ipWindowMs), limiter.exceeded('ownerfail:all', OWNER_GUESS.allMax, OWNER_GUESS.allWindowMs)),
+    record(ipHash) {
+      limiter.record(`ownerfail:ip:${ipHash}`);
+      limiter.record('ownerfail:all');
+    },
+  };
+}
+
 export interface OwnerService {
   /** an owner exists (a key was set from the environment or in the panel) */
   enabled(): boolean;
+  /** The account this panel is tied to (OWNER_LOGIN), or '' when the key alone decides. */
+  boundLogin(): string;
+  /** Is this account allowed to use the panel at all (the right one, or any when no account is required)? */
+  accountOk(login: string | null): boolean;
+  accountState(login: string | null): OwnerAccountState;
+  /** What the account is told about the panel: only the owner's own account hears anything. */
+  panelHint(login: string): OwnerPanelHint | null;
+  /** May this login be created by an ordinary registration? The reserved login needs the owner's key. */
+  isReserved(login: string): boolean;
   /** Takes as long for a wrong key and for "no owner", so the answer does not give the difference away. */
   verifyKey(key: string): Promise<boolean>;
   startSession(info: { ipHash: string; userAgent: string }): { token: string; expiresAt: number };
@@ -77,6 +107,7 @@ export function createOwnerService(deps: { config: Config; repos: Repos; log: Lo
   const clock = deps.now ?? (() => Date.now());
 
   function bootstrap(): void {
+    if (config.owner.loginInvalid) log.error('owner: OWNER_LOGIN is not a valid login (3–32 characters: a-z, 0-9, _ . -); it is ignored, the key alone opens the panel');
     const key = config.owner.key;
     const row = repos.owner.get();
     if (!key) {
@@ -108,8 +139,15 @@ export function createOwnerService(deps: { config: Config; repos: Repos; log: Lo
   }
   bootstrap();
 
+  const bound = (): string => config.owner.login;
+  const enabled = (): boolean => repos.owner.get() !== undefined;
   return {
-    enabled: () => repos.owner.get() !== undefined,
+    enabled,
+    boundLogin: bound,
+    accountOk: (login) => bound() === '' || login === bound(),
+    accountState: (login) => (bound() === '' || login === bound() ? 'ok' : login === null ? 'none' : 'wrong'),
+    panelHint: (login) => (bound() !== '' && login === bound() ? (enabled() ? 'ready' : 'no_key') : null),
+    isReserved: (login) => bound() !== '' && login === bound(),
     async verifyKey(key) {
       const row = repos.owner.get();
       if (!row || key.length === 0 || key.length > 200) {

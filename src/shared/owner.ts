@@ -2,6 +2,15 @@
 
 export type AccessKeyStatus = 'active' | 'used' | 'expired' | 'revoked';
 
+/**
+ * What the signed-in account is told about the owner's panel. Only the owner's own account (OWNER_LOGIN) gets anything:
+ * ready = the panel can be opened · no_key = this is the owner's account but the server has no OWNER_KEY yet.
+ */
+export type OwnerPanelHint = 'ready' | 'no_key';
+
+/** Whose account is open in this browser, as far as the owner's panel is concerned: ok = the right one (or any, when no account is required). */
+export type OwnerAccountState = 'ok' | 'none' | 'wrong';
+
 /** The ready-made lifetimes of an access key; "custom" takes an exact date and time, "never" has no end. */
 export const KEY_PRESETS = [
   { id: '1d', label: '1 день', days: 1 },
@@ -41,6 +50,8 @@ export interface OwnerUserItem {
   historyCount: number;
   sessions: number;
   hasAccess: boolean;
+  /** the account the panel is tied to (OWNER_LOGIN): it cannot be blocked or deleted from the panel */
+  isOwner: boolean;
 }
 
 export interface OwnerStats {

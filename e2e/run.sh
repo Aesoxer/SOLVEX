@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
 #
-#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner
+#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner + owner-bound
 #   bash e2e/run.sh smoke graph     only the named ones
 #   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
 #
@@ -15,7 +15,7 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 
@@ -27,13 +27,30 @@ NODE_ENV=production COOKIE_SECURE=false PORT="$PORT" HOST=127.0.0.1 LOG_LEVEL="$
   DATABASE_PATH="$TMP/e2e.sqlite" COVER_CACHE_DIR="$TMP/covers" \
   node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server.log" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
+SERVER2=""
+trap 'kill $SERVER $SERVER2 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
 
 for _ in $(seq 1 60); do
   curl -sf "$BASE/api/config" >/dev/null && break
   kill -0 $SERVER 2>/dev/null || { echo "the server did not start:"; cat "$TMP/server.log"; exit 1; }
   sleep 0.25
 done
+
+# a panel tied to one account (OWNER_LOGIN) needs a server of its own: the main one lets the key alone in
+if [[ " ${SUITES[*]} " == *" owner-bound "* ]]; then
+  BOUND_PORT=$((PORT + 1))
+  export BASE_BOUND="http://127.0.0.1:${BOUND_PORT}"
+  export E2E_OWNER_LOGIN="${E2E_OWNER_LOGIN:-aesox}"
+  NODE_ENV=production COOKIE_SECURE=false PORT="$BOUND_PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" AI_DEFAULT_PROVIDER=local RATE_GLOBAL_PER_MIN=100000 OWNER_KEY="$E2E_OWNER_KEY" OWNER_LOGIN="$E2E_OWNER_LOGIN" \
+    DATABASE_PATH="$TMP/bound.sqlite" COVER_CACHE_DIR="$TMP/covers-bound" \
+    node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server-bound.log" 2>&1 &
+  SERVER2=$!
+  for _ in $(seq 1 60); do
+    curl -sf "$BASE_BOUND/api/config" >/dev/null && break
+    kill -0 $SERVER2 2>/dev/null || { echo "the second server did not start:"; cat "$TMP/server-bound.log"; exit 1; }
+    sleep 0.25
+  done
+fi
 
 STATUS=0
 for s in "${SUITES[@]}"; do

@@ -1,5 +1,5 @@
 import type { CatalogPage } from '../../shared/catalogSearch.ts';
-import type { AccessInfo, OwnerKeyItem, OwnerLogItem, OwnerStats, OwnerStatus, OwnerUserItem } from '../../shared/owner.ts';
+import type { AccessInfo, OwnerAccountState, OwnerKeyItem, OwnerLogItem, OwnerPanelHint, OwnerStats, OwnerStatus, OwnerUserItem } from '../../shared/owner.ts';
 import type { TheoryHit, TheorySet, TheorySummary } from '../../shared/theory.ts';
 import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
 
@@ -76,6 +76,8 @@ export interface OwnerState {
   enabled: boolean;
   loggedIn: boolean;
   expiresAt: string | null;
+  /** is the right account open in this browser (the panel opens only from the owner's account when the server ties it to one) */
+  account: OwnerAccountState;
 }
 export type OwnerKeyPreset = '1d' | '7d' | '30d' | '90d' | '180d' | '1y' | 'custom' | 'never';
 export type OwnerProviderStatus = OwnerStatus['ai'][number];
@@ -101,10 +103,10 @@ function qs(p: CatalogParams): string {
 export const api = {
   config: () => call<AppConfig>('GET', '/api/config'),
   usage: () => call<UsageInfo>('GET', '/api/usage'),
-  me: () => call<{ user: UserPublic | null; access?: AccessInfo }>('GET', '/api/me'),
-  login: (login: string, password: string) => call<{ user: UserPublic; access?: AccessInfo }>('POST', '/api/auth/login', { login, password }),
+  me: () => call<{ user: UserPublic | null; access?: AccessInfo; ownerPanel?: OwnerPanelHint | null }>('GET', '/api/me'),
+  login: (login: string, password: string) => call<{ user: UserPublic; access?: AccessInfo; ownerPanel?: OwnerPanelHint | null }>('POST', '/api/auth/login', { login, password }),
   register: (login: string, password: string, displayName: string | null, accessKey?: string) =>
-    call<{ user: UserPublic; access?: AccessInfo }>('POST', '/api/auth/register', { login, password, displayName, ...(accessKey ? { accessKey } : {}) }),
+    call<{ user: UserPublic; access?: AccessInfo; ownerPanel?: OwnerPanelHint | null }>('POST', '/api/auth/register', { login, password, displayName, ...(accessKey ? { accessKey } : {}) }),
   /** an access key given by the owner of the service */
   redeemKey: (key: string) => call<{ ok: true; access: AccessInfo }>('POST', '/api/me/key', { key }),
   logout: () => call<{ ok: true }>('POST', '/api/auth/logout', {}),

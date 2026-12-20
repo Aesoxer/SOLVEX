@@ -235,3 +235,31 @@
   -webkit-user-select: all;
   user-select: all;
 }
+
+/* ── how to switch the panel on (shown while the server has no OWNER_KEY) ──── */
+.o-howto {
+  margin-top: var(--s2);
+}
+.o-howto .steps {
+  margin: 0;
+  padding: 0 0 0 1.3rem;
+  display: grid;
+  gap: 0.65rem;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.o-howto code,
+.o-login-card code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.86em;
+  color: var(--text);
+  background: var(--fill-2);
+  padding: 0.08rem 0.38rem;
+  border-radius: 6px;
+}
+
+.o-owner-tag {
+  margin-left: 0.5rem;
+  vertical-align: 0.08em;
+}

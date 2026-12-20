@@ -31,8 +31,12 @@ export interface Config {
   registrationEnabled: boolean;
   /** with this on, an account can only be created with an access key from the owner (an invitation) */
   registrationRequiresKey: boolean;
-  /** the single Owner: the key comes from the server's environment, it is never kept in a file or sent to the page */
-  owner: { key: string; force: boolean; sessionHours: number; idleMinutes: number };
+  /**
+   * The single Owner: the key comes from the server's environment, it is never kept in a file or sent to the page.
+   * `login` (OWNER_LOGIN) ties the panel to one account: only someone signed in as that account can open it (and still needs the key),
+   * and nobody else can register that login without the key. Empty = the key alone decides.
+   */
+  owner: { key: string; force: boolean; sessionHours: number; idleMinutes: number; login: string; loginInvalid: boolean };
   /** where the server runs (read from the host's own variables; shown in the owner's panel) */
   platform: { name: 'render' | 'other'; service: string | null; commit: string | null };
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
@@ -97,6 +101,14 @@ const oneOf = (v: string | undefined, allowed: readonly string[]): string | null
   return allowed.includes(t) ? t : null;
 };
 const cleanUrl = (v: string | undefined, d: string): string => ((v ?? '').trim() || d).replace(/\/+$/, '');
+/** The login rule of the registration form (see registerSchema): lower case, 3–32 of a-z 0-9 _ . - */
+const LOGIN_RE = /^[a-z0-9_.-]{3,32}$/;
+/** OWNER_LOGIN as typed ("@aesox", " Aesox ") → the login it names; `invalid` when something was set that cannot be a login. */
+export function ownerLogin(v: string | undefined): { login: string; invalid: boolean } {
+  const t = (v ?? '').trim().replace(/^@/, '').toLowerCase();
+  if (t === '') return { login: '', invalid: false };
+  return LOGIN_RE.test(t) ? { login: t, invalid: false } : { login: '', invalid: true };
+}
 
 /** Project root: two levels above src/server and dist/server alike. */
 export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -141,6 +153,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       force: bool(env.OWNER_KEY_FORCE, false),
       sessionHours: int(env.OWNER_SESSION_HOURS, 12, 1, 72),
       idleMinutes: int(env.OWNER_IDLE_MINUTES, 60, 5, 720),
+      login: ownerLogin(env.OWNER_LOGIN).login,
+      loginInvalid: ownerLogin(env.OWNER_LOGIN).invalid,
     },
     platform: { name: env.RENDER === 'true' ? 'render' : 'other', service: env.RENDER_SERVICE_NAME || null, commit: env.RENDER_GIT_COMMIT ? env.RENDER_GIT_COMMIT.slice(0, 7) : null },
     logLevel: (['debug', 'info', 'warn', 'error', 'silent'] as const).find((l) => l === env.LOG_LEVEL) ?? 'info',

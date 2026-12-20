@@ -53,6 +53,7 @@ function AuthForm() {
         </div>
         {error ? <Notice kind="error">{error}</Notice> : null}
         <Button type="submit" size="lg" full loading={busy} disabled={!login.trim() || !password || (keyField && keyRequired && !accessKey.trim())}>{mode === 'in' ? 'Войти' : 'Создать аккаунт'}</Button>
+        {mode === 'in' && config?.features.ownerBound ? <p className="hint">Владелец сервиса входит так же: логином владельца, а вместо пароля вводит ключ владельца.</p> : null}
       </form>
     </>
   );
@@ -129,6 +130,7 @@ function Profile() {
   const user = useStore(session, (s) => s.user);
   const config = useStore(session, (s) => s.config);
   const access = useStore(session, (s) => s.access);
+  const ownerPanel = useStore(session, (s) => s.ownerPanel);
   const [keyOpen, setKeyOpen] = useState(false);
   const [name, setName] = useState(user?.displayName ?? '');
   const [pw, setPw] = useState(false);
@@ -180,6 +182,11 @@ function Profile() {
         <Row title="Логин" value={`@${user.login}`} />
         <Row title="Создан" value={fmtDate(user.createdAt, false)} />
       </Group>
+      {ownerPanel ? (
+        <Group>
+          <Row icon="shield" title="Панель владельца" sub={ownerPanel === 'no_key' ? 'Выключена: на сервере не задан OWNER_KEY. Нажмите, чтобы узнать, как включить' : 'Пользователи, ключи доступа, состояние сервера. Пароля у этого аккаунта нет: вход по ключу владельца'} to="/owner" />
+        </Group>
+      ) : null}
       <form className="numform" onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
         <TextField label="Имя" maxLength={40} placeholder="Как к вам обращаться" value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" size="lg" variant="glass" disabled={(name.trim() || null) === (user.displayName ?? null)}>Сохранить</Button>
@@ -208,7 +215,7 @@ function Profile() {
             chevron
           />
         ) : null}
-        <Row icon="key" title="Сменить пароль" onClick={() => setPw(true)} chevron />
+        {ownerPanel === null ? <Row icon="key" title="Сменить пароль" onClick={() => setPw(true)} chevron /> : null}
         <Row icon="download" title="Скачать мои данные" sub="Всё, что хранится на сервере, одним файлом" onClick={async () => { try { download('solvex-account.json', JSON.stringify(await api.exportAccount(), null, 2)); toast('Файл сохранён'); } catch (e) { toast(humanError(e), 'error'); } }} />
         <Row icon="logout" title="Выйти" onClick={async () => { await signOut(); toast('Вы вышли'); navigate('/settings', { replace: true }); }} />
         <Row icon="trash" title="Удалить аккаунт" sub="История и настройки на сервере будут стёрты" danger onClick={() => { setDelPw(''); setDelErr(null); setDel(true); }} />
@@ -217,8 +224,8 @@ function Profile() {
       <PasswordSheet open={pw} onClose={() => setPw(false)} />
       <AccessKeySheet open={keyOpen} onClose={() => setKeyOpen(false)} />
       <Sheet open={del} onClose={() => setDel(false)} title="Удалить аккаунт?" footer={<Button variant="danger" size="lg" full disabled={!delPw} onClick={async () => { if (await confirmIf({ title: 'Точно удалить?', text: 'Это нельзя отменить.', confirm: 'Удалить навсегда' })) void deleteAccount(); }}>Удалить навсегда</Button>}>
-        <p className="muted">Введите пароль, чтобы подтвердить. Данные на этом устройстве останутся.</p>
-        <TextField label="Пароль" type="password" autoComplete="current-password" maxLength={200} value={delPw} onChange={(e) => setDelPw(e.target.value)} error={delErr} />
+        <p className="muted">{ownerPanel === null ? 'Введите пароль, чтобы подтвердить.' : 'У аккаунта владельца нет пароля: введите ключ владельца, чтобы подтвердить.'} Данные на этом устройстве останутся.</p>
+        <TextField label={ownerPanel === null ? 'Пароль' : 'Ключ владельца'} name={ownerPanel === null ? 'password' : 'owner-key'} type="password" autoComplete={ownerPanel === null ? 'current-password' : 'off'} maxLength={200} value={delPw} onChange={(e) => setDelPw(e.target.value)} error={delErr} />
       </Sheet>
     </>
   );

@@ -47,7 +47,7 @@ test('the keys: shape, uniqueness, forgiving normalization, and the rules for th
 test('without OWNER_KEY there is no owner: the sign-in does not exist and everything else says "sign in"', async () => {
   const h = await boot();
   const c = new Client(h.base);
-  assert.deepEqual((await c.get('/api/owner/state')).json, { enabled: false, loggedIn: false, expiresAt: null });
+  assert.deepEqual((await c.get('/api/owner/state')).json, { enabled: false, loggedIn: false, expiresAt: null, account: 'ok' });
   assert.equal((await c.post('/api/owner/login', { key: OWNER_KEY })).status, 404);
   assert.equal((await c.get('/api/owner/stats')).status, 401);
   assert.equal(h.ctx.repos.owner.get(), undefined);
@@ -75,7 +75,7 @@ test('a weak OWNER_KEY makes no owner; a good one makes exactly one, stored only
 test('owner sign-in: a wrong key is refused; the right one sets an HttpOnly, Strict cookie for /api/owner only; sign-out kills the session', async () => {
   const h = await boot({ env: { OWNER_KEY, COOKIE_SECURE: 'true' } });
   const c = new Client(h.base);
-  assert.deepEqual((await c.get('/api/owner/state')).json, { enabled: true, loggedIn: false, expiresAt: null });
+  assert.deepEqual((await c.get('/api/owner/state')).json, { enabled: true, loggedIn: false, expiresAt: null, account: 'ok' });
 
   const bad = await c.post('/api/owner/login', { key: 'quartz-lantern-47-harbor-mosz' });
   assert.equal(bad.status, 401);

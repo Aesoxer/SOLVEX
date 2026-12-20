@@ -6,21 +6,16 @@ import { statSync } from 'node:fs';
 import { z } from 'zod';
 import { KEY_PRESETS } from '../shared/owner.ts';
 import type { Health, OwnerKeyItem, OwnerLogItem, OwnerStats, OwnerStatus, OwnerUserItem, StorageStatus } from '../shared/owner.ts';
-import { ApiError, badRequest, conflict, notFound } from './http.ts';
+import { ApiError, badRequest, conflict, forbidden, notFound } from './http.ts';
 import type { RouteOpts, Router } from './http.ts';
-import { OWNER_COOKIE, generateAccessKey, generateOwnerKey, hashAccessKey, accessKeyHint, normalizeAccessKey, ownerKeyProblem } from './owner.ts';
+import { OWNER_COOKIE, OWNER_COOKIE_OPTS, generateAccessKey, generateOwnerKey, hashAccessKey, accessKeyHint, normalizeAccessKey, ownerGuessGuard, ownerKeyProblem } from './owner.ts';
 import type { AccessKeyRow, AdminUserRow } from './repo.ts';
 import type { RouteDeps } from './routes.ts';
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 const isoOrNull = (ms: number | null): string | null => (ms === null ? null : iso(ms));
 
-const COOKIE_PATH = { path: '/api/owner', sameSite: 'Strict' } as const;
-const FAIL_MAX = 5;
-const FAIL_WINDOW_MS = 15 * 60_000;
-/** Wrong keys an hour from everywhere together: a guessing run spread over many addresses stops here too. */
-const FAIL_ALL_MAX = 60;
-const FAIL_ALL_WINDOW_MS = 3600_000;
+const COOKIE_PATH = OWNER_COOKIE_OPTS;
 const DAY = 86400_000;
 
 const paging = z.object({ limit: z.coerce.number().int().min(1).max(100).default(25), offset: z.coerce.number().int().min(0).max(100000).default(0) });
@@ -42,9 +37,9 @@ const keyItem = (k: AccessKeyRow): OwnerKeyItem => ({
   id: k.id, hint: k.hint, label: k.label, createdAt: iso(k.created_at), expiresAt: isoOrNull(k.expires_at), maxActivations: k.max_activations,
   activations: k.activations, revokedAt: isoOrNull(k.revoked_at), status: k.status,
 });
-const userItem = (u: AdminUserRow): OwnerUserItem => ({
+const userItem = (u: AdminUserRow, isOwner: boolean): OwnerUserItem => ({
   id: u.id, login: u.login, displayName: u.displayName, createdAt: iso(u.createdAt), lastSeenAt: isoOrNull(u.lastSeenAt), status: u.status, blockedAt: isoOrNull(u.blockedAt),
-  historyCount: u.historyCount, sessions: u.sessions, hasAccess: u.hasAccess,
+  historyCount: u.historyCount, sessions: u.sessions, hasAccess: u.hasAccess, isOwner,
 });
 
 export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
@@ -56,18 +51,24 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
   // every owner address: signed in as the owner, and a limit per address on top of the general one
   const guarded: RouteOpts = { auth: 'owner', rate: { key: 'owner', max: 240, windowMs: 60_000 } };
   const tooMany = (wait: number): ApiError => new ApiError(429, 'rate_limited', 'Слишком много неудачных попыток. Подождите немного.', { retryAfterSec: wait });
-  // wrong owner keys are counted per address and for the whole server (login and the check of the current key share the counters)
-  const guessWait = (ipHash: string): number => Math.max(limiter.exceeded(`ownerfail:ip:${ipHash}`, FAIL_MAX, FAIL_WINDOW_MS), limiter.exceeded('ownerfail:all', FAIL_ALL_MAX, FAIL_ALL_WINDOW_MS));
-  const guessRecord = (ipHash: string): void => {
-    limiter.record(`ownerfail:ip:${ipHash}`);
-    limiter.record('ownerfail:all');
-  };
+  // wrong owner keys are counted per address and for the whole server (sign-in, the check of the current key and the registration
+  // of the reserved login share the counters)
+  const guess = ownerGuessGuard(limiter);
+  const guessWait = guess.wait;
+  const guessRecord = guess.record;
 
   // ── sign-in and sign-out ─────────────────────────────────────────────────
-  r.get(own('/api/owner/state'), (c) => ({ enabled: owner.enabled(), loggedIn: c.owner !== null, expiresAt: c.owner ? iso(c.owner.expiresAt) : null }));
+  r.get(own('/api/owner/state'), (c) => {
+    const account = owner.accountState(c.user?.login ?? null);
+    // a valid owner cookie counts only together with the right account (see the guard in app.ts)
+    const loggedIn = c.owner !== null && account === 'ok';
+    return { enabled: owner.enabled(), loggedIn, expiresAt: loggedIn && c.owner ? iso(c.owner.expiresAt) : null, account };
+  });
 
   r.post(own('/api/owner/login'), async (c) => {
     if (!owner.enabled()) throw notFound('Не найдено');
+    // tied to an account: asked before the key, so a stranger's attempt costs nothing and learns nothing about the key
+    if (!owner.accountOk(c.user?.login ?? null)) throw forbidden('Панель открывается только из аккаунта владельца. Войдите в него и повторите.');
     const wait = guessWait(c.ipHash);
     if (wait) throw tooMany(wait);
     const b = await c.body(loginBody);
@@ -182,7 +183,7 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
     const q = z.object({ q: z.string().trim().max(60).optional(), status: z.enum(['active', 'blocked']).optional() }).merge(paging).safeParse(Object.fromEntries(c.query));
     if (!q.success) throw badRequest(q.error.issues[0]?.message ?? 'Некорректные параметры');
     const page = repos.users.page({ limit: q.data.limit, offset: q.data.offset, ...(q.data.q ? { q: q.data.q } : {}), ...(q.data.status ? { status: q.data.status } : {}) });
-    return { items: page.items.map(userItem), total: page.total };
+    return { items: page.items.map((x) => userItem(x, owner.isReserved(x.login))), total: page.total };
   }, guarded);
 
   const userOr404 = (id: string) => repos.users.byId(id) ?? (() => { throw notFound('Пользователь не найден'); })();
@@ -190,6 +191,8 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
   r.post(own('/api/owner/users/:id/block'), async (c) => {
     await c.body(confirmBody);
     const u = userOr404(c.params.id ?? '');
+    // blocking the account the panel opens from would lock the owner out of their own panel
+    if (owner.isReserved(u.login)) throw conflict('Нельзя заблокировать аккаунт владельца: панель открывается только из него.');
     repos.users.setStatus(u.id, 'blocked');
     repos.admin.log('user.block', `@${u.login}`, null, c.ipHash);
     return { ok: true };
@@ -207,6 +210,7 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
     const b = await c.body(deleteBody);
     const u = userOr404(c.params.id ?? '');
     if (b.confirm.trim().toLowerCase() !== u.login) throw badRequest('Чтобы удалить аккаунт, введите его логин');
+    if (owner.isReserved(u.login)) throw conflict('Аккаунт владельца удалить здесь нельзя: панель открывается только из него. Его можно удалить в «Аккаунт».');
     repos.users.delete(u.id); // sessions, history, favourites, activations go with it (ON DELETE CASCADE)
     repos.admin.log('user.delete', `@${u.login}`, null, c.ipHash);
     log.info('owner deleted an account');

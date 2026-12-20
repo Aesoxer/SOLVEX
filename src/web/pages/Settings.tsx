@@ -291,7 +291,7 @@ function AdvancedPanel() {
   const [checking, setChecking] = useState(false);
   const health = useAsync(async () => {
     const r = await fetch('/api/health', { cache: 'no-store' });
-    return (await r.json()) as { ok: boolean; version: string; time: string };
+    return (await r.json()) as { ok: boolean; version: string; commit?: string | null; time: string };
   }, [diag]);
   const check = async (): Promise<void> => {
     setChecking(true);
@@ -326,7 +326,7 @@ function AdvancedPanel() {
             <Row title="Режим" value={PLATFORM.standalone ? 'установлено на экран' : 'в браузере'} />
             <Row title="Работа офлайн" value={!p.supported ? 'не поддерживается' : p.controlled ? 'включена' : 'после перезапуска'} />
             <Row title="Сеть" value={navigator.onLine ? 'есть' : 'нет'} />
-            <Row title="Сервер" value={health.data ? `v${health.data.version}` : health.error ? 'не отвечает' : '…'} />
+            <Row title="Сервер" value={health.data ? `v${health.data.version}${health.data.commit ? ` · ${health.data.commit}` : ''}` : health.error ? 'не отвечает' : '…'} />
             <Row title="Экран" value={`${innerWidth}×${innerHeight} @${devicePixelRatio}×`} />
           </Group>
         </section>
@@ -368,7 +368,11 @@ function SearchResults({ q }: { q: string }) {
 
 export function SettingsPage({ cat }: { cat?: string }) {
   const user = useStore(session, (s) => s.user);
-  const hasOwner = useStore(session, (s) => s.config?.features.owner === true);
+  // The entry is for the owner. A server that ties the panel to an account shows it to that account only; a server without a key shows it
+  // to everybody, because the page behind it is the instruction how to switch the panel on (nobody can be "the owner" yet).
+  const ownerPanel = useStore(session, (s) => s.ownerPanel);
+  const ownerOn = useStore(session, (s) => s.config?.features.owner === true);
+  const hasOwner = useStore(session, (s) => (s.config === null ? false : !s.config.features.owner || !s.config.features.ownerBound || s.ownerPanel !== null));
   const p = useStore(pwa);
   const state = useSettings();
   const [q, setQ] = useState('');
@@ -400,10 +404,11 @@ export function SettingsPage({ cat }: { cat?: string }) {
       {q.trim() ? <SearchResults q={q.trim()} /> : (
         <>
           <Group><Row icon="user" title={user ? (user.displayName ?? user.login) : 'Войти в аккаунт'} sub={user ? `@${user.login}` : 'Синхронизация истории и настроек'} to="/account" /></Group>
+          {/* right under the account, not at the bottom of a long list: it was the one thing nobody could find */}
+          {hasOwner ? <Group><Row icon="shield" title="Панель владельца" sub={ownerPanel === 'no_key' || !ownerOn ? 'Выключена: на сервере не задан OWNER_KEY. Нажмите, чтобы узнать, как включить' : 'Пользователи, ключи доступа, состояние сервера. Вход по ключу'} to="/owner" /></Group> : null}
           <Group>
             {CATEGORIES.map((c) => <Row key={c.id} icon={c.icon} title={c.title} sub={c.description} to={`/settings/${c.id}`} />)}
           </Group>
-          {hasOwner ? <Group><Row icon="shield" title="Панель владельца" sub="Пользователи, ключи доступа, состояние сервера. Вход по ключу" to="/owner" /></Group> : null}
           {changed ? <Group><Row icon="reset" title="Вернуть настройки, как при запуске" sub="Отменить все изменения за этот сеанс" onClick={() => { restore(startSnap); toast('Настройки возвращены'); }} /></Group> : null}
           {state.activeProfile ? <p className="hint center">Профиль: {allProfiles(state).find((x) => x.id === state.activeProfile)?.name}</p> : null}
           <p className="hint center">SOLVEX {p.version ? `v${p.version}` : ''}{p.build ? ` · ${p.build.slice(0, 7)}` : ''}</p>

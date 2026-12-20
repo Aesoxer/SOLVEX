@@ -29,7 +29,7 @@ const COLUMNS: Array<Column<OwnerUserItem>> = [
     width: 'minmax(0, 1.7fr)',
     cell: (u) => (
       <>
-        <span className="o-login">@{u.login}</span>
+        <span className="o-login">@{u.login}{u.isOwner ? <span className="tag accent o-owner-tag">владелец</span> : null}</span>
         {u.displayName ? <span className="o-sub">{u.displayName}</span> : null}
       </>
     ),
@@ -146,12 +146,18 @@ function UserSheet({ user, onClose, onChanged }: { user: OwnerUserItem | null; o
             <Row title="Ключ доступа" value={u.hasAccess ? 'есть' : 'нет'} />
           </Group>
           {error ? <Notice kind="error">{error}</Notice> : null}
-          {u.status === 'active' ? (
-            <Button variant="glass" size="lg" full icon="lock" loading={busy === 'block'} onClick={() => void block()}>Заблокировать</Button>
+          {u.isOwner ? (
+            <Notice kind="info">Это аккаунт владельца: панель открывается только из него, поэтому заблокировать или удалить его здесь нельзя.</Notice>
           ) : (
-            <Button size="lg" full icon="ok" loading={busy === 'unblock'} onClick={() => void unblock()}>Разблокировать</Button>
+            <>
+              {u.status === 'active' ? (
+                <Button variant="glass" size="lg" full icon="lock" loading={busy === 'block'} onClick={() => void block()}>Заблокировать</Button>
+              ) : (
+                <Button size="lg" full icon="ok" loading={busy === 'unblock'} onClick={() => void unblock()}>Разблокировать</Button>
+              )}
+              <Button variant="danger" size="lg" full icon="trash" onClick={() => setDeleting(true)}>Удалить аккаунт…</Button>
+            </>
           )}
-          <Button variant="danger" size="lg" full icon="trash" onClick={() => setDeleting(true)}>Удалить аккаунт…</Button>
         </div>
       </Sheet>
       <DeleteUser user={deleting ? u : null} onClose={() => setDeleting(false)} onDone={() => { setDeleting(false); onChanged(); }} />

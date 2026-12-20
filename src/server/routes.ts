@@ -5,11 +5,12 @@ import { accessKeySchema, aiPrefsSchema, exerciseLookupSchema, favoriteSchema, c
 import { mergePrefs } from '../shared/prefs.ts';
 import { isSubjectId } from '../shared/subjects.ts';
 import { THEORY_SUBJECTS, buildTheoryIndex, isTheorySubject } from '../shared/theory.ts';
-import type { AccessInfo } from '../shared/owner.ts';
+import type { AccessInfo, OwnerPanelHint } from '../shared/owner.ts';
 import type { AppConfig, SolveResponse, SolveResult, Textbook } from '../shared/types.ts';
 import type { AppDeps } from './app.ts';
+import { randomBytes } from 'node:crypto';
 import { SESSION_COOKIE, hashPassword, newSessionToken, passwordProblem, verifyDummy, verifyPassword } from './auth.ts';
-import { hashAccessKey, normalizeAccessKey } from './owner.ts';
+import { OWNER_COOKIE, OWNER_COOKIE_OPTS, hashAccessKey, normalizeAccessKey, ownerGuessGuard } from './owner.ts';
 import type { RedeemFail } from './repo.ts';
 import { registerOwnerRoutes } from './routes.owner.ts';
 import type { Ctx, RateLimiter, Router } from './http.ts';
@@ -74,6 +75,9 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const g = repos.keys.grantFor(userId);
     return { active: g.active, until: g.until === null ? null : new Date(g.until).toISOString(), keys: g.keys, dailyLimit: g.active ? Math.max(L.dailySolveUser, L.dailySolveKey) : L.dailySolveUser };
   };
+  /** Only the owner's own account is told anything about the panel (and only when the panel is tied to an account). */
+  const panelOf = (login: string): OwnerPanelHint | null => d.owner.panelHint(login);
+  const ownerGuess = ownerGuessGuard(limiter);
   const KEY_REFUSED: Record<RedeemFail, ApiError> = {
     unknown: new ApiError(404, 'not_found', 'Такого ключа нет. Проверьте, что он введён без ошибок.'),
     revoked: new ApiError(409, 'conflict', 'Этот ключ отозван владельцем.'),
@@ -106,13 +110,13 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   };
 
   // ── service ──────────────────────────────────────────────────────────────
-  r.get('/api/health', () => ({ ok: true, version: config.version, time: new Date().toISOString() }));
+  r.get('/api/health', () => ({ ok: true, version: config.version, commit: config.platform.commit, time: new Date().toISOString() }));
 
   r.get('/api/config', (): AppConfig => ({
     version: config.version,
     providers: engine.listProviders(),
     defaultProvider: engine.defaultProviderId(),
-    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled, owner: d.owner.enabled(), registrationKey: config.registrationRequiresKey },
+    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled, owner: d.owner.enabled(), ownerBound: d.owner.boundLogin() !== '', registrationKey: config.registrationRequiresKey },
     durableStorage: config.dataPersistent || d.storageStatus?.().mode === 'durable',
     ocrEngines: { tesseract: ocr.tesseract().available, vision: engine.listProviders().some((p) => p.available && p.capabilities.vision) },
     limits: { maxImageBytes: L.maxImageBytes, maxTextChars: L.maxTextChars },
@@ -237,6 +241,8 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const wait = limiter.check(`register:${c.ipHash}`, 6, 3600_000);
     if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много регистраций с этого адреса. Попробуйте позже.', { retryAfterSec: wait });
     const b = await c.body(registerSchema);
+    // The login the owner's panel is tied to is the owner's: it is not made by a registration (the owner signs in with the key).
+    if (d.owner.isReserved(b.login)) throw forbidden('Этот логин принадлежит владельцу сервиса. Владелец входит во вкладке «Вход»: логин и ключ владельца вместо пароля.');
     // an invitation from the owner: required on a server that is set to accept nobody without one, otherwise optional
     const typed = (b.accessKey ?? '').trim();
     if (config.registrationRequiresKey && !typed) throw badRequest('Для регистрации нужен ключ доступа от владельца');
@@ -255,7 +261,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     if (!made.ok) throw keyRefused(made.reason);
     startSession(c, made.user.id);
     c.status = 201;
-    return { user: repos.users.toPublic(made.user), access: accessOf(made.user.id) };
+    return { user: repos.users.toPublic(made.user), access: accessOf(made.user.id), ownerPanel: panelOf(made.user.login) };
   }, { auth: 'optional' });
 
   // Only FAILED attempts are counted: many students share one IP (school Wi-Fi, mobile carrier NAT).
@@ -267,8 +273,47 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   const failRecord = (c: Ctx, login: string): void => failKeys(c, login).forEach((k) => limiter.record(k));
   const tooMany = (wait: number): ApiError => new ApiError(429, 'rate_limited', 'Слишком много неудачных попыток. Подождите немного.', { retryAfterSec: wait });
 
+  /**
+   * The owner's account has no password of its own: the owner's key is the password. So the account exists as soon as the key does
+   * (also on a server whose files are erased at every restart and where nobody else can register), and there is no second secret
+   * to keep. The same sign-in opens the panel (it has its own session and clock), so the key is typed once.
+   */
+  const ownerAccountLogin = async (c: Ctx, typed: string) => {
+    if (!d.owner.enabled()) throw forbidden('Вход владельца не настроен: на сервере не задан ключ OWNER_KEY.');
+    const wait = ownerGuess.wait(c.ipHash);
+    if (wait) throw tooMany(wait);
+    if (!(await d.owner.verifyKey(typed))) {
+      ownerGuess.record(c.ipHash);
+      throw new ApiError(401, 'unauthorized', 'Неверный логин или пароль');
+    }
+    const login = d.owner.boundLogin();
+    const unusable = async () => hashPassword(randomBytes(32).toString('hex')); // nobody knows it: only the key opens this account
+    let row = repos.users.byLogin(login);
+    if (!row) {
+      const h = await unusable();
+      row = repos.users.create(login, null, h.salt, h.hash, h.params);
+      repos.meta.set('owner_account', row.id);
+    } else if (repos.meta.get('owner_account') !== row.id) {
+      // An account with this login that the owner did not make (it was made before the login was reserved) is the owner's now:
+      // its old password stops working and whoever was signed in to it is signed out.
+      const h = await unusable();
+      repos.users.setPassword(row.id, h.salt, h.hash, h.params);
+      repos.sessions.deleteAllForUser(row.id);
+      if (row.status === 'blocked') repos.users.setStatus(row.id, 'active');
+      repos.meta.set('owner_account', row.id);
+      row = repos.users.byId(row.id) ?? row;
+    }
+    startSession(c, row.id);
+    repos.users.markSeen(row.id);
+    const os = d.owner.startSession({ ipHash: c.ipHash, userAgent: c.userAgent });
+    c.setCookie(OWNER_COOKIE, os.token, { maxAgeSec: config.owner.sessionHours * 3600, ...OWNER_COOKIE_OPTS });
+    repos.admin.log('owner.login', null, 'вместе со входом в аккаунт', c.ipHash);
+    return { user: repos.users.toPublic(row), access: accessOf(row.id), ownerPanel: panelOf(row.login) };
+  };
+
   r.post('/api/auth/login', async (c) => {
     const b = await c.body(loginSchema);
+    if (d.owner.isReserved(b.login)) return ownerAccountLogin(c, b.password);
     const wait = failWait(c, b.login);
     if (wait) throw tooMany(wait);
     const row = repos.users.byLogin(b.login);
@@ -281,7 +326,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     if (row.status === 'blocked') throw new ApiError(403, 'forbidden', 'Этот аккаунт заблокирован владельцем сервиса.');
     startSession(c, row.id);
     repos.users.markSeen(row.id);
-    return { user: repos.users.toPublic(row), access: accessOf(row.id) };
+    return { user: repos.users.toPublic(row), access: accessOf(row.id), ownerPanel: panelOf(row.login) };
   }, { auth: 'optional' });
 
   r.post('/api/auth/logout', (c) => {
@@ -290,7 +335,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     return { ok: true };
   }, { auth: 'optional' });
 
-  r.get('/api/me', (c) => ({ user: c.user, access: c.user ? accessOf(c.user.id) : null }), { auth: 'optional' });
+  r.get('/api/me', (c) => ({ user: c.user, access: c.user ? accessOf(c.user.id) : null, ownerPanel: c.user ? panelOf(c.user.login) : null }), { auth: 'optional' });
 
   // An access key from the owner: more requests a day for as long as the key lives. Wrong guesses are counted and limited.
   r.post('/api/me/key', async (c) => {
@@ -322,6 +367,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   r.post('/api/me/password', async (c) => {
     const u = userOf(c);
     const b = await c.body(changePasswordSchema);
+    if (d.owner.isReserved(u.login)) throw conflict('У аккаунта владельца нет отдельного пароля: он входит с ключом владельца. Ключ меняется в панели: Обзор → Безопасность.');
     const wait = failWait(c, u.login);
     if (wait) throw tooMany(wait);
     const row = repos.users.byId(u.id);
@@ -340,12 +386,16 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   r.delete('/api/me', async (c) => {
     const u = userOf(c);
     const b = await c.body(deleteAccountSchema);
-    const wait = failWait(c, u.login);
+    // the owner's account is confirmed with the owner's key (and the wrong ones are counted like at the owner's sign-in)
+    const isOwnerAccount = d.owner.isReserved(u.login);
+    const wait = isOwnerAccount ? ownerGuess.wait(c.ipHash) : failWait(c, u.login);
     if (wait) throw tooMany(wait);
     const row = repos.users.byId(u.id);
-    if (!row || !(await verifyPassword(b.password, row.pass_salt, row.pass_hash, row.pass_params))) {
-      failRecord(c, u.login);
-      throw new ApiError(401, 'unauthorized', 'Пароль указан неверно');
+    const proven = isOwnerAccount ? await d.owner.verifyKey(b.password) : row !== undefined && (await verifyPassword(b.password, row.pass_salt, row.pass_hash, row.pass_params));
+    if (!row || !proven) {
+      if (isOwnerAccount) ownerGuess.record(c.ipHash);
+      else failRecord(c, u.login);
+      throw new ApiError(401, 'unauthorized', isOwnerAccount ? 'Ключ владельца указан неверно' : 'Пароль указан неверно');
     }
     repos.users.delete(u.id); // history, favorites, sessions and settings go with it (ON DELETE CASCADE)
     c.clearCookie(SESSION_COOKIE);

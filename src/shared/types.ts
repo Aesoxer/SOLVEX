@@ -264,6 +264,8 @@ export interface AppConfig {
     covers: boolean;
     /** an owner is set up on this server, so the owner's sign-in page exists */
     owner: boolean;
+    /** the panel opens only from one named account (OWNER_LOGIN); the page shows the entry to that account alone */
+    ownerBound: boolean;
     /** accounts can only be created with an access key (an invitation from the owner) */
     registrationKey: boolean;
   };

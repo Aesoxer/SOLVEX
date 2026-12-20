@@ -8,7 +8,7 @@ import { navigate, useLoc } from '../lib/router.tsx';
 import { useStore } from '../lib/store.ts';
 import { loadOwner, owner, ownerSignIn, ownerSignOut } from '../store/owner.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, Empty, ErrorBox, Notice, Page, Segmented, Skeleton, TextField } from '../ui/kit.tsx';
+import { Button, Empty, ErrorBox, Label, Notice, Page, Segmented, Skeleton, TextField } from '../ui/kit.tsx';
 import { Journal } from './owner/Journal.tsx';
 import { Keys } from './owner/Keys.tsx';
 import { Overview } from './owner/Overview.tsx';
@@ -55,11 +55,33 @@ export function OwnerPage() {
       ) : null}
 
       {o.view === 'off' ? (
+        <>
+          <Empty
+            icon="shield"
+            title="Панель владельца выключена"
+            text="На этом сервере не задан ключ владельца, поэтому входа нет."
+            action={<Button variant="glass" onClick={() => navigate('/settings')}>В настройки</Button>}
+          />
+          <section className="o-howto">
+            <Label>Как включить</Label>
+            <ol className="steps">
+              <li>Откройте Render → сервис SOLVEX → Environment. Если сервис создан кнопкой «Deploy to Render», переменная <code>OWNER_KEY</code> там уже есть: Render придумал длинный случайный ключ сам.</li>
+              <li>Если её нет, нажмите Add Environment Variable: имя <code>OWNER_KEY</code>, значение — длинная фраза от 16 символов. Сохраните: сервис перезапустится сам.</li>
+              <li>Скопируйте значение <code>OWNER_KEY</code> (кнопка с глазом показывает его, рядом — копирование).</li>
+              <li>Вернитесь сюда: введите ключ (а если сервер привязан к аккаунту владельца, войдите на вкладке «Аккаунт» логином владельца, а вместо пароля вставьте ключ).</li>
+            </ol>
+          </section>
+        </>
+      ) : null}
+
+      {o.view === 'account' ? (
         <Empty
-          icon="shield"
-          title="Панель владельца выключена"
-          text="На этом сервере не задан ключ владельца. Владелец сервиса включает панель переменной окружения OWNER_KEY (на Render: Environment) и перезапускает сервис."
-          action={<Button variant="glass" onClick={() => navigate('/settings')}>В настройки</Button>}
+          icon="user"
+          title={o.account === 'none' ? 'Войдите в аккаунт владельца' : 'Это не аккаунт владельца'}
+          text={o.account === 'none'
+            ? 'Панель открывается только из аккаунта владельца сервиса. Войдите в него на вкладке «Аккаунт»: логин владельца, а вместо пароля — ключ владельца. Панель откроется сразу.'
+            : 'Сейчас открыт другой аккаунт. Панель открывается только из аккаунта владельца: выйдите и войдите в него (логин владельца, а вместо пароля — ключ владельца).'}
+          action={<Button variant="glass" onClick={() => navigate('/account')}>{o.account === 'none' ? 'Войти' : 'К аккаунту'}</Button>}
         />
       ) : null}
 
@@ -103,7 +125,7 @@ function KeyScreen() {
     <form className="o-login-card glass" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <span className="o-login-icon"><Icon name="shield" size={26} /></span>
       <h2>Вход для владельца</h2>
-      <p className="muted">Введите ключ владельца. Он задаётся на сервере и нигде не показывается; здесь он не сохраняется.</p>
+      <p className="muted">Введите ключ владельца: это значение переменной <code>OWNER_KEY</code> на сервере (на Render — Environment). Здесь он нигде не сохраняется.</p>
       <TextField
         label="Ключ"
         type="password"

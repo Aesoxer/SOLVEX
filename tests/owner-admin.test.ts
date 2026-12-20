@@ -60,7 +60,7 @@ test('owner: people — list, search, paging; block (the open session dies, only
   const list = (await o.get('/api/owner/users')).json;
   assert.equal(list.total, 3);
   assert.deepEqual(await logins(''), ['clara', 'boris', 'anna'], 'newest first');
-  assert.deepEqual(Object.keys(list.items[0]).sort(), ['blockedAt', 'createdAt', 'displayName', 'hasAccess', 'historyCount', 'id', 'lastSeenAt', 'login', 'sessions', 'status']);
+  assert.deepEqual(Object.keys(list.items[0]).sort(), ['blockedAt', 'createdAt', 'displayName', 'hasAccess', 'historyCount', 'id', 'isOwner', 'lastSeenAt', 'login', 'sessions', 'status']);
   assert.ok(!/pass|hash|salt|settings/i.test(JSON.stringify(list)), 'nothing of the password or the settings is sent');
   assert.deepEqual(await logins('?q=bor'), ['boris']);
   assert.deepEqual(await logins(`?q=${encodeURIComponent('петров')}`), ['boris'], 'by the display name, any case');
