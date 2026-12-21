@@ -159,6 +159,9 @@ const MIGRATIONS: string[] = [
 
 export type Db = DatabaseSync;
 
+/** How many migrations this build knows. A copy of the database made by a newer build (a higher number) is not opened by an older one. */
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
 export function openDb(path: string): Db {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);

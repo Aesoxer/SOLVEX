@@ -104,6 +104,7 @@ try {
   ok('overview: server, API, database, storage, AI, errors and security blocks are there', ['Сервер', 'API', 'База данных', 'Постоянное хранилище', 'ИИ-провайдеры', 'Последние ошибки', 'Безопасность'].every((t) => low.includes(t.toLowerCase())), low.slice(0, 300));
   ok('overview: the real server facts are shown (uptime, Node, memory)', /работает/.test(body) && /Node \d+/.test(body) && /память \d+ МБ/.test(body), body.slice(0, 400));
   ok('overview: without a durable store the page says plainly that data is lost on restart', /пропадут при перезапуске/.test(body));
+  ok('overview: ...and tells how to switch the copy on (Cloudflare KV), with no «Сохранить копию сейчас» button that would do nothing', /CLOUDFLARE_ACCOUNT_ID/.test(body) && /STORAGE_KV_API_TOKEN/.test(body) && !/Сохранить копию сейчас/.test(body) && !/Копия данных/.test(body), body.slice(0, 400));
   ok('overview: AI providers that are not set up are shown as off, not as fine', (await page.locator('.o-dot[data-s="off"]').count()) >= 1);
   const apiStats = await call(page, 'GET', '/api/owner/stats');
   const shownUsers = Number((await page.locator('[data-stat="o-users"] .o-stat-n').innerText()).replace(/\s/g, ''));
@@ -196,6 +197,8 @@ try {
   // ── access keys ───────────────────────────────────────────────────────────
   await page.click('.seg[aria-label="Раздел панели"] button:has-text("Ключи")');
   await page.waitForSelector('button:has-text("Создать ключ")');
+  // the button is there at once, the list arrives a moment later: wait for it instead of reading the skeleton
+  await page.waitForFunction(() => /Ключей ещё нет/.test(document.querySelector('.o-tab')?.textContent ?? ''), undefined, { timeout: 5000 }).catch(() => undefined);
   ok('keys: nothing yet, and the page says so', /Ключей ещё нет/.test(await page.locator('.o-tab').innerText()));
   await shot(page, '68-owner-keys-empty');
   await page.click('button:has-text("Создать ключ")');

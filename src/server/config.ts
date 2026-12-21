@@ -16,6 +16,31 @@ export interface ProviderConfig {
   accountId?: string;
 }
 
+export interface StorageConfig {
+  /** none = no copy (the data lives on this server's disk only) */
+  provider: 'none' | 'cloudflare-kv' | 'file';
+  kv: {
+    accountId: string;
+    /** empty = found by its title (and made, when it does not exist) at start */
+    namespaceId: string;
+    namespaceTitle: string;
+    token: string;
+    /** every key starts with this, so several apps (or several services of one app) can share a namespace */
+    prefix: string;
+    apiBase: string;
+  };
+  /** the folder of the `file` provider (a mounted volume, or a test) */
+  dir: string;
+  /** writes to the storage the server allows itself per UTC day (Cloudflare's free plan: 1,000 for the whole account) */
+  dailyWrites: number;
+  /** the least time between two copies, seconds */
+  snapshotMinSec: number;
+  /** how long a starting server waits for the previous run to hand the data over (it saves its changes when it is told to stop), seconds */
+  bootWaitSec: number;
+  /** a copy in the storage and a database on this disk that do not belong together: stop (never overwrite anything) | remote (the copy wins) | local (the disk wins) */
+  conflict: 'stop' | 'remote' | 'local';
+}
+
 export interface Config {
   env: 'production' | 'development' | 'test';
   host: string;
@@ -29,6 +54,8 @@ export interface Config {
   dataPersistent: boolean;
   sessionDays: number;
   registrationEnabled: boolean;
+  /** REGISTRATION_ENABLED=auto: new accounts are accepted only while their data survives a restart (a copy in the storage below, or a persistent disk) */
+  registrationAuto: boolean;
   /** with this on, an account can only be created with an access key from the owner (an invitation) */
   registrationRequiresKey: boolean;
   /**
@@ -37,6 +64,11 @@ export interface Config {
    * and nobody else can register that login without the key. Empty = the key alone decides.
    */
   owner: { key: string; force: boolean; sessionHours: number; idleMinutes: number; login: string; loginInvalid: boolean };
+  /**
+   * Where a copy of the database is kept outside this server's disk, so that accounts and history survive a restart (Render's free plan wipes the disk).
+   * Cloudflare KV is the default choice: free, and the account is already there for Workers AI. See storage.ts.
+   */
+  storage: StorageConfig;
   /** where the server runs (read from the host's own variables; shown in the owner's panel) */
   platform: { name: 'render' | 'other'; service: string | null; commit: string | null };
   logLevel: 'debug' | 'info' | 'warn' | 'error' | 'silent';
@@ -119,6 +151,30 @@ export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
 export const CLOUDFLARE_DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const CLOUDFLARE_MODELS = [CLOUDFLARE_DEFAULT_MODEL, '@cf/qwen/qwen3.8-27b', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'];
 
+/** STORAGE_* variables. The provider is chosen by what is set: a namespace id means Cloudflare KV, a folder means files; STORAGE_PROVIDER says it outright. */
+export function storageConfig(env: Record<string, string | undefined>): StorageConfig {
+  const namespaceId = (env.STORAGE_KV_NAMESPACE_ID ?? '').trim();
+  const dir = (env.STORAGE_DIR ?? '').trim();
+  const asked = oneOf(env.STORAGE_PROVIDER, ['cloudflare-kv', 'file', 'none']) as StorageConfig['provider'] | null;
+  return {
+    provider: asked ?? (namespaceId ? 'cloudflare-kv' : dir ? 'file' : 'none'),
+    kv: {
+      accountId: (env.CLOUDFLARE_ACCOUNT_ID ?? '').trim(),
+      namespaceId,
+      namespaceTitle: (env.STORAGE_KV_NAMESPACE_TITLE ?? '').trim() || 'solvex-data',
+      // its own token when there is one (Workers KV Storage: Edit); the AI token when it was given that permission as well
+      token: (env.STORAGE_KV_API_TOKEN ?? '').trim() || (env.CLOUDFLARE_API_TOKEN ?? '').trim(),
+      prefix: (env.STORAGE_KV_PREFIX ?? '').trim().replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40) || 'solvex',
+      apiBase: cleanUrl(env.STORAGE_KV_API_BASE, 'https://api.cloudflare.com/client/v4'),
+    },
+    dir: dir ? resolve(PROJECT_ROOT, dir) : '',
+    dailyWrites: int(env.STORAGE_KV_DAILY_WRITES, 700, 10, 1_000_000),
+    snapshotMinSec: int(env.STORAGE_SNAPSHOT_MIN_SEC, 300, 5, 86_400),
+    bootWaitSec: int(env.STORAGE_BOOT_WAIT_SEC, 60, 0, 300),
+    conflict: (oneOf(env.STORAGE_CONFLICT, ['stop', 'remote', 'local']) ?? 'stop') as StorageConfig['conflict'],
+  };
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env, overrides: Partial<Config> = {}): Config {
   const nodeEnv = env.NODE_ENV === 'production' ? 'production' : env.NODE_ENV === 'test' ? 'test' : 'development';
   const root = PROJECT_ROOT;
@@ -146,7 +202,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     dbPath: resolve(root, env.DATABASE_PATH || './data/solvex.sqlite'),
     dataPersistent: bool(env.DATA_PERSISTENT, false),
     sessionDays: int(env.SESSION_DAYS, 60, 1, 365),
-    registrationEnabled: bool(env.REGISTRATION_ENABLED, true),
+    registrationEnabled: (env.REGISTRATION_ENABLED ?? '').trim().toLowerCase() === 'auto' ? true : bool(env.REGISTRATION_ENABLED, true),
+    registrationAuto: (env.REGISTRATION_ENABLED ?? '').trim().toLowerCase() === 'auto',
     registrationRequiresKey: bool(env.REGISTRATION_REQUIRES_KEY, false),
     owner: {
       key: (env.OWNER_KEY ?? '').trim(),
@@ -156,6 +213,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       login: ownerLogin(env.OWNER_LOGIN).login,
       loginInvalid: ownerLogin(env.OWNER_LOGIN).invalid,
     },
+    storage: storageConfig(env),
     platform: { name: env.RENDER === 'true' ? 'render' : 'other', service: env.RENDER_SERVICE_NAME || null, commit: env.RENDER_GIT_COMMIT ? env.RENDER_GIT_COMMIT.slice(0, 7) : null },
     logLevel: (['debug', 'info', 'warn', 'error', 'silent'] as const).find((l) => l === env.LOG_LEVEL) ?? 'info',
     version: '0.1.0',
@@ -242,5 +300,5 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       maxTextChars: int(env.MAX_TEXT_CHARS, 6000, 200),
     },
   };
-  return { ...cfg, ...overrides, ai: { ...cfg.ai, ...(overrides.ai ?? {}) }, limits: { ...cfg.limits, ...(overrides.limits ?? {}) }, covers: { ...cfg.covers, ...(overrides.covers ?? {}) }, owner: { ...cfg.owner, ...(overrides.owner ?? {}) } };
+  return { ...cfg, ...overrides, ai: { ...cfg.ai, ...(overrides.ai ?? {}) }, limits: { ...cfg.limits, ...(overrides.limits ?? {}) }, covers: { ...cfg.covers, ...(overrides.covers ?? {}) }, owner: { ...cfg.owner, ...(overrides.owner ?? {}) }, storage: { ...cfg.storage, ...(overrides.storage ?? {}), kv: { ...cfg.storage.kv, ...(overrides.storage?.kv ?? {}) } } };
 }

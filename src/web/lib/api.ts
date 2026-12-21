@@ -1,5 +1,5 @@
 import type { CatalogPage } from '../../shared/catalogSearch.ts';
-import type { AccessInfo, OwnerAccountState, OwnerKeyItem, OwnerLogItem, OwnerPanelHint, OwnerStats, OwnerStatus, OwnerUserItem } from '../../shared/owner.ts';
+import type { AccessInfo, OwnerAccountState, OwnerKeyItem, OwnerLogItem, OwnerPanelHint, OwnerStats, OwnerStatus, OwnerUserItem, StorageSnapshotReply } from '../../shared/owner.ts';
 import type { TheoryHit, TheorySet, TheorySummary } from '../../shared/theory.ts';
 import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
 
@@ -161,6 +161,7 @@ export const api = {
     stats: (signal?: AbortSignal) => call<OwnerStats>('GET', '/api/owner/stats', undefined, signal),
     status: (signal?: AbortSignal) => call<OwnerStatus>('GET', '/api/owner/status', undefined, signal),
     checkAi: (provider: string) => call<OwnerProviderStatus>('POST', '/api/owner/status/ai-check', { provider }),
+    snapshot: () => call<StorageSnapshotReply>('POST', '/api/owner/storage/snapshot', {}),
     users: (o: { q?: string; status?: 'active' | 'blocked'; limit?: number; offset?: number }, signal?: AbortSignal) => call<{ items: OwnerUserItem[]; total: number }>('GET', `/api/owner/users${ownerQs(o)}`, undefined, signal),
     blockUser: (id: string) => call<{ ok: true }>('POST', `/api/owner/users/${encodeURIComponent(id)}/block`, { confirm: true }),
     unblockUser: (id: string) => call<{ ok: true }>('POST', `/api/owner/users/${encodeURIComponent(id)}/unblock`, {}),

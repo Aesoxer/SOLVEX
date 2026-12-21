@@ -10,6 +10,7 @@ import { loadConfig } from '../src/server/config.ts';
 import { createCoverService } from '../src/server/covers.ts';
 import { createLogger } from '../src/server/logger.ts';
 import { buildContext, loadCatalog } from '../src/server/main.ts';
+import { createStorage } from '../src/server/storage.ts';
 
 const config = loadConfig(process.env, {});
 const log = createLogger(config.logLevel);
@@ -85,9 +86,26 @@ const covers = createCoverService({
   },
 });
 
-const ctx = buildContext(config, { covers, log });
+// The copy of the data is wired like in src/server/index.ts. Without STORAGE_* in the environment it is not wanted (the server is "ephemeral", as before);
+// run.sh gives the second server a folder to copy to and the third one a folder whose copy cannot be read.
+const storage = createStorage(config, { log });
+try {
+  await storage.prepare();
+} catch (e) {
+  log.error('the copy of the data could not be prepared', { err: e instanceof Error ? e.message : String(e) }); // as in index.ts: the server goes on, the copy writes nothing
+}
+const ctx = buildContext(config, { covers, log, storage });
 const server = createServer((req, res) => ctx.app.handle(req, res));
 server.listen(config.port, config.host, () => log.info('SOLVEX (fake covers) started', { url: `http://${config.host}:${config.port}`, covers: covers.count }));
-const stop = () => server.close(() => { ctx.close(); process.exit(0); });
+const stop = () =>
+  server.close(() => {
+    storage
+      .flush()
+      .catch(() => undefined)
+      .finally(() => {
+        ctx.close();
+        process.exit(0);
+      });
+  });
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

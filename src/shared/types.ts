@@ -281,6 +281,10 @@ export type ApiErrorCode =
   | 'unauthorized'
   /** the owner's own addresses without the owner's session (the panel then shows the key screen again) */
   | 'owner_required'
+  /** the copy of the database cannot be reached or restored: accounts and history are not written until it can (see storage.ts) */
+  | 'storage_unavailable'
+  /** the server is still starting (waiting for the previous run to hand the data over) */
+  | 'starting'
   | 'forbidden'
   | 'not_found'
   | 'conflict'

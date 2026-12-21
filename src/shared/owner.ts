@@ -77,6 +77,24 @@ export interface StorageStatus {
   /** changes that are not in the copy yet */
   pending: boolean;
   snapshots: number;
+  /** the copy cannot be reached or restored: accounts and history are not written (nothing is saved that could be lost) */
+  blocked: boolean;
+  /** short id of the copy that is current in the storage */
+  generation: string | null;
+  /** writes made to the storage today (UTC day) and the most this server allows itself; null when there is no storage */
+  writesToday: number | null;
+  writeBudget: number | null;
+  /** when the next copy may be made, if there are changes to save */
+  nextSnapshotAt: string | null;
+  /** one line for the owner: what is going on, what is missing */
+  note: string | null;
+}
+
+/** The answer to "save a copy now": what was made, and the state of the storage after it. */
+export interface StorageSnapshotReply {
+  ok: true;
+  snapshot: { generation: string; bytes: number; rawBytes: number; chunks: number; writes: number; at: string; verified: boolean };
+  storage: StorageStatus;
 }
 
 export interface OwnerStatus {

@@ -29,6 +29,8 @@ export const unauthorized = (m = 'Нужно войти в аккаунт'): Api
 export const forbidden = (m = 'Нет доступа'): ApiError => new ApiError(403, 'forbidden', m);
 export const notFound = (m = 'Не найдено'): ApiError => new ApiError(404, 'not_found', m);
 export const conflict = (m: string): ApiError => new ApiError(409, 'conflict', m);
+/** The copy of the database cannot be reached or restored, so nothing that people write could be kept (see storage.ts). */
+export const storageDown = (): ApiError => new ApiError(503, 'storage_unavailable', 'Хранилище данных сейчас недоступно: вход, регистрация и сохранение временно отключены. Попробуйте через минуту.', { retryAfterSec: 60 });
 
 // ─── rate limiter (sliding window, in memory) ───────────────────────────────
 

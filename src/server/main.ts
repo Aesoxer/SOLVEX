@@ -26,6 +26,7 @@ import type { Monitor } from './monitor.ts';
 import { createOwnerService } from './owner.ts';
 import type { OwnerService } from './owner.ts';
 import type { Logger } from './logger.ts';
+import type { Storage } from './storage.ts';
 import { createRepos } from './repo.ts';
 import type { Repos } from './repo.ts';
 import type { TheoryIndex } from '../shared/theory.ts';
@@ -48,14 +49,16 @@ export interface Context {
   log: Logger;
   owner: OwnerService;
   monitor: Monitor;
+  /** the copy of the database outside the server, when one was asked for */
+  storage: Storage | null;
   catalog: Textbook[];
   theory: TheoryIndex;
   close(): void;
 }
 
 /** Wires everything together. Tests pass their own providers and an in-memory database. */
-export function buildContext(config: Config, extra: { providers?: AiProvider[]; log?: Logger; covers?: CoverService } = {}): Context {
-  for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.cloudflare.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey, config.owner.key]) registerSecret(key);
+export function buildContext(config: Config, extra: { providers?: AiProvider[]; log?: Logger; covers?: CoverService; storage?: Storage } = {}): Context {
+  for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.cloudflare.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey, config.owner.key, config.storage.kv.token]) registerSecret(key);
   const log = extra.log ?? createLogger(config.logLevel);
   const covers = extra.covers ?? createCoverService({ config, log });
   const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate(b));
@@ -69,7 +72,7 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   const engine = createEngine({ config, repos, log, providers, monitor, getTextbook: (id) => byId.get(id) });
   const ocr = createOcrService({ config, log, providers, catalog });
   const theory = loadTheory(config.theoryDir);
-  const app = createApp({ config, repos, engine, ocr, catalog, theory, covers, log, owner, monitor });
+  const app = createApp({ config, repos, engine, ocr, catalog, theory, covers, log, owner, monitor, ...(extra.storage ? { storage: extra.storage } : {}) });
 
   const maintain = (): void => {
     try {
@@ -85,11 +88,14 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   maintain();
   const timer = setInterval(maintain, 3600_000);
   timer.unref();
+  // after the start-up changes: only what happens from here on is a change that the copy does not have
+  extra.storage?.attach(db);
 
   return {
-    config, db, repos, engine, ocr, covers, app, log, owner, monitor, catalog, theory,
+    config, db, repos, engine, ocr, covers, app, log, owner, monitor, catalog, theory, storage: extra.storage ?? null,
     close() {
       clearInterval(timer);
+      extra.storage?.close();
       app.close();
       db.close();
     },

@@ -50,6 +50,21 @@ export function Overview() {
   const status = useOwnerData((s) => api.owner.status(s), [], POLL_MS);
   const [checking, setChecking] = useState<string | null>(null);
   const [rotate, setRotate] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const saveCopy = async (): Promise<void> => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const r = await api.owner.snapshot();
+      toast(`Копия сохранена и проверена (${fmtBytes(r.snapshot.rawBytes)})`, 'ok');
+      status.reload();
+    } catch (e) {
+      toast(ownerFailure(e), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const check = async (id: string, name: string): Promise<void> => {
     setChecking(id);
@@ -103,11 +118,16 @@ export function Overview() {
         {status.error && !st ? <ErrorBox message={status.error} onRetry={status.reload} /> : null}
         {st ? (
           <>
-            {st.storage.mode === 'ephemeral' ? (
+            {st.storage.blocked ? (
+              <Notice kind="error">
+                Запись приостановлена: сервер не может прочитать или проверить копию данных, поэтому входы, регистрация и сохранения отключены, чтобы ничего не затереть. Решения задач работают как обычно.
+              </Notice>
+            ) : st.storage.mode === 'ephemeral' ? (
               <Notice kind="warn">
-                Данные хранятся только на диске сервера: на бесплатном Render они пропадут при перезапуске или обновлении. Подключите постоянное хранилище (раздел «Хранение данных» в README).
+                Данные хранятся только на диске сервера: на бесплатном Render они пропадут при перезапуске или обновлении. Чтобы этого не было, включите копию в Cloudflare KV: в Render → Environment добавьте CLOUDFLARE_ACCOUNT_ID и токен STORAGE_KV_API_TOKEN с правом «Workers KV Storage: Edit» (подробно в README, раздел «Хранение данных»).
               </Notice>
             ) : null}
+            {st.storage.note ? <Notice kind="info">{st.storage.note}</Notice> : null}
             <Group>
               <Row
                 icon="cpu"
@@ -130,15 +150,35 @@ export function Overview() {
               <Row
                 icon="download"
                 title="Постоянное хранилище"
-                value={<State s={st.storage.state} text={st.storage.mode === 'durable' ? 'есть' : 'нет'} />}
+                value={<State s={st.storage.state} text={st.storage.blocked ? 'сбой' : st.storage.mode === 'durable' ? 'есть' : 'нет'} />}
                 sub={[
                   st.storage.kind ? STORAGE_KIND[st.storage.kind] : 'копия вне сервера не настроена',
-                  st.storage.lastSnapshotAt ? `копия от ${fmtDate(st.storage.lastSnapshotAt, true)}${st.storage.lastSnapshotBytes ? ` (${fmtBytes(st.storage.lastSnapshotBytes)})` : ''}` : null,
-                  st.storage.pending ? 'есть изменения, которых в копии ещё нет' : null,
                   RESTORED[st.storage.restored] || null,
                   st.storage.lastError ? `Ошибка: ${st.storage.lastError}` : null,
                 ].filter(Boolean).join(' · ')}
               />
+              {st.storage.mode === 'durable' && !st.storage.blocked ? (
+                <Row
+                  icon="database"
+                  title="Копия данных"
+                  sub={[
+                    st.storage.lastSnapshotAt ? `последняя ${fmtDate(st.storage.lastSnapshotAt, true)}${st.storage.lastSnapshotBytes ? ` (${fmtBytes(st.storage.lastSnapshotBytes)})` : ''}` : 'своей копии с этого запуска ещё нет',
+                    st.storage.generation ? `код копии ${st.storage.generation.slice(0, 8)}` : null,
+                    st.storage.pending ? `есть изменения, которых в копии ещё нет${st.storage.nextSnapshotAt ? `, следующая копия около ${fmtDate(st.storage.nextSnapshotAt, true)}` : ''}` : 'все изменения в копии',
+                    st.storage.writesToday !== null && st.storage.writeBudget !== null ? `записей в хранилище сегодня ${st.storage.writesToday} из ${st.storage.writeBudget} (день по UTC)` : null,
+                  ].filter(Boolean).join(' · ')}
+                />
+              ) : null}
+              {st.storage.mode === 'durable' && !st.storage.blocked ? (
+                <Row
+                  icon="download"
+                  title="Сохранить копию сейчас"
+                  sub="Записывает данные в хранилище и сразу читает копию обратно, чтобы убедиться, что она целая. Не чаще 6 раз в минуту."
+                  trailing={saving ? <Spinner size={18} /> : undefined}
+                  onClick={() => void saveCopy()}
+                  chevron={!saving}
+                />
+              ) : null}
             </Group>
           </>
         ) : (

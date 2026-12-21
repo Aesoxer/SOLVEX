@@ -14,7 +14,7 @@ import { OWNER_COOKIE, OWNER_COOKIE_OPTS, hashAccessKey, normalizeAccessKey, own
 import type { RedeemFail } from './repo.ts';
 import { registerOwnerRoutes } from './routes.owner.ts';
 import type { Ctx, RateLimiter, Router } from './http.ts';
-import { ApiError, RawReply, badRequest, conflict, forbidden, notFound } from './http.ts';
+import { ApiError, RawReply, badRequest, conflict, forbidden, notFound, storageDown } from './http.ts';
 
 const HISTORY_KEEP = 500;
 const RECENT_PER_OWNER = 20;
@@ -68,6 +68,10 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   const index = buildCatalogIndex(catalog);
   const theory = d.theory ?? buildTheoryIndex([]);
   const today = (): string => new Date().toISOString().slice(0, 10);
+  /** the data survives a restart: a persistent disk, or a copy outside the server that is in working order */
+  const durable = (): boolean => config.dataPersistent || (d.storage?.durable() ?? false);
+  /** REGISTRATION_ENABLED=auto opens registration only while the accounts would be kept */
+  const registrationOpen = (): boolean => (config.registrationAuto ? durable() : config.registrationEnabled);
   const ownerOf = (c: Ctx): string => (c.user ? `u:${c.user.id}` : `g:${c.ipHash}`);
   /** An account with a live access key gets the larger limit; a revoked or expired key gives nothing, at once. */
   const dailyLimit = (c: Ctx): number => (c.user ? (repos.keys.grantFor(c.user.id).active ? Math.max(L.dailySolveUser, L.dailySolveKey) : L.dailySolveUser) : L.dailySolveGuest);
@@ -116,8 +120,8 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     version: config.version,
     providers: engine.listProviders(),
     defaultProvider: engine.defaultProviderId(),
-    features: { registration: config.registrationEnabled, ocr: ocr.available(), accounts: true, covers: covers.enabled, owner: d.owner.enabled(), ownerBound: d.owner.boundLogin() !== '', registrationKey: config.registrationRequiresKey },
-    durableStorage: config.dataPersistent || d.storageStatus?.().mode === 'durable',
+    features: { registration: registrationOpen(), ocr: ocr.available(), accounts: true, covers: covers.enabled, owner: d.owner.enabled(), ownerBound: d.owner.boundLogin() !== '', registrationKey: config.registrationRequiresKey },
+    durableStorage: durable(),
     ocrEngines: { tesseract: ocr.tesseract().available, vision: engine.listProviders().some((p) => p.available && p.capabilities.vision) },
     limits: { maxImageBytes: L.maxImageBytes, maxTextChars: L.maxTextChars },
   }));
@@ -210,7 +214,8 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const usedNow = outcome.billable ? repos.usage.increment(owner, 'solve', day) : used;
     remember(owner, outcome.result);
     let saved = false;
-    if (c.user && body.save) {
+    // while the copy outside the server cannot be reached an entry would be written to a database that is thrown away: say "not saved", never pretend
+    if (c.user && body.save && !d.storage?.blocked()) {
       repos.history.insert(c.user.id, outcome.result, false);
       repos.history.prune(c.user.id, HISTORY_KEEP);
       saved = true;
@@ -237,7 +242,7 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
 
   // ── accounts ─────────────────────────────────────────────────────────────
   r.post('/api/auth/register', async (c) => {
-    if (!config.registrationEnabled) throw forbidden('Регистрация на этом сервере отключена');
+    if (!registrationOpen()) throw forbidden(config.registrationAuto ? 'Регистрация откроется, когда на сервере появится постоянное хранилище: иначе аккаунты пропадали бы при перезапуске' : 'Регистрация на этом сервере отключена');
     const wait = limiter.check(`register:${c.ipHash}`, 6, 3600_000);
     if (wait) throw new ApiError(429, 'rate_limited', 'Слишком много регистраций с этого адреса. Попробуйте позже.', { retryAfterSec: wait });
     const b = await c.body(registerSchema);
@@ -314,6 +319,8 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   r.post('/api/auth/login', async (c) => {
     const b = await c.body(loginSchema);
     if (d.owner.isReserved(b.login)) return ownerAccountLogin(c, b.password);
+    // an account made before the copy became unreachable cannot be looked up now (the database is empty), and saying "wrong password" would be a lie
+    if (d.storage?.blocked()) throw storageDown();
     const wait = failWait(c, b.login);
     if (wait) throw tooMany(wait);
     const row = repos.users.byLogin(b.login);

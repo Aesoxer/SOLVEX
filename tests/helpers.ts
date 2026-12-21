@@ -17,6 +17,7 @@ import { createLogger } from '../src/server/logger.ts';
 import type { Logger } from '../src/server/logger.ts';
 import { buildContext } from '../src/server/main.ts';
 import type { Context } from '../src/server/main.ts';
+import type { Storage } from '../src/server/storage.ts';
 import type { AiProvider } from '../src/server/ai/types.ts';
 
 let webDir: string | null = null;
@@ -42,13 +43,15 @@ export interface BootOptions {
   providers?: AiProvider[];
   /** a logger that is not silent: for the tests that read what the server writes to its log */
   log?: Logger;
+  /** the copy of the database outside the server (storage.ts), when the test is about it */
+  storage?: Storage;
 }
 
 /** A running server. The general per-minute limit is lifted so that a test can make many requests; the specific limits stay as they are. */
 export async function boot(o: BootOptions = {}): Promise<Harness> {
   const base0 = loadConfig(o.env ?? {});
   const config = loadConfig(o.env ?? {}, { dbPath: ':memory:', logLevel: 'silent', webDir: web(), ...o.over, limits: { ...base0.limits, globalPerMin: 100_000, ...(o.over?.limits ?? {}) } });
-  const ctx = buildContext(config, { log: o.log ?? createLogger('silent'), ...(o.providers ? { providers: o.providers } : {}) });
+  const ctx = buildContext(config, { log: o.log ?? createLogger('silent'), ...(o.providers ? { providers: o.providers } : {}), ...(o.storage ? { storage: o.storage } : {}) });
   const server = createServer((rq, rs) => ctx.app.handle(rq, rs));
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

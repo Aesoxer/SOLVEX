@@ -3,9 +3,10 @@
 # or Dashboard → New → Blueprint → choose this repository → Apply. Step by step (for an iPhone): docs/deploy-iphone.md
 #
 # The free plan is meant for trying things out: the service falls asleep after 15 minutes without requests (waking takes about
-# a minute) and its files are erased on every restart, so the SQLite database does not survive. That is why accounts are off
-# here: history and settings stay on the phone itself. For a server that remembers, use a paid plan with a disk (set
-# DATABASE_PATH to a path on the disk and REGISTRATION_ENABLED to true) or any VPS with Docker.
+# a minute) and its files are erased on every restart, so the SQLite database does not survive on its own. SOLVEX therefore keeps
+# a copy of the database in YOUR Cloudflare KV (free) and puts it back at the next start: see STORAGE_PROVIDER below and README →
+# «Хранение данных». Until that copy works, accounts stay closed (REGISTRATION_ENABLED=auto) and history and settings stay on the
+# phone itself. Another way: a paid plan with a disk (DATABASE_PATH on the disk, DATA_PERSISTENT=true) or any VPS with Docker.
 services:
   - type: web
     name: solvex
@@ -26,8 +27,16 @@ services:
       # lets clients name their own address and walk around the limits.
       - key: TRUST_PROXY
         value: "1"
+      # auto = accounts open by themselves once the copy outside the server works (see below), and close again if it stops working.
       - key: REGISTRATION_ENABLED
-        value: "false"
+        value: auto
+      # The copy of the database in Cloudflare KV. It switches on when two SECRETS exist; add them in Render → this service → Environment
+      # (they are NOT written here, on purpose):
+      #   CLOUDFLARE_ACCOUNT_ID  the 32-character id of your Cloudflare account (dashboard → Workers AI → Use REST API → Get Account ID)
+      #   STORAGE_KV_API_TOKEN   an API token with the permission Account → Workers KV Storage → Edit (My Profile → API Tokens → Create Token)
+      # The KV namespace «solvex-data» is made by the server itself. Until both secrets are there the owner's panel says what is missing.
+      - key: STORAGE_PROVIDER
+        value: cloudflare-kv
       # The owner's panel (Settings → «Панель владельца»). The key is made up by Render on the first deploy: read it in Render → this
       # service → Environment → OWNER_KEY (the eye shows it, next to it is a copy button). It is the owner's password: sign in on the
       # «Аккаунт» tab with the login below and this key instead of a password, and the panel opens. It is never written to a file.

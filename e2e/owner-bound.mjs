@@ -150,6 +150,28 @@ try {
   await page.waitForSelector('.o-stat');
   ok('owner account: the same sign-in opened the panel, no second key', (await page.locator('.seg button').allInnerTexts()).join('|') === 'Обзор|Пользователи|Ключи|Журнал' && (await page.locator('.o-login-card').count()) === 0);
   await shot('74-bound-panel');
+
+  // ── the copy of the data: this server keeps one in a folder (run.sh: STORAGE_PROVIDER=file), registration is REGISTRATION_ENABLED=auto ──
+  await page.waitForSelector('.row:has-text("Копия данных")');
+  await page.waitForTimeout(1100);
+  const ovBody = await page.locator('.o-body').innerText();
+  ok('copy: with a store the page does not warn that data is lost on restart', !/пропадут при перезапуске/.test(ovBody) && /файл/.test(ovBody), ovBody.slice(0, 300));
+  ok('copy: the «Копия данных» row and the «Сохранить копию сейчас» row are there', (await page.locator('.row', { hasText: 'Копия данных' }).count()) === 1 && (await page.locator('.row', { hasText: 'Сохранить копию сейчас' }).count()) === 1);
+  const cfg = await call('GET', '/api/config');
+  ok('copy: REGISTRATION_ENABLED=auto is open while the data is kept (and the sign-up above worked)', cfg.body?.features?.registration === true, JSON.stringify(cfg.body?.features));
+  const rowText = () => page.locator('.row', { hasText: 'Копия данных' }).first().innerText();
+  const beforeSave = await rowText();
+  await shot('78-bound-copy-before');
+  await page.locator('.row', { hasText: 'Сохранить копию сейчас' }).click();
+  await page.waitForSelector('.toast-ok');
+  const saved = await page.locator('.toast-ok').first().innerText();
+  ok('copy: «Сохранить копию сейчас» makes a copy, reads it back and says so in a toast', /Копия сохранена и проверена/.test(saved), saved);
+  await page.waitForFunction(() => /последняя/.test(document.querySelector('.o-body')?.innerText ?? ''), undefined, { timeout: 8000 }).catch(() => undefined);
+  const afterSave = await rowText();
+  ok('copy: the row now shows the time, the size and the code of the copy', /последняя/.test(afterSave) && /код копии/.test(afterSave) && afterSave !== beforeSave, afterSave.replace(/\n/g, ' | '));
+  const stNow = await call('GET', '/api/owner/status');
+  ok('copy: the server agrees (a copy exists, not blocked, nothing broken)', !!stNow.body?.storage?.lastSnapshotAt && !!stNow.body?.storage?.generation && stNow.body.storage.blocked === false && stNow.body.storage.state !== 'error', JSON.stringify(stNow.body?.storage));
+  await shot('78-bound-copy-after');
   const own = await call('POST', `/api/owner/users/${'x'}/block`, { confirm: true });
   ok('owner account: owner calls work while the account is open', own.status === 404, JSON.stringify(own)); // no such user = the guard let it through
 

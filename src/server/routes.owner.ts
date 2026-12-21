@@ -109,9 +109,11 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
   }, guarded);
 
   // ── what the server knows about itself ───────────────────────────────────
-  const storage = (): StorageStatus => d.storageStatus?.() ?? {
+  // a copy outside the server (storage.ts) when one was asked for; otherwise only what the operator says about the disk
+  const storage = (): StorageStatus => d.storage?.wanted ? d.storage.status() : {
     mode: config.dataPersistent ? 'durable' : 'ephemeral', kind: config.dataPersistent ? 'disk' : null, state: config.dataPersistent ? 'ok' : 'warn',
     restored: 'none', lastSnapshotAt: null, lastSnapshotBytes: null, lastError: null, pending: false, snapshots: 0,
+    blocked: false, generation: null, writesToday: null, writeBudget: null, nextSnapshotAt: null, note: null,
   };
 
   const dbSize = (): number | null => {
@@ -271,6 +273,21 @@ export function registerOwnerRoutes(r: Router, d: RouteDeps): void {
     if (!k) throw notFound('Ключ не найден');
     return { items: repos.keys.activations(k.id).map((a) => ({ login: a.login, activatedAt: iso(a.activatedAt) })) };
   }, guarded);
+
+  // ── the copy of the database outside the server ──────────────────────────
+  // «Сохранить копию сейчас»: makes a copy at once, reads it back and compares it with what was written. Every try is in the journal.
+  r.post(own('/api/owner/storage/snapshot'), async (c) => {
+    if (!d.storage?.wanted) throw conflict('Копия вне сервера не настроена: сохранять нечего. Как её включить, написано в блоке «Состояние сервера».');
+    try {
+      const s = await d.storage.snapshotNow({ verify: true });
+      repos.admin.log('storage.snapshot', s.generation, `копия сохранена и проверена: ${s.rawBytes} Б, записей в хранилище ${s.writes}`, c.ipHash);
+      return { ok: true, snapshot: s, storage: d.storage.status() };
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'не удалось сохранить копию';
+      repos.admin.log('storage.snapshot_failed', null, message.slice(0, 300), c.ipHash);
+      throw new ApiError(502, 'storage_unavailable', `Копию сохранить не удалось: ${message}`);
+    }
+  }, { ...guarded, rate: { key: 'owner-snapshot', max: 6, windowMs: 60_000 } });
 
   // ── the owner's own key ──────────────────────────────────────────────────
   r.post(own('/api/owner/key/rotate'), async (c) => {

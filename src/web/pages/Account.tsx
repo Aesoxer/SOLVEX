@@ -43,7 +43,7 @@ function AuthForm() {
   return (
     <>
       <p className="muted">Аккаунт нужен только для синхронизации истории, избранного и настроек между устройствами. Без него всё работает так же.</p>
-      {canRegister ? <Segmented label="Режим" value={mode} onChange={(v) => { setMode(v as 'in' | 'up'); setError(null); }} options={[{ value: 'in', label: 'Вход' }, { value: 'up', label: 'Регистрация' }]} /> : null}
+      {canRegister ? <Segmented label="Режим" value={mode} onChange={(v) => { setMode(v as 'in' | 'up'); setError(null); }} options={[{ value: 'in', label: 'Вход' }, { value: 'up', label: 'Регистрация' }]} /> : <Notice icon="lock">Регистрация новых аккаунтов сейчас закрыта на этом сервере. Войти можно в уже созданный аккаунт.</Notice>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="fields">
         <TextField label="Логин" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={64} value={login} onChange={(e) => setLogin(e.target.value)} hint={mode === 'up' ? '3–32 символа: латиница, цифры, _ . -' : undefined} />

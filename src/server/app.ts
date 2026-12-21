@@ -7,14 +7,20 @@ import { SESSION_COOKIE, hashToken } from './auth.ts';
 import type { Monitor } from './monitor.ts';
 import { OWNER_COOKIE } from './owner.ts';
 import type { OwnerService } from './owner.ts';
-import type { StorageStatus } from '../shared/owner.ts';
 import type { Config } from './config.ts';
 import type { Ctx } from './http.ts';
-import { ApiError, RateLimiter, RawReply, Router, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, unauthorized } from './http.ts';
+import { ApiError, RateLimiter, RawReply, Router, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, storageDown, unauthorized } from './http.ts';
 import type { CoverService } from './covers.ts';
 import type { Logger } from './logger.ts';
 import type { Repos } from './repo.ts';
 import { registerRoutes } from './routes.ts';
+import type { Storage } from './storage.ts';
+
+/**
+ * What still works while the copy of the database cannot be reached (storage.ts): looking things up and asking the AI (a guest's request writes
+ * nothing that matters), and the owner's own sign-in, so that the panel can say what is wrong. Everything else would be lost at the next restart.
+ */
+const OPEN_WHILE_BLOCKED = new Set(['/api/exercises/lookup', '/api/solve', '/api/solve/stream', '/api/ocr', '/api/auth/login', '/api/auth/logout', '/api/owner/login', '/api/owner/logout', '/api/owner/status/ai-check']);
 
 export interface AppDeps {
   config: Config;
@@ -29,8 +35,8 @@ export interface AppDeps {
   /** the owner (key sign-in, sessions); without it the owner's panel does not exist */
   owner: OwnerService;
   monitor: Monitor;
-  /** where the copy of the database lives (see storage.ts); absent in tests */
-  storageStatus?: () => StorageStatus;
+  /** the copy of the database outside the server (see storage.ts); absent when there is none */
+  storage?: Storage;
 }
 
 export interface App {
@@ -78,6 +84,7 @@ export function createApp(deps: AppDeps): App {
       if (m === null) throw new ApiError(404, 'not_found', 'Такого адреса нет');
       if (m === 'method') throw new ApiError(405, 'bad_request', 'Этот метод здесь не поддерживается');
       if (method !== 'GET' && method !== 'HEAD') checkCsrf(req, config);
+      if (method !== 'GET' && method !== 'HEAD' && deps.storage?.blocked() && !OPEN_WHILE_BLOCKED.has(pathname)) throw storageDown();
 
       const cookies: string[] = [];
       const opts = m.route.opts;
