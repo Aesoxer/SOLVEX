@@ -5,7 +5,8 @@
 import type { AiPrefs, AppConfig, ProviderInfo } from '../../shared/types.ts';
 import { api } from '../lib/api.ts';
 import { PLATFORM } from '../lib/platform.ts';
-import { createStore, safeStorage, useStore } from '../lib/store.ts';
+import { mine, onScopeChange, scopeGuard } from '../lib/scope.ts';
+import { createStore, useStore } from '../lib/store.ts';
 import { CATEGORIES, SETTINGS, coerce, defaultValues, settingDef } from './registry.ts';
 import type { CategoryId, SettingDef, SettingValue, SettingsCtx, Values } from './registry.ts';
 import { ACCENTS, ANSWER_COLORS, findTheme, hexToRgb, mix, onColor, resolveTheme, withAlpha } from './themes.ts';
@@ -77,7 +78,7 @@ function fullValues(raw: Record<string, unknown> | undefined): Values {
 }
 
 function load(): SettingsState {
-  const raw = safeStorage.json<Record<string, unknown> | null>(KEY, null);
+  const raw = mine.json<Record<string, unknown> | null>(KEY, null);
   if (!raw || typeof raw !== 'object') return { eff: { ...DEFAULTS }, themes: [], profiles: [], activeProfile: null, updatedAt: 0 };
   return {
     eff: fullValues(raw.values as Record<string, unknown> | undefined),
@@ -90,6 +91,15 @@ function load(): SettingsState {
 
 export const settings = createStore<SettingsState>(load());
 
+// another person's settings (or the guest's) are shown from now on: read them, put them on screen, and drop a push that was waiting for the person who left
+onScopeChange(() => {
+  clearTimeout(pushTimer);
+  pushWaiting = false;
+  const next = load();
+  settings.set(next);
+  applyAppearance(next);
+});
+
 /** Values that differ from the defaults: this is what is stored and synced. */
 export function overrides(eff: Values): Values {
   const out: Values = {};
@@ -98,7 +108,7 @@ export function overrides(eff: Values): Values {
 }
 
 function persist(s: SettingsState): void {
-  safeStorage.set(KEY, JSON.stringify({ v: 1, updatedAt: s.updatedAt, values: overrides(s.eff), themes: s.themes, profiles: s.profiles, activeProfile: s.activeProfile }));
+  mine.set(KEY, JSON.stringify({ v: 1, updatedAt: s.updatedAt, values: overrides(s.eff), themes: s.themes, profiles: s.profiles, activeProfile: s.activeProfile }));
 }
 
 // ── reading ────────────────────────────────────────────────────────────────────
@@ -256,19 +266,30 @@ export function importSettingsJson(text: string): { ok: true; applied: number } 
 
 // ── account sync ───────────────────────────────────────────────────────────────
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let pushWaiting = false;
 function schedulePush(): void {
   if (!env.get().loggedIn) return;
   clearTimeout(pushTimer);
+  pushWaiting = true;
   pushTimer = setTimeout(() => void pushSettings(), 1500);
 }
 export async function pushSettings(): Promise<void> {
+  clearTimeout(pushTimer);
+  pushWaiting = false;
   if (!env.get().loggedIn) return;
+  const same = scopeGuard();
+  if (!same()) return; // another tab has changed who is signed in: these are not sent with that person's session
   try {
     const res = await api.putSettings(settingsBlob());
-    if (!res.applied) adoptRemote(res.settings);
+    // the answer belongs to the person who sent it: if somebody else is on screen now, it is not put on their settings
+    if (!res.applied && same()) adoptRemote(res.settings);
   } catch {
     /* offline: the next change tries again */
   }
+}
+/** Before signing out: a change made a moment ago (it is sent 1.5 s after the last one) must reach the account first. */
+export async function flushSettings(): Promise<void> {
+  if (pushWaiting) await pushSettings();
 }
 function adoptRemote(remote: unknown): void {
   if (!remote || typeof remote !== 'object') return;
@@ -280,8 +301,10 @@ function adoptRemote(remote: unknown): void {
 }
 /** On sign-in / start: the newer of the two copies wins. */
 export async function pullSettings(): Promise<void> {
+  const same = scopeGuard();
   try {
     const { settings: remote } = await api.getSettings();
+    if (!same()) return;
     const local = settings.get();
     const remoteAt = remote && typeof remote === 'object' && typeof (remote as { updatedAt?: unknown }).updatedAt === 'number' ? (remote as { updatedAt: number }).updatedAt : 0;
     if (remote && remoteAt > local.updatedAt) adoptRemote(remote);
@@ -431,7 +454,7 @@ export function applyAppearance(s: SettingsState = settings.get()): void {
 
   const bg = theme.vars['--bg'] as string;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-  safeStorage.set(BOOT_KEY, JSON.stringify({ scheme: theme.scheme, bg, vars: Object.fromEntries(BOOT_VARS.map((k) => [k, vars[k]])) }));
+  mine.set(BOOT_KEY, JSON.stringify({ scheme: theme.scheme, bg, vars: Object.fromEntries(BOOT_VARS.map((k) => [k, vars[k]])) }));
 }
 
 /** Theme the user currently sees (for previews). */

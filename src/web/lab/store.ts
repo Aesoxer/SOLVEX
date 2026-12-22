@@ -1,17 +1,11 @@
-/** Small per-device memory of the «Интерактив» tools (a record, the last choice). Private mode or blocked storage: the tool still works, it just forgets. */
+import { mine } from '../lib/scope.ts';
+
+/** Small memory of the «Интерактив» tools (a record, the last choice): per person, like everything else the app keeps (see lib/scope.ts). Private mode or blocked storage: the tool still works, it just forgets. */
 export const labStore = {
   get(key: string): string | null {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
+    return mine.get(key);
   },
   set(key: string, value: string): void {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* ignore */
-    }
+    mine.set(key, value);
   },
 };

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { subjectById } from '../../shared/subjects.ts';
-import { api } from '../lib/api.ts';
 import { fmtDate, plural } from '../lib/format.ts';
 import { useFlip } from '../lib/motion.ts';
 import { Link, navigate } from '../lib/router.tsx';
 import { useStore } from '../lib/store.ts';
-import { clearHistory, mergeServerHistory, removeHistory, setHistoryFavorite, useHistory } from '../store/local.ts';
+import { clearHistory, pullHistory, removeHistory, setHistoryFavorite, useHistory } from '../store/local.ts';
 import { env, useSetting } from '../store/settings.ts';
 import { toast } from '../store/toast.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -20,13 +19,9 @@ export function HistoryPage() {
   const [pop, setPop] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  // the account's list is read when the screen opens (and whenever the app comes back to the front, see store/session.ts)
   useEffect(() => {
-    if (!loggedIn) return;
-    let live = true;
-    api.history({ limit: 50 }).then((r) => live && mergeServerHistory(r.items)).catch(() => undefined);
-    return () => {
-      live = false;
-    };
+    if (loggedIn) void pullHistory();
   }, [loggedIn]);
 
   const needle = q.trim().toLowerCase();

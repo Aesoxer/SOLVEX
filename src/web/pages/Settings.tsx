@@ -278,7 +278,7 @@ function DataPanel() {
           <Row icon="history" title="Очистить историю" sub="Избранные решения останутся" danger onClick={async () => { if (await confirmIf({ title: 'Очистить историю?', text: 'Избранное сохранится.', confirm: 'Очистить' })) { toast(`Удалено: ${await clearHistory(true)}`); setTick((t) => t + 1); } }} />
           <Row icon="refresh" title="Очистить кэш приложения" sub="Страницы и каталог загрузятся заново" danger onClick={async () => { const n = await clearAppCaches(); toast(n ? 'Кэш очищен' : 'Кэш уже пуст'); setTick((t) => t + 1); }} />
           <Row icon="reset" title="Сбросить все настройки" sub="Данные и история останутся" danger onClick={async () => { if (await confirmIf({ title: 'Сбросить все настройки?', confirm: 'Сбросить' })) { resetAll(); toast('Настройки сброшены'); } }} />
-          <Row icon="trash" title="Удалить все данные на устройстве" sub="История, избранное, настройки, кэш. Аккаунт не затрагивается" danger onClick={async () => { if (await confirmIf({ title: 'Удалить все данные на устройстве?', text: 'Это нельзя отменить.', confirm: 'Удалить всё' })) { wipeLocalData(); resetAll(); await clearAppCaches(); location.assign('/'); } }} />
+          <Row icon="trash" title="Удалить все данные на устройстве" sub="История, избранное, настройки, кэш: и гостя, и аккаунтов. Сам аккаунт на сервере не затрагивается, его данные вернутся при входе" danger onClick={async () => { if (await confirmIf({ title: 'Удалить все данные на устройстве?', text: 'Решения, которых нет в аккаунте, пропадут насовсем.', confirm: 'Удалить всё' })) { wipeLocalData(); await clearAppCaches(); location.assign('/'); } }} />
         </Group>
       </section>
     </>

@@ -129,7 +129,8 @@ const centre = async (page) => { await page.evaluate(() => document.querySelecto
   const hb = find(b, 'Учебники'); const gx = hb.x - (t.x - hb.x) * 0.6, gy = hb.y - (t.y - hb.y) * 0.6;
   await page.mouse.move(px, py); await page.mouse.down(); for (let k = 1; k <= 8; k++) await page.mouse.move(px + ((gx - t.x) * k) / 8, py + ((gy - t.y) * k) / 8);
   const mid = await nodes(page); ok('graph (reduced motion): the held ball follows', Math.hypot(find(mid, 'Физика').x - gx, find(mid, 'Физика').y - gy) < 14, `ball ${find(mid, 'Физика').x.toFixed(0)},${find(mid, 'Физика').y.toFixed(0)} goal ${gx.toFixed(0)},${gy.toFixed(0)}`);
-  await page.mouse.up(); await page.waitForTimeout(120);
+  await page.mouse.up();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // two frames: a spring would still be far away, a busy machine needs no fixed delay
   const c = await nodes(page); ok('graph (reduced motion): it returns at once, without animation', Math.hypot(find(c, 'Физика').x - t.x, find(c, 'Физика').y - t.y) < 3, 'off ' + Math.hypot(find(c, 'Физика').x - t.x, find(c, 'Физика').y - t.y).toFixed(1));
   await ctx.close();
 }

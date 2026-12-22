@@ -7,7 +7,8 @@ import { rememberBooks, useBooks } from '../lib/books.ts';
 import { authorsLine, textbookMeta } from '../lib/format.ts';
 import { useAsync, useDebounced } from '../lib/hooks.ts';
 import { navigate, useLoc } from '../lib/router.tsx';
-import { safeStorage, useStore } from '../lib/store.ts';
+import { mine, scopeGuard } from '../lib/scope.ts';
+import { useStore } from '../lib/store.ts';
 import { addHistory, countSolved } from '../store/local.ts';
 import { rememberResult, takeDraft } from '../store/results.ts';
 import { session } from '../store/session.ts';
@@ -71,7 +72,7 @@ export function SolvePage() {
     return m === 'number' ? 'number' : m === 'photo' ? 'photo' : 'text';
   });
   const [text, setText] = useState(d?.text ?? q.get('text') ?? '');
-  const [subject, setSubject] = useState<SubjectId>(() => d?.subject ?? (isSubject(q.get('subject')) ? (q.get('subject') as SubjectId) : isSubject(safeStorage.get(LAST_SUBJECT)) ? (safeStorage.get(LAST_SUBJECT) as SubjectId) : 'math'));
+  const [subject, setSubject] = useState<SubjectId>(() => d?.subject ?? (isSubject(q.get('subject')) ? (q.get('subject') as SubjectId) : isSubject(mine.get(LAST_SUBJECT)) ? (mine.get(LAST_SUBJECT) as SubjectId) : 'math'));
   const [grade, setGrade] = useState<string>(() => (d?.grade ? String(d.grade) : (q.get('grade') ?? defGrade ?? '')));
   const [textbookId, setTextbookId] = useState<string | null>(d?.textbookId ?? q.get('textbook'));
   const [number, setNumber] = useState(d?.exerciseNumber ?? q.get('number') ?? '');
@@ -141,6 +142,7 @@ export function SolvePage() {
     setBusy(true);
     const c = new AbortController();
     ctl.current = c;
+    const same = scopeGuard();
     try {
       const provider = resolveProvider(config, String(getSetting('ai.provider')));
       const save = loggedIn && getSetting('privacy.saveHistory') === true && getSetting('privacy.syncHistory') === true;
@@ -150,9 +152,12 @@ export function SolvePage() {
       );
       session.set((s) => ({ ...s, usage: res.usage }));
       rememberResult(res.result);
-      addHistory(res.result);
-      countSolved();
-      safeStorage.set(LAST_SUBJECT, subject);
+      // if somebody else became the signed-in person while the answer was on its way, it is not written into their history
+      if (same()) {
+        addHistory(res.result, { saved: res.saved });
+        countSolved();
+        mine.set(LAST_SUBJECT, subject);
+      }
       navigate(`/result/${res.result.id}`);
     } catch (e) {
       if (!c.signal.aborted) setError(humanError(e));

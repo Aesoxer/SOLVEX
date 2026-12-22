@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
 #
-#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner + owner-bound + storage
+#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner + owner-bound + storage + accounts
 #   bash e2e/run.sh smoke graph     only the named ones
 #   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
 #
@@ -15,7 +15,7 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound storage)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound storage accounts)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 
@@ -29,7 +29,8 @@ NODE_ENV=production COOKIE_SECURE=false PORT="$PORT" HOST=127.0.0.1 LOG_LEVEL="$
 SERVER=$!
 SERVER2=""
 SERVER3=""
-trap 'kill $SERVER $SERVER2 $SERVER3 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
+SERVER4=""
+trap 'kill $SERVER $SERVER2 $SERVER3 $SERVER4 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
 
 for _ in $(seq 1 60); do
   curl -sf "$BASE/api/config" >/dev/null && break
@@ -71,6 +72,21 @@ if [[ " ${SUITES[*]} " == *" storage "* ]]; then
   for _ in $(seq 1 60); do
     curl -sf "$BASE_BLOCKED/api/config" >/dev/null && break
     kill -0 $SERVER3 2>/dev/null || { echo "the third server did not start:"; cat "$TMP/server-blocked.log"; exit 1; }
+    sleep 0.25
+  done
+fi
+
+# several people and two devices: a server of its own, because its registrations and solved tasks would run into the limits of the shared one
+if [[ " ${SUITES[*]} " == *" accounts "* ]]; then
+  ACCOUNTS_PORT=$((PORT + 3))
+  export BASE_ACCOUNTS="http://127.0.0.1:${ACCOUNTS_PORT}"
+  NODE_ENV=production COOKIE_SECURE=false PORT="$ACCOUNTS_PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" AI_DEFAULT_PROVIDER=local RATE_GLOBAL_PER_MIN=100000 RATE_SOLVE_PER_MIN=1000 \
+    DATABASE_PATH="$TMP/accounts.sqlite" COVER_CACHE_DIR="$TMP/covers-accounts" \
+    node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server-accounts.log" 2>&1 &
+  SERVER4=$!
+  for _ in $(seq 1 60); do
+    curl -sf "$BASE_ACCOUNTS/api/config" >/dev/null && break
+    kill -0 $SERVER4 2>/dev/null || { echo "the accounts server did not start:"; cat "$TMP/server-accounts.log"; exit 1; }
     sleep 0.25
   done
 fi

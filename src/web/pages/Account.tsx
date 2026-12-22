@@ -5,9 +5,10 @@ import { download, fmtDate } from '../lib/format.ts';
 import { useAsync } from '../lib/hooks.ts';
 import { navigate } from '../lib/router.tsx';
 import { useStore } from '../lib/store.ts';
+import { localOnlyCount } from '../store/local.ts';
 import { redeemAccessKey, session, setUser, signIn, signOut, signUp } from '../store/session.ts';
 import { toast } from '../store/toast.ts';
-import { Button, Empty, Group, Label, Notice, Page, Row, Segmented, Sheet, Skeleton, TextField, confirmIf } from '../ui/kit.tsx';
+import { Button, Empty, Group, Label, Notice, Page, Row, Segmented, Sheet, Skeleton, TextField, ask, confirmIf } from '../ui/kit.tsx';
 
 function AuthForm() {
   const config = useStore(session, (s) => s.config);
@@ -165,6 +166,14 @@ function Profile() {
       toast(humanError(e), 'error');
     }
   };
+  const leave = async (): Promise<void> => {
+    // a solution that exists only on this device would go with the sign-out: that is asked, not done silently (this one is not turned off by «Спрашивать перед удалением»)
+    const only = localOnlyCount();
+    if (only > 0 && !(await ask({ title: 'Выйти из аккаунта?', text: `Решений, которых нет в аккаунте: ${only}. Они хранятся только на этом устройстве и при выходе будут удалены.`, confirm: 'Выйти и удалить' }))) return;
+    const { closedOnServer } = await signOut();
+    toast(closedOnServer ? 'Вы вышли' : 'Вы вышли. Связи с сервером нет: сеанс на нём закроется, как только она появится', closedOnServer ? 'ok' : 'info', !closedOnServer);
+    navigate('/settings', { replace: true });
+  };
   const deleteAccount = async (): Promise<void> => {
     try {
       await api.deleteAccount(delPw);
@@ -217,14 +226,14 @@ function Profile() {
         ) : null}
         {ownerPanel === null ? <Row icon="key" title="Сменить пароль" onClick={() => setPw(true)} chevron /> : null}
         <Row icon="download" title="Скачать мои данные" sub="Всё, что хранится на сервере, одним файлом" onClick={async () => { try { download('solvex-account.json', JSON.stringify(await api.exportAccount(), null, 2)); toast('Файл сохранён'); } catch (e) { toast(humanError(e), 'error'); } }} />
-        <Row icon="logout" title="Выйти" onClick={async () => { await signOut(); toast('Вы вышли'); navigate('/settings', { replace: true }); }} />
+        <Row icon="logout" title="Выйти" sub="Данные аккаунта уйдут с этого устройства, на сервере они останутся" onClick={() => void leave()} />
         <Row icon="trash" title="Удалить аккаунт" sub="История и настройки на сервере будут стёрты" danger onClick={() => { setDelPw(''); setDelErr(null); setDel(true); }} />
       </Group>
 
       <PasswordSheet open={pw} onClose={() => setPw(false)} />
       <AccessKeySheet open={keyOpen} onClose={() => setKeyOpen(false)} />
       <Sheet open={del} onClose={() => setDel(false)} title="Удалить аккаунт?" footer={<Button variant="danger" size="lg" full disabled={!delPw} onClick={async () => { if (await confirmIf({ title: 'Точно удалить?', text: 'Это нельзя отменить.', confirm: 'Удалить навсегда' })) void deleteAccount(); }}>Удалить навсегда</Button>}>
-        <p className="muted">{ownerPanel === null ? 'Введите пароль, чтобы подтвердить.' : 'У аккаунта владельца нет пароля: введите ключ владельца, чтобы подтвердить.'} Данные на этом устройстве останутся.</p>
+        <p className="muted">{ownerPanel === null ? 'Введите пароль, чтобы подтвердить.' : 'У аккаунта владельца нет пароля: введите ключ владельца, чтобы подтвердить.'} Данные этого аккаунта на устройстве тоже будут удалены.</p>
         <TextField label={ownerPanel === null ? 'Пароль' : 'Ключ владельца'} name={ownerPanel === null ? 'password' : 'owner-key'} type="password" autoComplete={ownerPanel === null ? 'current-password' : 'off'} maxLength={200} value={delPw} onChange={(e) => setDelPw(e.target.value)} error={delErr} />
       </Sheet>
     </>

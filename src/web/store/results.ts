@@ -1,5 +1,6 @@
 /** Results that are open right now (even when the history is switched off) and the hand-off from the photo screen to the solve screen. */
 import type { SolveResult, SubjectId } from '../../shared/types.ts';
+import { onScopeChange } from '../lib/scope.ts';
 import { createStore } from '../lib/store.ts';
 import { localHistory } from './local.ts';
 
@@ -24,6 +25,12 @@ export interface Draft {
 }
 /** One-shot: read by the solve screen once and cleared. */
 export const draft = createStore<Draft | null>(null);
+
+// whatever was open for the person who has left (a result, a task waiting on the solve screen) is not shown to the next one
+onScopeChange(() => {
+  transient.clear();
+  draft.set(null);
+});
 export function takeDraft(): Draft | null {
   const d = draft.get();
   if (d) draft.set(null);

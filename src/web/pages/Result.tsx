@@ -76,7 +76,7 @@ export function ResultPage({ id }: { id: string }) {
     setPop(true);
     setTimeout(() => setPop(false), 700);
     if (!inHistory) {
-      addHistory(result, undefined, true);
+      addHistory(result, { force: true });
       setHistoryFavorite(result.id, true);
       toast('Сохранено в избранное');
       return;

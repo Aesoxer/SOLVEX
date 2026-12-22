@@ -85,3 +85,18 @@ subject is one more file. The API (`/api/theory`, `/api/theory/:subject/:grade`,
 service worker like the catalog, so the section also reads offline after the first visit. Costs: no figures (constructions
 are described in words, SVG diagrams are a later step); the material was not reviewed by a teacher and may contain slips;
 search is a small in-memory index (stems + keyword weights), not full-text SQL, which is fine at this size.
+
+## 11. Data on the device is kept per person; the account is where devices meet
+Everything the app writes to the device goes through `src/web/lib/scope.ts`: the guest keeps the plain key names, an account's keys are
+`solvex.u.<id>.…`, and `solvex.scope` says whose data is on screen (`public/boot.js` reads the same pointer, so the first paint already
+has the right colours). The server stays the authority on who is signed in; the pointer only picks what is shown.
+- A guest's data is never merged into an account. The one exception is the update to this scheme: a device where somebody was already signed
+  in moves what was under the plain names to that account, because it was what they saw.
+- Signing out takes the account's data off the device (after asking, if some solutions exist only there). A session the server ends
+  (expired, closed elsewhere) hides the data but keeps it, since it may be the only copy. At most three hidden accounts are kept.
+- A sign-out made without a network is remembered and finished later; the old session is not taken up again in between.
+- Changes that could not reach the account wait in an outbox. When the account's history is read, the account wins except for what is still
+  waiting. An entry disappears from the device only if this device has seen it in the account (or saved it hours ago): a server that came back
+  from an older copy cannot take the only copy of a solution away. Settings are one blob, the newer `updatedAt` wins as a whole.
+- Another tab's sign-in or sign-out is followed at once (`storage` event), and work that waited for the network checks the pointer before it
+  writes or sends, so a tab the phone had put to sleep cannot mix two people.
