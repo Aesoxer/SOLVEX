@@ -3,12 +3,14 @@ import type { VariantSlot } from '../../shared/subjects.ts';
 import { SUBJECT_IDS } from '../../shared/types.ts';
 import type { VariantKind } from '../../shared/types.ts';
 import { similarity } from '../../shared/normalize.ts';
+import { normalizeMathDelimiters } from '../../shared/live.ts';
+import { repairJson } from './latex.ts';
 import type { RawOcr, RawSolution, RawVariant } from './types.ts';
 import { ProviderError } from './types.ts';
 
-/** Finds the JSON object in a model reply (tolerates ``` fences and chatter around it). */
+/** Finds the JSON object in a model reply (tolerates ``` fences, chatter around it and unescaped LaTeX, see latex.ts). */
 export function extractJson(text: string): unknown {
-  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const t = repairJson(text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
   try {
     return JSON.parse(t);
   } catch {
@@ -27,18 +29,18 @@ export function extractJson(text: string): unknown {
 }
 
 /**
- * Reasoning models (Qwen, DeepSeek...) may leave their chain of thought in the text between <think> tags. It is not
- * part of the answer, and its braces would confuse the JSON search below.
+ * Reasoning models (Qwen, DeepSeek, Gemma...) may leave their chain of thought in the text between <think> tags or in a
+ * "thought" channel. It is not part of the answer, and its braces would confuse the JSON search below.
  */
 export function stripReasoning(text: string): string {
-  let t = text.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '');
+  let t = text.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '').replace(/<\|channel>thought[\s\S]*?<channel\|>/g, '');
   // some chat templates open the tag themselves, so only the closing one comes back: everything before it is reasoning
-  const close = /<\/(?:think|thinking|reasoning)>/gi;
+  const close = /<\/(?:think|thinking|reasoning)>|<channel\|>/gi;
   let end = -1;
   for (let m = close.exec(t); m; m = close.exec(t)) end = m.index + m[0].length;
   if (end >= 0) t = t.slice(end);
   // an unfinished block: the answer was cut inside the reasoning, so there is no answer in it
-  const open = /<(?:think|thinking|reasoning)>/i.exec(t);
+  const open = /<(?:think|thinking|reasoning)>|<\|channel>thought/i.exec(t);
   if (open) t = t.slice(0, open.index);
   return t.trim();
 }
@@ -57,9 +59,7 @@ const rawSchema = z.object({
 });
 
 const clean = (s: string): string =>
-  s
-    .replace(/\\\[((?:.|\n)*?)\\\]/g, (_m, g: string) => `$$${g.trim()}$$`)
-    .replace(/\\\(((?:.|\n)*?)\\\)/g, (_m, g: string) => `$${g.trim()}$`)
+  normalizeMathDelimiters(s)
     .replace(/<\/?[a-zA-Z][^>]*>/g, '')
     .replace(/javascript:/gi, '')
     .replace(/\r/g, '')

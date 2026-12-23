@@ -9,7 +9,7 @@ import { OWNER_COOKIE } from './owner.ts';
 import type { OwnerService } from './owner.ts';
 import type { Config } from './config.ts';
 import type { Ctx } from './http.ts';
-import { ApiError, RateLimiter, RawReply, Router, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, storageDown, unauthorized } from './http.ts';
+import { ApiError, RateLimiter, RawReply, Router, StreamReply, applySecurityHeaders, badRequest, checkCsrf, clientIp, hashIp, parseCookies, readJson, sendError, sendJson, serializeCookie, serveStatic, storageDown, unauthorized } from './http.ts';
 import type { CoverService } from './covers.ts';
 import type { Logger } from './logger.ts';
 import type { Repos } from './repo.ts';
@@ -41,6 +41,8 @@ export interface AppDeps {
 
 export interface App {
   handle(req: IncomingMessage, res: ServerResponse): void;
+  /** the server is about to stop: answers that are still being written are ended, so that stopping does not wait for them */
+  stopStreams(): void;
   close(): void;
   router: Router;
 }
@@ -50,6 +52,32 @@ export function createApp(deps: AppDeps): App {
   const router = new Router();
   const limiter = new RateLimiter();
   registerRoutes(router, { ...deps, limiter });
+  const streams = new Set<AbortController>();
+
+  /** Server-sent events: the answer of the AI while it is being written. */
+  async function writeStream(res: ServerResponse, reply: StreamReply): Promise<void> {
+    const leave = new AbortController();
+    streams.add(leave);
+    res.on('close', () => {
+      if (!res.writableFinished) leave.abort('gone');
+    });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.flushHeaders();
+    const write = (text: string): void => {
+      if (!res.destroyed && !res.writableEnded) res.write(text);
+    };
+    const send = (event: string, data: unknown): void => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    // a comment now and then, so that nothing on the way closes a connection that is only waiting for a model to think
+    const beat = setInterval(() => write(': wait\n\n'), 15_000);
+    try {
+      await reply.run({ send }, leave.signal);
+      if (leave.signal.reason === 'stopping') send('error', { status: 503, code: 'starting', message: 'Сервер перезапускается: повторите через минуту.', retryAfterSec: 30 });
+    } finally {
+      clearInterval(beat);
+      streams.delete(leave);
+      res.end();
+    }
+  }
 
   async function dispatch(req: IncomingMessage, res: ServerResponse): Promise<void> {
     applySecurityHeaders(res, config);
@@ -146,6 +174,9 @@ export function createApp(deps: AppDeps): App {
         status = out.status;
         res.writeHead(out.status, out.headers);
         res.end(out.body ?? undefined);
+      } else if (out instanceof StreamReply) {
+        status = 200;
+        await writeStream(res, out);
       } else if (out === undefined) {
         status = 204;
         res.writeHead(204, ctx.headers);
@@ -176,6 +207,9 @@ export function createApp(deps: AppDeps): App {
           res.end('Internal error');
         } else res.end();
       });
+    },
+    stopStreams: () => {
+      for (const s of streams) s.abort('stopping');
     },
     close: () => limiter.stop(),
   };

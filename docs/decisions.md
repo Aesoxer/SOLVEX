@@ -100,3 +100,18 @@ has the right colours). The server stays the authority on who is signed in; the 
   from an older copy cannot take the only copy of a solution away. Settings are one blob, the newer `updatedAt` wins as a whole.
 - Another tab's sign-in or sign-out is followed at once (`storage` event), and work that waited for the network checks the pointer before it
   writes or sends, so a tab the phone had put to sleep cannot mix two people.
+
+## 12. The answer is shown while the model writes it
+`POST /api/solve/stream` answers with server-sent events (`meta`, `delta`, `reset`, `result` or `error`); `POST /api/solve` stays for
+everything else. The model still writes one JSON object: `src/server/ai/liveReader.ts` reads its strings as they arrive for the
+preview, and the finished text is then parsed and checked exactly as before, so what is shown in the end never depends on the preview.
+- Streaming requests do not ask for JSON mode (Workers AI cannot stream it); an unreadable answer is taken back and asked for again in
+  one piece, with JSON mode.
+- Formulas: models often write `\frac` with one backslash, which JSON reads as a form feed; such commands are recognised
+  (`src/server/ai/latex.ts`) before parsing.
+- «Стоп» and leaving the page abort the provider request. A question that reached the model counts once against the daily limit, a
+  failure of the provider before the first word does not, a stopped answer is never saved.
+- A restart closes open streams with a message, so that the last copy of the data is written in time.
+- Which model: the person's choice, else by the task (`src/server/ai/route.ts`): proofs, olympiad and long senior problems get the
+  strong model, short simple ones the fast one; a model that fails is left alone for an hour. These are rules of thumb, not a measure of
+  difficulty.

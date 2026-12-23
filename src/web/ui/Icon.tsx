@@ -8,7 +8,7 @@ import {
   PiArrowClockwise, PiArrowCounterClockwise, PiArrowLeft, PiArrowRight, PiArrowSquareOut, PiArrowUp, PiArrowUpBold, PiArrowsClockwise, PiAtom, PiBank, PiBell, PiBellFill, PiBookBookmark, PiBookOpen, PiBooks, PiBooksFill,
   PiBone, PiBrain, PiCamera, PiCameraFill, PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold, PiCheck, PiCheckBold, PiCheckCircle, PiCheckCircleFill, PiClock, PiClockCounterClockwise, PiClockCounterClockwiseFill,
   PiCopy, PiCpu, PiCube, PiDatabase, PiDeviceMobile, PiDna, PiDotsThree, PiDotsThreeBold, PiDownloadSimple, PiExport, PiEye, PiEyeSlash, PiFileText, PiFlask, PiFunction, PiGameController, PiGearSix, PiGearSixFill, PiGlobe,
-  PiGraduationCap, PiHash, PiHeart, PiHeartFill, PiHeartbeat, PiHouse, PiHouseFill, PiImage, PiInfo, PiKey, PiLightning, PiLock, PiMagnifyingGlass, PiMagnifyingGlassBold, PiMapTrifold, PiMinus, PiPalette, PiPause, PiPencilSimple, PiPlay, PiPlus,
+  PiGraduationCap, PiStop, PiStopFill, PiHash, PiHeart, PiHeartFill, PiHeartbeat, PiHouse, PiHouseFill, PiImage, PiInfo, PiKey, PiLightning, PiLock, PiMagnifyingGlass, PiMagnifyingGlassBold, PiMapTrifold, PiMinus, PiPalette, PiPause, PiPencilSimple, PiPlay, PiPlus,
   PiPlusBold, PiQuestion, PiRuler, PiShield, PiSigma, PiSignOut, PiSlidersHorizontal, PiSparkle, PiSparkleFill, PiSquaresFour, PiStack, PiStar, PiStarFill, PiTable, PiTarget, PiTextT, PiTranslate, PiTrash, PiTriangle,
   PiUploadSimple, PiUser, PiUserFill, PiUsers, PiWarning, PiWarningCircle, PiWifiSlash, PiX, PiXBold,
 } from 'react-icons/pi';
@@ -105,6 +105,7 @@ const ICONS: Record<string, Def> = {
   table: { r: PiTable },
   play: { r: PiPlay },
   pause: { r: PiPause },
+  stop: { r: PiStop, f: PiStopFill },
   'rotate-cw': { r: PiArrowClockwise },
 };
 

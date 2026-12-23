@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DEFAULT_EXTERNAL_SOURCE_IDS, buildExternalLinks } from '../../shared/external.ts';
 import { crossCheck } from '../../shared/localSolver/answerCheck.ts';
 import { solveLocally } from '../../shared/localSolver/solve.ts';
+import type { LiveUpdate, SolveMeta } from '../../shared/live.ts';
 import { VARIANT_PLAN, detectCategory, gradeLabel, subjectById } from '../../shared/subjects.ts';
 import type { VariantSlot } from '../../shared/subjects.ts';
 import type {
@@ -12,8 +13,10 @@ import { ApiError } from '../http.ts';
 import type { Logger } from '../logger.ts';
 import type { Monitor } from '../monitor.ts';
 import type { Repos } from '../repo.ts';
+import { createLiveReader } from './liveReader.ts';
 import { findMatches } from './matching.ts';
-import type { AiProvider, RawSolution, RawVariant } from './types.ts';
+import { modelFor, tierFor } from './route.ts';
+import type { AiProvider, RawSolution, RawVariant, SolveInput } from './types.ts';
 import { ProviderError } from './types.ts';
 
 export interface EngineDeps {
@@ -43,10 +46,40 @@ export interface SolveOutcome {
   cached: boolean;
 }
 
+/** Where an answer goes while it is being written (POST /api/solve/stream). */
+export interface LiveSink {
+  /** aborted when the person stops the answer or leaves */
+  signal: AbortSignal;
+  /** the request is on its way to a paid model */
+  onRequest(): void;
+  /** a piece of text arrived from the model */
+  onToken(): void;
+  onUpdate(update: LiveUpdate): void;
+  /** what was shown will not be the answer: take it back */
+  onReset(): void;
+}
+
+/** The person stopped the answer before it was finished: not an error of anyone's. */
+export class SolveCancelled extends Error {
+  constructor() {
+    super('cancelled');
+    this.name = 'SolveCancelled';
+  }
+}
+
+export interface SolveJob {
+  /** what is known before the model is asked */
+  meta: SolveMeta;
+  /** to be called once */
+  run(live?: LiveSink): Promise<SolveOutcome>;
+}
+
 export interface Engine {
   listProviders(): ProviderInfo[];
   defaultProviderId(): string | null;
   getProvider(id: string): AiProvider | undefined;
+  /** validates the request and decides how it will be solved: whatever can be refused is refused here, before anything is spent */
+  prepare(req: SolveRequest, ctx: SolveContext): SolveJob;
   solve(req: SolveRequest, ctx: SolveContext): Promise<SolveOutcome>;
 }
 
@@ -54,6 +87,34 @@ const NOT_VERIFIED: VerificationInfo = { performed: false, method: 'none', verdi
 const MAX_INFLIGHT = 16;
 const CACHE_TTL_MS = 24 * 3600_000;
 const CACHE_MAX = 300;
+/** how long a chosen (strong or fast) model that could not be used is left alone */
+const SIDELINE_MS = 3600_000;
+
+/** Gives up when nothing has arrived for `idleMs`, or when the whole answer takes four times that. */
+function patience(idleMs: number): { signal: AbortSignal; touch(): void; stop(): void } {
+  const ctl = new AbortController();
+  const giveUp = (): void => ctl.abort(new DOMException('timeout', 'TimeoutError'));
+  let idle = setTimeout(giveUp, idleMs);
+  const whole = setTimeout(giveUp, idleMs * 4);
+  return {
+    signal: ctl.signal,
+    touch() {
+      clearTimeout(idle);
+      idle = setTimeout(giveUp, idleMs);
+    },
+    stop() {
+      clearTimeout(idle);
+      clearTimeout(whole);
+    },
+  };
+}
+
+/** The errors after which the ordinary model is asked instead of the one that was chosen for the task. */
+function chosenModelUnusable(e: unknown): boolean {
+  if (!(e instanceof ProviderError)) return false;
+  if (e.kind === 'auth' || e.kind === 'bad_output' || e.kind === 'unsupported') return true;
+  return e.kind === 'upstream' && [400, 403, 404, 410, 422].includes(e.status ?? 0);
+}
 
 /** What is cached: the model's work, without anything that depends on the database or on the person. */
 interface Core {
@@ -176,23 +237,83 @@ export function createEngine(deps: EngineDeps): Engine {
     }
   }
 
-  async function callProvider(provider: AiProvider, input: Parameters<AiProvider['solve']>[0]): Promise<RawSolution> {
+  /** models that were chosen for a task and could not be used, with the time until which they are left alone */
+  const sidelined = new Map<string, number>();
+
+  /** One model call with its retry. */
+  async function attempt(provider: AiProvider, input: SolveInput, live?: LiveSink): Promise<RawSolution> {
+    const paid = provider.id !== 'local';
     let lastError: unknown;
     const t0 = now();
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let n = 0; n < 2; n++) {
+      // an answer that could not be read is asked for once more in one piece: the provider's JSON mode applies then
+      const unreadable = lastError instanceof ProviderError && lastError.kind === 'bad_output';
+      const asked = now();
+      let first: number | null = null;
+      let chars = 0;
       try {
-        const out = await provider.solve(input, AbortSignal.timeout(config.ai.timeoutMs));
-        if (provider.id !== 'local') deps.monitor?.ai(provider.id, { ok: true, ms: now() - t0 });
-        return out;
+        if (live && paid) live.onRequest();
+        let raw: RawSolution;
+        if (live && provider.solveStream && !unreadable) {
+          const wait = patience(config.ai.timeoutMs);
+          const read = createLiveReader(
+            (u) => live.onUpdate(u),
+            () => live.onReset(),
+          );
+          try {
+            raw = await provider.solveStream(input, AbortSignal.any([live.signal, wait.signal]), (delta) => {
+              wait.touch();
+              if (!delta) return;
+              first ??= now();
+              chars += delta.length;
+              live.onToken();
+              read(delta);
+            });
+          } finally {
+            wait.stop();
+          }
+        } else {
+          const timeout = AbortSignal.timeout(config.ai.timeoutMs);
+          raw = await provider.solve(input, live ? AbortSignal.any([live.signal, timeout]) : timeout);
+        }
+        if (live?.signal.aborted) throw new SolveCancelled();
+        if (paid) {
+          const writing = first === null ? 0 : now() - first;
+          deps.monitor?.ai(provider.id, {
+            ok: true,
+            ms: now() - t0,
+            ...(first !== null ? { ttftMs: first - asked } : {}),
+            // tokens per second, a token taken as four characters (providers do not report them in a stream)
+            ...(writing >= 200 ? { speed: Math.round((chars / 4 / writing) * 10_000) / 10 } : {}),
+          });
+        }
+        return raw;
       } catch (e) {
+        if (live?.signal.aborted) throw new SolveCancelled();
         lastError = e;
-        const wait = attempt === 0 ? retryDelay(e) : null;
-        if (wait === null) break;
-        if (wait > 0) await sleep(wait);
+        const pause = n === 0 ? retryDelay(e) : null;
+        if (pause === null) break;
+        if (first !== null) live?.onReset();
+        if (pause > 0) await sleep(pause);
+        if (live?.signal.aborted) throw new SolveCancelled();
       }
     }
-    if (provider.id !== 'local') noteProviderFailure(provider, lastError);
+    if (paid) noteProviderFailure(provider, lastError);
     throw lastError;
+  }
+
+  /** `chosen`: the model was picked for this task, so the ordinary one may answer when it cannot. */
+  async function callProvider(provider: AiProvider, input: SolveInput, live?: LiveSink, chosen = false): Promise<RawSolution> {
+    try {
+      return await attempt(provider, input, live);
+    } catch (e) {
+      if (!chosen || !input.model || !chosenModelUnusable(e)) throw e;
+      // a single unreadable answer says nothing about the model; a refusal does
+      if ((e as ProviderError).kind !== 'bad_output') sidelined.set(`${provider.id}:${input.model}`, now() + SIDELINE_MS);
+      log.warn('the chosen model could not be used, asking the ordinary one', { provider: provider.id, model: input.model });
+      live?.onReset();
+      return attempt(provider, { ...input, model: null }, live);
+    }
   }
 
   /** The outcome of a real call that failed: into the measurements and into the journal (the kind and the status only, never the text of the person). */
@@ -211,7 +332,7 @@ export function createEngine(deps: EngineDeps): Engine {
     return null;
   }
 
-  async function solve(req: SolveRequest, ctx: SolveContext): Promise<SolveOutcome> {
+  function prepare(req: SolveRequest, ctx: SolveContext): SolveJob {
     const prefs = req.prefs;
     const warnings: string[] = [];
     const textbook = req.textbookId ? deps.getTextbook(req.textbookId) ?? null : null;
@@ -262,9 +383,21 @@ export function createEngine(deps: EngineDeps): Engine {
 
     const task: TaskInfo = { text, subject, grade, textbookId: textbook?.id ?? null, exerciseNumber: number, origin: req.origin, category };
 
-    // 3) variants to ask for, cache
+    // 3) model, variants to ask for, cache
     let used: AiProvider = provider;
     let model = pickModel(used, prefs.model, warnings);
+    // nobody picked a model: a proof or a long senior problem gets the stronger one, a very simple question the quicker one
+    let chosen = false;
+    let strong = false;
+    if (model === null && used.id !== 'local') {
+      const tier = tierFor(task, prefs);
+      const wanted = modelFor(config, used.id, tier);
+      if (wanted && (sidelined.get(`${used.id}:${wanted}`) ?? 0) <= now()) {
+        model = wanted;
+        chosen = true;
+        strong = tier === 'strong';
+      }
+    }
     // "…и выполните проверку" in the task text makes the check variant part of the answer whatever the switch says
     const wantsCheck = category === 'computational' && /провер(?:ку|ьте)/iu.test(text);
     const planPrefs = { ...prefs, autoCheck: prefs.autoCheck || wantsCheck };
@@ -273,76 +406,95 @@ export function createEngine(deps: EngineDeps): Engine {
       createHash('sha256').update(JSON.stringify([text.replace(/\s+/g, ' '), subject, grade, category, task.textbookId, number, p.id, m, pl.map((s) => s.kind), prefs.profile, prefs.detail, prefs.length, prefs.difficulty, prefs.style, prefs.userNote.trim()])).digest('hex');
     const key = keyFor(used, model, plan);
 
-    let core = used.id === 'local' ? undefined : cache.get(key);
-    let billable = false;
-    const fromCache = core !== undefined;
+    const cached = used.id === 'local' ? undefined : cache.get(key);
 
-    if (!core && used.id !== 'local' && ctx.quotaExceeded) {
+    if (!cached && used.id !== 'local' && ctx.quotaExceeded) {
       if (!localOk) throw new ApiError(429, 'quota_exceeded', 'Дневной лимит запросов к ИИ исчерпан и обновится завтра. Вычисления и уравнения встроенный решатель решает без ограничений.');
       warnings.push('Дневной лимит запросов к ИИ исчерпан, поэтому задание решено встроенным решателем.');
       used = local;
       model = null;
+      chosen = strong = false;
       plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
     }
+    const busy = (): ApiError => new ApiError(429, 'rate_limited', 'Сервер сейчас занят другими запросами. Повторите через несколько секунд.', { retryAfterSec: 5 });
+    if (!cached && used.id !== 'local' && inflight >= MAX_INFLIGHT) throw busy();
 
-    if (!core) {
-      if (inflight >= MAX_INFLIGHT && used.id !== 'local') throw new ApiError(429, 'rate_limited', 'Сервер сейчас занят другими запросами. Повторите через несколько секунд.', { retryAfterSec: 5 });
-      inflight++;
-      try {
-        let raw: RawSolution | undefined;
-        try {
-          raw = await callProvider(used, { task, textbook, plan, prefs, model });
-          billable = used.id !== 'local';
-        } catch (e) {
-          const mapped = mapError(e, used);
-          if (!mapped) throw e;
-          if (used.id !== 'local' && localOk && mapped.code !== 'unsupported_task') {
-            warnings.push(`${used.name} не ответил (${mapped.message}). Задание решено встроенным решателем.`);
-            used = local;
-            model = null;
-            plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
-            raw = await callProvider(used, { task, textbook, plan, prefs, model });
-          } else throw mapped;
-        }
-        core = finalize(raw, used, task, plan, prefs, localOk);
-      } finally {
-        inflight--;
-      }
-      if (used.id !== 'local') cache.set(key, core);
-    }
-
-    // 4) contribute the task text (opt-in) so that other students can find it by textbook + number
-    if (req.contribute && textbook && number && req.origin !== 'catalog' && text.length >= 8) {
-      try {
-        repos.exercises.upsert({ textbookId: textbook.id, number, subject, grade, text, source: req.origin === 'ocr' ? 'ocr' : 'user', voter: ctx.owner });
-      } catch (e) {
-        log.warn('contribute failed', { err: (e as Error).message });
-      }
-    }
-
-    const id = randomUUID();
-    const seen = new Map<string, number>();
-    const variants: SolutionVariant[] = core.variants.map((v) => {
-      const n = (seen.get(v.kind) ?? 0) + 1;
-      seen.set(v.kind, n);
-      return { id: `${id}-${v.kind}${n > 1 ? `-${n}` : ''}`, kind: v.kind, title: v.title ?? slotTitle(category, v.kind), body: v.body };
-    });
-    const result: SolveResult = {
-      id,
-      createdAt: new Date(now()).toISOString(),
-      task,
-      answer: core.answer,
-      variants,
-      provenance: core.provenance,
-      verification: core.verification,
-      exactMatch: exact,
-      similar: matches.similar,
-      externalLinks: prefs.externalSearch
-        ? buildExternalLinks({ text, subject, grade, textbook, exerciseNumber: number }, prefs.externalSources.length ? prefs.externalSources : DEFAULT_EXTERNAL_SOURCE_IDS, prefs.searchEngine)
-        : [],
-      warnings: [...new Set([...warnings, ...core.warnings])],
+    const meta: SolveMeta = {
+      provider: used.id,
+      providerName: used.name,
+      model: used.id === 'local' ? null : (cached?.provenance.model ?? model ?? used.info().defaultModel),
+      strong,
+      category,
+      plan: plan.map((slot) => ({ kind: slot.kind, title: slot.title })),
+      cached: cached !== undefined,
     };
-    return { result, billable: billable && !fromCache, cached: fromCache };
+
+    async function run(live?: LiveSink): Promise<SolveOutcome> {
+      let core = cached;
+      let billable = false;
+      const fromCache = core !== undefined;
+
+      if (!core) {
+        if (inflight >= MAX_INFLIGHT && used.id !== 'local') throw busy();
+        inflight++;
+        try {
+          let raw: RawSolution | undefined;
+          try {
+            raw = await callProvider(used, { task, textbook, plan, prefs, model }, live, chosen);
+            billable = used.id !== 'local';
+          } catch (e) {
+            const mapped = mapError(e, used);
+            if (!mapped) throw e;
+            if (used.id !== 'local' && localOk && mapped.code !== 'unsupported_task') {
+              warnings.push(`${used.name} не ответил (${mapped.message}). Задание решено встроенным решателем.`);
+              used = local;
+              plan = buildPlan(category, planPrefs, used.info().capabilities.maxVariants);
+              live?.onReset();
+              raw = await callProvider(used, { task, textbook, plan, prefs, model: null }, live);
+            } else throw mapped;
+          }
+          core = finalize(raw, used, task, plan, prefs, localOk);
+        } finally {
+          inflight--;
+        }
+        if (used.id !== 'local') cache.set(key, core);
+      }
+
+      // 4) contribute the task text (opt-in) so that other students can find it by textbook + number
+      if (req.contribute && textbook && number && req.origin !== 'catalog' && text.length >= 8) {
+        try {
+          repos.exercises.upsert({ textbookId: textbook.id, number, subject, grade, text, source: req.origin === 'ocr' ? 'ocr' : 'user', voter: ctx.owner });
+        } catch (e) {
+          log.warn('contribute failed', { err: (e as Error).message });
+        }
+      }
+
+      const id = randomUUID();
+      const seen = new Map<string, number>();
+      const variants: SolutionVariant[] = core.variants.map((v) => {
+        const n = (seen.get(v.kind) ?? 0) + 1;
+        seen.set(v.kind, n);
+        return { id: `${id}-${v.kind}${n > 1 ? `-${n}` : ''}`, kind: v.kind, title: v.title ?? slotTitle(category, v.kind), body: v.body };
+      });
+      const result: SolveResult = {
+        id,
+        createdAt: new Date(now()).toISOString(),
+        task,
+        answer: core.answer,
+        variants,
+        provenance: core.provenance,
+        verification: core.verification,
+        exactMatch: exact,
+        similar: matches.similar,
+        externalLinks: prefs.externalSearch
+          ? buildExternalLinks({ text, subject, grade, textbook, exerciseNumber: number }, prefs.externalSources.length ? prefs.externalSources : DEFAULT_EXTERNAL_SOURCE_IDS, prefs.searchEngine)
+          : [],
+        warnings: [...new Set([...warnings, ...core.warnings])],
+      };
+      return { result, billable: billable && !fromCache, cached: fromCache };
+    }
+
+    return { meta, run };
   }
 
   /** Verifies the answer independently where possible and builds the provenance label. */
@@ -401,7 +553,8 @@ export function createEngine(deps: EngineDeps): Engine {
     listProviders: () => deps.providers.map((p) => p.info()),
     defaultProviderId,
     getProvider: (id) => providers.get(id),
-    solve,
+    prepare,
+    solve: async (req, ctx) => prepare(req, ctx).run(),
   };
 }
 

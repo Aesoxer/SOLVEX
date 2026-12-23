@@ -6,6 +6,7 @@ import { mergePrefs } from '../shared/prefs.ts';
 import { isSubjectId } from '../shared/subjects.ts';
 import { THEORY_SUBJECTS, buildTheoryIndex, isTheorySubject } from '../shared/theory.ts';
 import type { AccessInfo, OwnerPanelHint } from '../shared/owner.ts';
+import { SolveCancelled } from './ai/engine.ts';
 import type { AppConfig, SolveResponse, SolveResult, Textbook } from '../shared/types.ts';
 import type { AppDeps } from './app.ts';
 import { randomBytes } from 'node:crypto';
@@ -14,7 +15,7 @@ import { OWNER_COOKIE, OWNER_COOKIE_OPTS, hashAccessKey, normalizeAccessKey, own
 import type { RedeemFail } from './repo.ts';
 import { registerOwnerRoutes } from './routes.owner.ts';
 import type { Ctx, RateLimiter, Router } from './http.ts';
-import { ApiError, RawReply, badRequest, conflict, forbidden, notFound, storageDown } from './http.ts';
+import { ApiError, RawReply, StreamReply, badRequest, conflict, forbidden, notFound, storageDown } from './http.ts';
 
 const HISTORY_KEEP = 500;
 const RECENT_PER_OWNER = 20;
@@ -204,6 +205,17 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
   }, { rate: { key: 'lookup', max: 40, windowMs: 60_000 } });
 
   // ── solving ──────────────────────────────────────────────────────────────
+  /** A finished solution: kept for "save to history", and written to the account's history when asked for. */
+  const keep = (c: Ctx, owner: string, result: SolveResult, save: boolean): boolean => {
+    remember(owner, result);
+    // while the copy outside the server cannot be reached an entry would be written to a database that is thrown away: say "not saved", never pretend
+    if (!c.user || !save || d.storage?.blocked()) return false;
+    repos.history.insert(c.user.id, result, false);
+    repos.history.prune(c.user.id, HISTORY_KEEP);
+    return true;
+  };
+  const solveRate = { key: 'solve', max: L.solvePerMin, windowMs: 60_000, perUser: true };
+
   r.post('/api/solve', async (c): Promise<SolveResponse> => {
     const body = await c.body(solveBody);
     const owner = ownerOf(c);
@@ -212,16 +224,59 @@ export function registerRoutes(r: Router, d: RouteDeps): void {
     const limit = dailyLimit(c);
     const outcome = await engine.solve({ ...body, prefs: mergePrefs(body.prefs) }, { owner, quotaExceeded: used >= limit });
     const usedNow = outcome.billable ? repos.usage.increment(owner, 'solve', day) : used;
-    remember(owner, outcome.result);
-    let saved = false;
-    // while the copy outside the server cannot be reached an entry would be written to a database that is thrown away: say "not saved", never pretend
-    if (c.user && body.save && !d.storage?.blocked()) {
-      repos.history.insert(c.user.id, outcome.result, false);
-      repos.history.prune(c.user.id, HISTORY_KEEP);
-      saved = true;
-    }
+    const saved = keep(c, owner, outcome.result, body.save === true);
     return { result: outcome.result, saved, usage: { day, used: usedNow, limit } };
-  }, { auth: 'optional', rate: { key: 'solve', max: L.solvePerMin, windowMs: 60_000, perUser: true } });
+  }, { auth: 'optional', rate: solveRate });
+
+  /**
+   * The same solution, sent while it is being written: "meta" first, then "delta" (and "reset" when what was shown is taken
+   * back), and at the end "result" (the SolveResponse) or "error". A request that cannot be accepted is answered with the
+   * usual JSON error before the stream begins.
+   */
+  r.post('/api/solve/stream', async (c) => {
+    const body = await c.body(solveBody);
+    const owner = ownerOf(c);
+    const day = today();
+    const used = repos.usage.get(owner, 'solve', day);
+    const limit = dailyLimit(c);
+    const job = engine.prepare({ ...body, prefs: mergePrefs(body.prefs) }, { owner, quotaExceeded: used >= limit });
+    return new StreamReply(async (events, signal) => {
+      let usedNow = used;
+      let charged = false;
+      let asked = false;
+      // one solution counts once, from the first words of the model (or from a stop while it was still thinking)
+      const charge = (): void => {
+        if (charged) return;
+        charged = true;
+        usedNow = repos.usage.increment(owner, 'solve', day);
+      };
+      events.send('meta', job.meta);
+      try {
+        const outcome = await job.run({
+          signal,
+          onRequest: () => {
+            asked = true;
+          },
+          onToken: charge,
+          onUpdate: (u) => events.send('delta', u),
+          onReset: () => events.send('reset', {}),
+        });
+        if (outcome.billable) charge();
+        if (signal.aborted) return;
+        const saved = keep(c, owner, outcome.result, body.save === true);
+        events.send('result', { result: outcome.result, saved, usage: { day, used: usedNow, limit } } satisfies SolveResponse);
+      } catch (e) {
+        if (e instanceof SolveCancelled || signal.aborted) {
+          if (asked) charge();
+          return;
+        }
+        const err = e instanceof ApiError ? e : new ApiError(500, 'internal', 'Внутренняя ошибка сервера');
+        if (!(e instanceof ApiError)) log.error('unhandled error', { path: '/api/solve/stream', err: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+        if (err.status >= 500) repos.errors.note('api', err.code, err.message, 'POST /api/solve/stream');
+        events.send('error', { status: err.status, code: err.code, message: err.message, ...(err.retryAfterSec ? { retryAfterSec: err.retryAfterSec } : {}) });
+      }
+    });
+  }, { auth: 'optional', rate: solveRate });
 
   r.post('/api/ocr', async (c) => {
     const b = await c.body(ocrRequestSchema);

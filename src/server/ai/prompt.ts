@@ -1,5 +1,6 @@
-import type { AiPrefs } from '../../shared/types.ts';
+import type { AiPrefs, TaskInfo } from '../../shared/types.ts';
 import { subjectById } from '../../shared/subjects.ts';
+import { PROOF } from './route.ts';
 import type { SolveInput } from './types.ts';
 
 const PROFILE_TEXT: Record<AiPrefs['profile'], string> = {
@@ -41,9 +42,35 @@ export const SYSTEM_PROMPT = `Ты — репетитор SOLVEX и помога
 7. Если для какого-то из запрошенных вариантов настоящего отличающегося способа не существует (например, нет второго метода решения), НЕ придумывай его — просто не включай этот вариант.
 8. Для письменных работ (сочинение, письмо, изложение) пиши так, как написал бы ученик этого класса: без слишком взрослых оборотов и без фактических ошибок.
 9. Перед ответом проверь вычисления. В "self_check" честно укажи: "ok" — проверил и уверен, "doubt" — есть сомнения (опиши какие), "error" — нашёл у себя ошибку.
+10. Если дано указание «Оформление», выполняй его в вариантах с решением: его заголовки пиши жирным (**Дано:**, **Решение:**, **Ответ:** …), каждый с новой строки. Решай по-школьному: так, как это должно быть записано в тетради.
 
 Формат ответа — ТОЛЬКО один JSON-объект, без текста вокруг и без обрамления \`\`\`:
-{"answer": "краткий итоговый ответ в одну строку (или null, если у задания нет короткого ответа)", "variants": [{"kind": "...", "title": "...", "body": "..."}], "self_check": {"verdict": "ok|doubt|error", "note": "..."}, "warnings": ["..."]}`;
+{"variants": [{"kind": "...", "title": "...", "body": "..."}], "answer": "краткий итоговый ответ в одну строку (или null, если у задания нет короткого ответа)", "self_check": {"verdict": "ok|doubt|error", "note": "..."}, "warnings": ["..."]}
+Пиши поля именно в этом порядке: сначала решение в variants, потом ответ, выписанный из него.`;
+
+const EXPRESSION = /(уравнени|неравенств|вычисл|упрост|преобраз|разложи|сократи|значение\s+выражени|реши(?:те)?\s+пример)/iu;
+const QUESTION = /(найд|найти|сколько|определи|чему\s+рав|вычисли(?:те)?\s+(?:площад|периметр|объ[её]м|скорост|масс|сил|работ|мощност|плотност|длин))/iu;
+
+/** How a solution is written down at school, for the tasks that have such a form (mathematics and the sciences). */
+export function layoutHint(task: Pick<TaskInfo, 'text' | 'subject' | 'grade' | 'category'>): string | null {
+  if (task.category !== 'computational' || task.subject === 'informatics') return null;
+  const { text } = task;
+  const short = ' В варианте «Кратко для тетради» — те же заголовки, но без пояснений.';
+  if (PROOF.test(text)) {
+    return `Это задача на доказательство. Оформи подробное решение так: «**Дано:**» …, «**Доказать:**» …, затем «**Доказательство:**» по шагам, и после каждого утверждения укажи, на что оно опирается (определение, свойство, признак, теорема). В конце — «Что и требовалось доказать».${short}`;
+  }
+  const words = text.match(/[а-яё]{3,}/giu)?.length ?? 0;
+  // an equation or an expression: nothing to write under "given"
+  if ((EXPRESSION.test(text) && !/сколько|задач/iu.test(text)) || words <= 1) return `Оформи так: «**Решение:**» — преобразования по шагам, каждое с новой строки, затем «**Ответ:**» ….${short}`;
+  if (!QUESTION.test(text) || words < 5) return null;
+  if (task.grade !== null && task.grade <= 4) {
+    return 'Это начальная школа: краткая запись условия, затем решение по действиям («1) …», «2) …») с коротким пояснением к каждому, без уравнений с x, в конце «**Ответ:**» ….';
+  }
+  if (task.subject === 'physics') {
+    return `Это задача по физике. Оформи так: «**Дано:**» (величины с обозначениями и единицами), «**СИ:**» (переведи единицы; если переводить нечего, пропусти этот пункт), «**Найти:**», «**Решение:**» (сначала формулы, потом числа с единицами), «**Ответ:**» ….${short}`;
+  }
+  return `Оформи так: «**Дано:**», «**Найти:**», «**Решение:**» по шагам, «**Ответ:**» ….${short}`;
+}
 
 /** Prevents the task text from closing the <task> tag. */
 const fence = (s: string): string => s.replace(/<\/?\s*task/gi, (m) => m.replace('<', '‹'));
@@ -63,6 +90,8 @@ export function buildSolvePrompt(input: SolveInput): { system: string; user: str
   lines.push(`Подробность: ${DETAIL_TEXT[prefs.detail]}; длина: ${LENGTH_TEXT[prefs.length]}; ${STYLE_TEXT[prefs.style]}; ${DIFFICULTY_TEXT[prefs.difficulty]}.`);
   const note = prefs.userNote.trim();
   if (note) lines.push(`Пожелание ученика (учти, если оно не противоречит правилам выше): ${fence(note).slice(0, 400)}`);
+  const layout = layoutHint(task);
+  if (layout) lines.push(`Оформление: ${layout}`);
   lines.push('', 'Нужные варианты, строго в этом порядке (значение "kind" копируй как есть):');
   plan.forEach((s, i) => lines.push(`${i + 1}. kind="${s.kind}" — «${s.title}»: ${s.hint}`));
   lines.push('', 'Задание:', '<task>', fence(task.text.trim()), '</task>');

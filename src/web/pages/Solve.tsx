@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { applyUpdate, emptyDraft } from '../../shared/live.ts';
+import type { SolveMeta } from '../../shared/live.ts';
 import { SUBJECTS } from '../../shared/subjects.ts';
 import { SUBJECT_IDS } from '../../shared/types.ts';
 import type { ExerciseMatch, SubjectId, TaskOrigin, Textbook } from '../../shared/types.ts';
@@ -16,8 +18,10 @@ import { aiPrefs, env, getSetting, isOn, resolveProvider, useSetting } from '../
 import { toast } from '../store/toast.ts';
 import { Cover } from '../ui/Cover.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, DotLoader, Empty, Group, Label, Notice, Page, Row, SelectBox, Segmented, Sheet, TextArea, TextField } from '../ui/kit.tsx';
+import { Button, Empty, Group, Label, Notice, Page, Row, SelectBox, Segmented, Sheet, TextArea, TextField } from '../ui/kit.tsx';
 import { MatchList } from './Book.tsx';
+import { LiveSolution } from './SolveLive.tsx';
+import type { LiveRun } from './SolveLive.tsx';
 
 const LAST_SUBJECT = 'solvex.lastSubject';
 const isSubject = (v: string | null | undefined): v is SubjectId => !!v && (SUBJECT_IDS as readonly string[]).includes(v);
@@ -63,6 +67,7 @@ export function SolvePage() {
   const usage = useStore(session, (s) => s.usage);
   const loggedIn = useStore(env, (e) => e.loggedIn);
   const defMode = useSetting<string>('search.defaultMode');
+  const hideAnswer = useSetting<boolean>('study.hideAnswer');
   const defGrade = useSetting<string>('study.grade');
   const q = loc.query;
 
@@ -77,7 +82,7 @@ export function SolvePage() {
   const [textbookId, setTextbookId] = useState<string | null>(d?.textbookId ?? q.get('textbook'));
   const [number, setNumber] = useState(d?.exerciseNumber ?? q.get('number') ?? '');
   const [origin, setOrigin] = useState<TaskOrigin>(d?.origin ?? 'manual');
-  const [busy, setBusy] = useState(false);
+  const [run, setRun] = useState<LiveRun | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [look, setLook] = useState<ExerciseMatch[] | null>(null);
@@ -139,15 +144,47 @@ export function SolvePage() {
       return;
     }
     setError(null);
-    setBusy(true);
     const c = new AbortController();
     ctl.current = c;
     const same = scopeGuard();
+    const base = { task: t, subject, grade: grade ? Number(grade) : null };
+    let meta: SolveMeta | null = null;
+    let draft = emptyDraft();
+    let cursor: LiveRun['cursor'] = null;
+    const show = (ended: LiveRun['ended'], why: string | null = null): void => setRun({ ...base, meta, draft, cursor, ended, error: why });
+    // about a dozen repaints a second are plenty for reading, and each one lays the text out again
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const later = (): void => {
+      pending ??= setTimeout(() => {
+        pending = undefined;
+        if (!c.signal.aborted) show(null);
+      }, 80);
+    };
+    /** what was written stays on the screen after a stop or a break, unless answers are set to be hidden */
+    const worthKeeping = (): boolean => getSetting('study.hideAnswer') !== true && (draft.answer.trim() !== '' || draft.variants.some((v) => v.body.trim() !== ''));
+    show(null);
+    window.scrollTo(0, 0);
     try {
       const provider = resolveProvider(config, String(getSetting('ai.provider')));
       const save = loggedIn && getSetting('privacy.saveHistory') === true && getSetting('privacy.syncHistory') === true;
-      const res = await api.solve(
-        { text: t, subject, grade: grade ? Number(grade) : null, textbookId, exerciseNumber: number.trim() || null, origin, taskType: 'auto', prefs: aiPrefs(provider), contribute: isOn('privacy.contribute') && !!textbookId && !!number.trim(), ...(save ? { save: true } : {}) },
+      const res = await api.solveStream(
+        { text: t, subject, grade: base.grade, textbookId, exerciseNumber: number.trim() || null, origin, taskType: 'auto', prefs: aiPrefs(provider), contribute: isOn('privacy.contribute') && !!textbookId && !!number.trim(), ...(save ? { save: true } : {}) },
+        {
+          onMeta: (m) => {
+            meta = m;
+            if (!c.signal.aborted) show(null);
+          },
+          onDelta: (u) => {
+            draft = applyUpdate(draft, u);
+            cursor = u.f === 'answer' ? 'answer' : u.i;
+            later();
+          },
+          onReset: () => {
+            draft = emptyDraft();
+            cursor = null;
+            later();
+          },
+        },
         c.signal,
       );
       session.set((s) => ({ ...s, usage: res.usage }));
@@ -160,65 +197,74 @@ export function SolvePage() {
       }
       navigate(`/result/${res.result.id}`);
     } catch (e) {
-      if (!c.signal.aborted) setError(humanError(e));
+      if (c.signal.aborted) {
+        // «Стоп»: a stop before the first words simply goes back to the form
+        if (worthKeeping()) show('stopped');
+        else setRun(null);
+        // the server counts a question that reached the model, so the counter on the screen is read again
+        api.usage().then((usage) => session.set((s) => ({ ...s, usage }))).catch(() => undefined);
+      } else if (worthKeeping()) show('failed', humanError(e));
+      else {
+        setRun(null);
+        setError(humanError(e));
+      }
     } finally {
-      setBusy(false);
+      clearTimeout(pending);
     }
   };
 
   const limitText = usage && usage.limit > 0 ? `Сегодня решено с ИИ: ${usage.used} из ${usage.limit}` : null;
 
   return (
-    <Page title="Решить" back>
-      <Segmented label="Способ ввода" value={mode} onChange={(v) => setMode(v as typeof mode)} options={[{ value: 'text', label: 'Текст' }, { value: 'number', label: 'Номер' }, { value: 'photo', label: 'Фото' }]} />
-
-      {mode === 'photo' ? (
-        <Empty icon="camera" title="Сфотографируйте задание" text="Снимок распознаётся на сервере, текст можно поправить перед решением." action={<Button size="lg" icon="camera" onClick={() => navigate(`/scan${textbookId ? `?textbook=${encodeURIComponent(textbookId)}` : ''}`)}>Открыть камеру</Button>} />
+    <Page title={run ? 'Решение' : 'Решить'} back>
+      {run ? (
+        <LiveSolution run={run} hideAnswer={hideAnswer} onStop={() => ctl.current?.abort()} onRetry={() => void submit()} onEdit={() => setRun(null)} />
       ) : (
         <>
-          <section>
-            <Label>Предмет</Label>
-            <SubjectChips value={subject} onChange={setSubject} />
-          </section>
+        <Segmented label="Способ ввода" value={mode} onChange={(v) => setMode(v as typeof mode)} options={[{ value: 'text', label: 'Текст' }, { value: 'number', label: 'Номер' }, { value: 'photo', label: 'Фото' }]} />
 
-          <Group>
-            <Row icon="book" title="Учебник" value={book ? <span className="clamp-1">{book.title}</span> : textbookId ? '…' : 'не выбран'} onClick={() => setPicker(true)} chevron />
-            <div className="row">
-              <span className="row-title">Класс</span>
-              <SelectBox label="Класс" options={GRADES} value={grade} onChange={setGrade} />
+        {mode === 'photo' ? (
+          <Empty icon="camera" title="Сфотографируйте задание" text="Снимок распознаётся на сервере, текст можно поправить перед решением." action={<Button size="lg" icon="camera" onClick={() => navigate(`/scan${textbookId ? `?textbook=${encodeURIComponent(textbookId)}` : ''}`)}>Открыть камеру</Button>} />
+        ) : (
+          <>
+            <section>
+              <Label>Предмет</Label>
+              <SubjectChips value={subject} onChange={setSubject} />
+            </section>
+
+            <Group>
+              <Row icon="book" title="Учебник" value={book ? <span className="clamp-1">{book.title}</span> : textbookId ? '…' : 'не выбран'} onClick={() => setPicker(true)} chevron />
+              <div className="row">
+                <span className="row-title">Класс</span>
+                <SelectBox label="Класс" options={GRADES} value={grade} onChange={setGrade} />
+              </div>
+            </Group>
+
+            {mode === 'number' || textbookId ? (
+              <form className="numform" onSubmit={(e) => { e.preventDefault(); if (mode === 'number') void find(); }}>
+                <TextField aria-label="Номер упражнения" label="Номер упражнения" placeholder="123 или 4.15" maxLength={24} value={number} onChange={(e) => { setNumber(e.target.value); setLook(null); }} />
+                {mode === 'number' ? <Button type="submit" size="lg" icon="search" loading={looking} disabled={!textbookId || !number.trim()}>Найти</Button> : null}
+              </form>
+            ) : null}
+            {mode === 'number' && !textbookId ? <Notice kind="info">Для поиска по номеру выберите учебник.</Notice> : null}
+            {mode === 'number' && look && look.length > 0 ? <MatchList matches={look} onUse={useMatch} /> : null}
+            {mode === 'number' && look && look.length === 0 ? <Notice kind="warn">Задания №{number.trim()} из этого учебника в базе нет. Введите условие вручную: так вы поможете и другим.</Notice> : null}
+
+            <div className="field-wrap">
+              <TextArea label="Условие" placeholder="Например: Решите уравнение 2x + 6 = 14" rows={6} value={text} maxLength={max} onChange={(e) => { setText(e.target.value); if (origin === 'catalog') setOrigin('manual'); }} hint={`${text.length} из ${max}${origin === 'ocr' ? ' · текст с фото' : origin === 'catalog' ? ' · из базы' : ''}`} />
+              <div className="field-tools">
+                <button type="button" className="link-btn" onClick={() => void paste()}>Вставить</button>
+                {text ? <button type="button" className="link-btn" onClick={() => { setText(''); setOrigin('manual'); }}>Очистить</button> : null}
+              </div>
             </div>
-          </Group>
 
-          {mode === 'number' || textbookId ? (
-            <form className="numform" onSubmit={(e) => { e.preventDefault(); if (mode === 'number') void find(); }}>
-              <TextField aria-label="Номер упражнения" label="Номер упражнения" placeholder="123 или 4.15" maxLength={24} value={number} onChange={(e) => { setNumber(e.target.value); setLook(null); }} />
-              {mode === 'number' ? <Button type="submit" size="lg" icon="search" loading={looking} disabled={!textbookId || !number.trim()}>Найти</Button> : null}
-            </form>
-          ) : null}
-          {mode === 'number' && !textbookId ? <Notice kind="info">Для поиска по номеру выберите учебник.</Notice> : null}
-          {mode === 'number' && look && look.length > 0 ? <MatchList matches={look} onUse={useMatch} /> : null}
-          {mode === 'number' && look && look.length === 0 ? <Notice kind="warn">Задания №{number.trim()} из этого учебника в базе нет. Введите условие вручную: так вы поможете и другим.</Notice> : null}
+            {error ? <Notice kind="error">{error}</Notice> : null}
 
-          <div className="field-wrap">
-            <TextArea label="Условие" placeholder="Например: Решите уравнение 2x + 6 = 14" rows={6} value={text} maxLength={max} onChange={(e) => { setText(e.target.value); if (origin === 'catalog') setOrigin('manual'); }} hint={`${text.length} из ${max}${origin === 'ocr' ? ' · текст с фото' : origin === 'catalog' ? ' · из базы' : ''}`} />
-            <div className="field-tools">
-              <button type="button" className="link-btn" onClick={() => void paste()}>Вставить</button>
-              {text ? <button type="button" className="link-btn" onClick={() => { setText(''); setOrigin('manual'); }}>Очистить</button> : null}
-            </div>
-          </div>
-
-          {error ? <Notice kind="error">{error}</Notice> : null}
-
-          {busy ? (
-            <div className="solving">
-              <DotLoader text="Решаю…" />
-              <Button variant="ghost" onClick={() => ctl.current?.abort()}>Отмена</Button>
-            </div>
-          ) : (
             <Button size="lg" full icon="sparkles" disabled={text.trim().length < 2} onClick={() => void submit()}>Решить</Button>
-          )}
-          {limitText ? <p className="hint center">{limitText}</p> : null}
-          {config && !config.providers.some((p) => p.available && p.capabilities.general) ? <p className="hint center">ИИ не подключён: считаю встроенным решателем. Он умеет линейные и квадратные уравнения, дроби и проценты.</p> : null}
+            {limitText ? <p className="hint center">{limitText}</p> : null}
+            {config && !config.providers.some((p) => p.available && p.capabilities.general) ? <p className="hint center">ИИ не подключён: считаю встроенным решателем. Он умеет линейные и квадратные уравнения, дроби и проценты.</p> : null}
+          </>
+        )}
         </>
       )}
       <BookPicker open={picker} onClose={() => setPicker(false)} onPick={pickBook} />

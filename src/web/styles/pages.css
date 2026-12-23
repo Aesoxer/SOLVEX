@@ -678,6 +678,31 @@
   background: var(--surface);
   border-radius: var(--r);
 }
+
+/* ── a solution being written ──────────────────────────────────────────── */
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  overflow-wrap: anywhere;
+}
+/* «Стоп» stays within reach of the thumb while the text runs on (above the fade that the bottom bar casts) */
+.live-bar {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 22px);
+  z-index: 51;
+  display: flex;
+  justify-content: center;
+}
+.live-bar > div {
+  display: flex;
+  gap: var(--s2);
+  padding: 5px;
+  border-radius: 999px;
+}
+[data-nav='side'] .live-bar {
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
 .viewfinder {
   position: relative;
   display: grid;

@@ -60,6 +60,8 @@ function shutdown(signal: string): void {
     ctx?.close();
     process.exit(0);
   };
+  // an answer that is still being written would keep the server open, and the last copy of the data waits for it to close
+  ctx?.app.stopStreams();
   server.close(() => void finish());
   server.closeIdleConnections();
 }

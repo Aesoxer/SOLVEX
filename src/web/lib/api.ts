@@ -1,4 +1,6 @@
 import type { CatalogPage } from '../../shared/catalogSearch.ts';
+import type { LiveUpdate, SolveMeta } from '../../shared/live.ts';
+import { createSseParser } from '../../shared/sse.ts';
 import type { AccessInfo, OwnerAccountState, OwnerKeyItem, OwnerLogItem, OwnerPanelHint, OwnerStats, OwnerStatus, OwnerUserItem, StorageSnapshotReply } from '../../shared/owner.ts';
 import type { TheoryHit, TheorySet, TheorySummary } from '../../shared/theory.ts';
 import type { AppConfig, ApiErrorBody, ExerciseMatch, HistoryItem, OcrResult, SessionInfo, SolveRequest, SolveResponse, Textbook, UsageInfo, UserPublic } from '../../shared/types.ts';
@@ -42,11 +44,69 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
   } catch {
     /* not JSON */
   }
-  if (!res.ok) {
-    const err = (data as ApiErrorBody | null)?.error;
-    throw new ApiFail(res.status, err?.code ?? 'internal', err?.message ?? `Ошибка сервера (${res.status})`, err?.retryAfterSec, err?.details);
-  }
+  if (!res.ok) throw apiFail(res.status, data);
   return data as T;
+}
+
+function apiFail(status: number, data: unknown): ApiFail {
+  const err = (data as ApiErrorBody | null)?.error;
+  return new ApiFail(status, err?.code ?? 'internal', err?.message ?? `Ошибка сервера (${status})`, err?.retryAfterSec, err?.details);
+}
+
+export interface SolveStreamHandlers {
+  onMeta?: (m: SolveMeta) => void;
+  onDelta?: (u: LiveUpdate) => void;
+  /** what was shown is no longer right (the model is asked again): start over */
+  onReset?: () => void;
+}
+
+/** The server sends at least a comment every 15 seconds: a longer silence means the connection is gone. */
+const QUIET_MS = 60_000;
+
+async function readSolveStream(body: ReadableStream<Uint8Array>, on: SolveStreamHandlers): Promise<SolveResponse> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const got: { result?: SolveResponse; error?: ApiFail } = {};
+  const sse = createSseParser(({ event, data }) => {
+    let v: unknown;
+    try {
+      v = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (event === 'meta') on.onMeta?.(v as SolveMeta);
+    else if (event === 'delta') on.onDelta?.(v as LiveUpdate);
+    else if (event === 'reset') on.onReset?.();
+    else if (event === 'result') got.result = v as SolveResponse;
+    else if (event === 'error') {
+      const e = v as { status?: number; code?: ApiErrorBody['error']['code']; message?: string; retryAfterSec?: number };
+      got.error = new ApiFail(e.status ?? 500, e.code ?? 'internal', e.message ?? 'Ошибка сервера', e.retryAfterSec);
+    }
+  });
+  let quiet = false;
+  let watch: ReturnType<typeof setTimeout> | undefined;
+  try {
+    for (;;) {
+      clearTimeout(watch);
+      // the result (or the error) is the last thing the server says: the stream then ends by itself, and is given a moment to
+      watch = setTimeout(() => {
+        quiet = true;
+        reader.cancel().catch(() => undefined);
+      }, got.result || got.error ? 2000 : QUIET_MS);
+      const { done, value } = await reader.read();
+      if (done) break;
+      sse.push(decoder.decode(value, { stream: true }));
+    }
+    sse.end();
+  } catch (e) {
+    // a stop is the caller's business; anything else is a connection that broke off
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+  } finally {
+    clearTimeout(watch);
+  }
+  if (got.result) return got.result;
+  if (got.error) throw got.error;
+  throw new ApiFail(502, 'internal', quiet ? 'Сервер молчит дольше минуты: связь, похоже, прервалась. Попробуйте ещё раз.' : 'Связь прервалась, пока писался ответ. Попробуйте ещё раз.');
 }
 
 export interface CatalogParams {
@@ -135,6 +195,21 @@ export const api = {
   },
 
   solve: (req: SolveRequest & { save?: boolean }, signal?: AbortSignal) => call<SolveResponse>('POST', '/api/solve', req, signal),
+  /** The same, but the answer arrives while it is being written. The promise still gives the finished result. */
+  solveStream: async (req: SolveRequest & { save?: boolean }, on: SolveStreamHandlers, signal?: AbortSignal): Promise<SolveResponse> => {
+    const res = await fetch('/api/solve/stream', {
+      method: 'POST',
+      headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', 'X-Requested-With': 'solvex' },
+      body: JSON.stringify(req),
+      credentials: 'same-origin',
+      ...(signal ? { signal } : {}),
+    });
+    // a server that has not been updated yet has no such address
+    if (res.status === 404) return api.solve(req, signal);
+    if (!res.ok) throw apiFail(res.status, await res.json().catch(() => null));
+    if (!res.body || !(res.headers.get('content-type') ?? '').includes('text/event-stream')) return (await res.json()) as SolveResponse;
+    return readSolveStream(res.body, on);
+  },
   ocr: (body: { image: string; mime: string; engine: 'auto' | 'tesseract' | 'vision'; provider?: string | null; model?: string | null }, signal?: AbortSignal) => call<OcrResult>('POST', '/api/ocr', body, signal),
 
   history: (o: { q?: string; favorite?: boolean; limit?: number; offset?: number }) => {

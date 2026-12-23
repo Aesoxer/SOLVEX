@@ -14,6 +14,9 @@ export interface ProviderConfig {
   extraBody?: Record<string, unknown>;
   /** Cloudflare only: the account whose Workers AI is used (empty = found out from the token on the first request) */
   accountId?: string;
+  /** a model for hard tasks and one for simple ones; null or absent = the ordinary model does them too (see ai/route.ts) */
+  strongModel?: string | null;
+  fastModel?: string | null;
 }
 
 export interface StorageConfig {
@@ -150,6 +153,15 @@ export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
 /** Workers AI: the default is a model that Cloudflare lists as available on the Free plan and that reads photos; the others are one tap away in the settings */
 export const CLOUDFLARE_DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const CLOUDFLARE_MODELS = [CLOUDFLARE_DEFAULT_MODEL, '@cf/qwen/qwen3.8-27b', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'];
+/** For proofs and other hard tasks: it reasons before it answers (about 2.5 times the allowance of the default model per answer) */
+export const CLOUDFLARE_STRONG_MODEL = '@cf/openai/gpt-oss-120b';
+
+/** A model for one kind of task: unset = the given default, "off" = none (the ordinary model does it). */
+const tierModel = (v: string | undefined, d: string | null): string | null => {
+  const t = (v ?? '').trim();
+  if (t === '') return d;
+  return /^(off|none|false|0)$/i.test(t) ? null : t;
+};
 
 /** STORAGE_* variables. The provider is chosen by what is set: a namespace id means Cloudflare KV, a folder means files; STORAGE_PROVIDER says it outright. */
 export function storageConfig(env: Record<string, string | undefined>): StorageConfig {
@@ -183,6 +195,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const groqModels = list(env.GROQ_MODELS);
   const geminiModels = list(env.GEMINI_MODELS);
   const cloudflareModels = list(env.CLOUDFLARE_MODELS);
+  // the stronger model is chosen by itself only when it is among the models the operator allows
+  const cloudflareStrong = !cloudflareModels.length || cloudflareModels.includes(CLOUDFLARE_STRONG_MODEL) ? CLOUDFLARE_STRONG_MODEL : null;
 
   // Qwen on Groq: "hidden" keeps the chain of thought out of the answer; "none" answers at once (cheap, and it fits the free
   // token limits). An unset variable means this default, an empty one means "do not send the field".
@@ -243,6 +257,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         jsonMode: bool(env.GROQ_JSON_MODE, true),
         maxOutputTokens: env.GROQ_MAX_OUTPUT_TOKENS ? int(env.GROQ_MAX_OUTPUT_TOKENS, 4000, 256, 32000) : null,
         extraBody: groqExtra,
+        strongModel: tierModel(env.GROQ_STRONG_MODEL, null),
+        fastModel: tierModel(env.GROQ_FAST_MODEL, null),
       },
       gemini: {
         apiKey: env.GEMINI_API_KEY ?? '',
@@ -253,6 +269,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         jsonMode: bool(env.GEMINI_JSON_MODE, true),
         // Gemini models think before they answer and the thinking counts against the limit, so the answer gets more room
         maxOutputTokens: int(env.GEMINI_MAX_OUTPUT_TOKENS, 8000, 256, 32000),
+        strongModel: tierModel(env.GEMINI_STRONG_MODEL, null),
+        fastModel: tierModel(env.GEMINI_FAST_MODEL, null),
       },
       cloudflare: {
         // the same names Cloudflare's own tools (wrangler) read
@@ -268,6 +286,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         maxOutputTokens: int(env.CLOUDFLARE_MAX_OUTPUT_TOKENS, 6000, 256, 32000),
         // Qwen only: answer at once instead of thinking first (cheaper and faster; the free allowance is counted in tokens)
         extraBody: bool(env.CLOUDFLARE_THINKING, false) ? {} : { chat_template_kwargs: { enable_thinking: false } },
+        strongModel: tierModel(env.CLOUDFLARE_STRONG_MODEL, cloudflareStrong),
+        fastModel: tierModel(env.CLOUDFLARE_FAST_MODEL, null),
       },
       anthropic: {
         apiKey: env.ANTHROPIC_API_KEY ?? '',
@@ -276,6 +296,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         defaultModel: env.ANTHROPIC_DEFAULT_MODEL || anthropicModels[0] || 'claude-sonnet-5-5',
         vision: true,
         jsonMode: false,
+        strongModel: tierModel(env.ANTHROPIC_STRONG_MODEL, null),
+        fastModel: tierModel(env.ANTHROPIC_FAST_MODEL, null),
       },
       openai: {
         apiKey: env.OPENAI_API_KEY ?? '',
@@ -284,6 +306,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         defaultModel: env.OPENAI_DEFAULT_MODEL || openaiModels[0] || null,
         vision: bool(env.OPENAI_VISION, false),
         jsonMode: bool(env.OPENAI_JSON_MODE, true),
+        strongModel: tierModel(env.OPENAI_STRONG_MODEL, null),
+        fastModel: tierModel(env.OPENAI_FAST_MODEL, null),
       },
       tesseractPath: env.TESSERACT_PATH || 'tesseract',
     },

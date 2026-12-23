@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app, starts it with a FAKE cover source and a throw-away database, runs the browser checks, stops it.
 #
-#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner + owner-bound + storage + accounts
+#   bash e2e/run.sh                 smoke + motion + graph + theory + lab + owner + owner-bound + storage + accounts + stream
 #   bash e2e/run.sh smoke graph     only the named ones
 #   E2E_PORT=3100 SHOTS=./shots bash e2e/run.sh
 #
@@ -15,7 +15,7 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound storage accounts)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound storage accounts stream)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 
@@ -30,7 +30,8 @@ SERVER=$!
 SERVER2=""
 SERVER3=""
 SERVER4=""
-trap 'kill $SERVER $SERVER2 $SERVER3 $SERVER4 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
+SERVER5=""
+trap 'kill $SERVER $SERVER2 $SERVER3 $SERVER4 $SERVER5 2>/dev/null; cp "$TMP/server.log" "$SHOTS/server.log" 2>/dev/null; rm -rf "$TMP"' EXIT
 
 for _ in $(seq 1 60); do
   curl -sf "$BASE/api/config" >/dev/null && break
@@ -87,6 +88,23 @@ if [[ " ${SUITES[*]} " == *" accounts "* ]]; then
   for _ in $(seq 1 60); do
     curl -sf "$BASE_ACCOUNTS/api/config" >/dev/null && break
     kill -0 $SERVER4 2>/dev/null || { echo "the accounts server did not start:"; cat "$TMP/server-accounts.log"; exit 1; }
+    sleep 0.25
+  done
+fi
+
+# the answer while it is being written: the AI of this server is a stand-in that the suite starts itself (e2e/stream.mjs)
+if [[ " ${SUITES[*]} " == *" stream "* ]]; then
+  STREAM_PORT=$((PORT + 4))
+  export BASE_STREAM="http://127.0.0.1:${STREAM_PORT}"
+  export MOCK_AI_PORT=$((PORT + 5))
+  NODE_ENV=production COOKIE_SECURE=false PORT="$STREAM_PORT" HOST=127.0.0.1 LOG_LEVEL="${LOG_LEVEL:-warn}" RATE_GLOBAL_PER_MIN=100000 RATE_SOLVE_PER_MIN=1000 \
+    AI_DEFAULT_PROVIDER=openai OPENAI_BASE_URL="http://127.0.0.1:${MOCK_AI_PORT}/v1" OPENAI_API_KEY=e2e-stand-in-not-a-key OPENAI_DEFAULT_MODEL=mock-model \
+    DATABASE_PATH="$TMP/stream.sqlite" COVER_CACHE_DIR="$TMP/covers-stream" \
+    node --disable-warning=ExperimentalWarning e2e/server.mjs >"$TMP/server-stream.log" 2>&1 &
+  SERVER5=$!
+  for _ in $(seq 1 60); do
+    curl -sf "$BASE_STREAM/api/config" >/dev/null && break
+    kill -0 $SERVER5 2>/dev/null || { echo "the stream server did not start:"; cat "$TMP/server-stream.log"; exit 1; }
     sleep 0.25
   done
 fi

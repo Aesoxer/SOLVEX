@@ -23,7 +23,8 @@ function loadKatex(): Promise<void> {
   return loading;
 }
 
-function Tex({ tex, display }: { tex: string; display: boolean }) {
+// memoized: while a solution is being written, the text is redrawn many times and the finished formulas must not be typeset again
+const Tex = memo(function Tex({ tex, display }: { tex: string; display: boolean }) {
   const [, force] = useState(0);
   useEffect(() => {
     if (katex) return;
@@ -41,7 +42,7 @@ function Tex({ tex, display }: { tex: string; display: boolean }) {
     return <code className="tex-raw">{tex}</code>;
   }
   return <span className={display ? 'tex-block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
-}
+});
 
 const INLINE = /(\$[^$\n]+?\$|\*\*[^*\n]+?\*\*|`[^`\n]+?`)/g;
 

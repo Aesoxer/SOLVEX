@@ -33,9 +33,12 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] security fix: `TRUST_PROXY` is now a hop count and the client address is taken from the RIGHT of X-Forwarded-For (it used to
       be the left-most value, which a client can forge to walk around every per-IP limit); tests in `tests/clientIp.test.ts` and `tests/server.test.ts`
 
-### Last full check (2026-12-16)
-tsc (sandbox shim) clean · `npm test` 131/131 · `npm run test:e2e` all four suites pass · `check-catalog --strict` and `check-theory` pass ·
-server boots from `dist/` + `data/` without `node_modules` (Docker runtime layout simulated by hand).
+- [x] Master task (Dec 17), done so far: owner panel tied to one account, per-account data with sync between devices, data copy outside the
+      server (restarts), streamed answers with «Стоп», school layout, model choice by task (`docs/decisions.md` §11–12, `e2e/stream.mjs`)
+- [ ] still to do from it: Liquid Glass tab interaction, unified tables, device names in the session list, security review
+
+### Last full check (2026-12-24)
+tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all ten suites pass (the stream suite uses a stand-in AI).
 
 ## Next (SOLVEX 2.0 brief, not started unless ticked above)
 - exercise structure: textbook → paragraph → number → condition → solution (paragraph + solution columns, TOC/paragraph API, prev/next, search by

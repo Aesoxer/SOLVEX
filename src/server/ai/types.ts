@@ -60,6 +60,11 @@ export interface AiProvider {
   name: string;
   info(): ProviderInfo;
   solve(input: SolveInput, signal: AbortSignal): Promise<RawSolution>;
+  /**
+   * The same, with the answer handed over in pieces while it is being written. `onText` is also called with an empty string
+   * for pieces that carry no text (a model that is still thinking), so that a waiting caller knows the connection lives.
+   */
+  solveStream?(input: SolveInput, signal: AbortSignal, onText: (delta: string) => void): Promise<RawSolution>;
   ocr?(input: OcrInput, signal: AbortSignal): Promise<RawOcr>;
   /** One tiny real request (one token of answer) that shows whether the key, the account and the model work: the owner's "check" button. */
   ping?(signal: AbortSignal): Promise<{ model: string }>;

@@ -246,6 +246,17 @@ export class RawReply {
     this.body = body;
   }
 }
+/** Server-sent events of one answer. Sending after the person has gone does nothing. */
+export interface EventStream {
+  send(event: string, data: unknown): void;
+}
+/** A response that is written while it is being made. `signal` aborts when the person leaves or the server stops. */
+export class StreamReply {
+  run: (events: EventStream, signal: AbortSignal) => Promise<void>;
+  constructor(run: (events: EventStream, signal: AbortSignal) => Promise<void>) {
+    this.run = run;
+  }
+}
 export type Handler = (c: Ctx) => unknown | Promise<unknown>;
 interface Route {
   method: string;

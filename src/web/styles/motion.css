@@ -463,6 +463,27 @@ html.theming {
   transition: filter calc(var(--k) * 600ms) var(--ease);
 }
 
+/* ── a solution being written: a caret where the words are appearing (standing still when motion is off) ── */
+.caret .rich > p:last-child::after,
+.caret .rich > ul:last-child > li:last-child::after,
+.caret .rich > ol:last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.12em;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+  animation: caretBlink calc(var(--k) * 1s) steps(2, start) infinite;
+}
+@keyframes caretBlink {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* ── work in progress: a light that travels ────────────────────────────── */
 .solving {
   position: relative;

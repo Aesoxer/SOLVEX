@@ -79,6 +79,11 @@ export function createCloudflareProvider(cfg: Config, fetchImpl: FetchLike = fet
     async solve(input: SolveInput, signal: AbortSignal): Promise<RawSolution> {
       return (await chat(signal)).solve(input, signal);
     },
+    async solveStream(input: SolveInput, signal: AbortSignal, onText: (delta: string) => void): Promise<RawSolution> {
+      const p = await chat(signal);
+      if (!p.solveStream) throw new ProviderError('unsupported', 'Этот провайдер не умеет отвечать по частям');
+      return p.solveStream(input, signal, onText);
+    },
     async ping(signal: AbortSignal): Promise<{ model: string }> {
       const p = await chat(signal);
       if (!p.ping) throw new ProviderError('unsupported', 'Этот провайдер не умеет проверяться');
