@@ -5,6 +5,7 @@ import { useStore } from './lib/store.ts';
 import { useOnline } from './lib/hooks.ts';
 import { leaveGhost } from './lib/ghost.ts';
 import { motionK, useThumb } from './lib/motion.ts';
+import { useLiquid } from './lib/liquid.ts';
 import { useSetting } from './store/settings.ts';
 import { AccountPage } from './pages/Account.tsx';
 import { BookPage } from './pages/Book.tsx';
@@ -37,8 +38,9 @@ function NavBar() {
   const pill = useRef<HTMLDivElement>(null);
   const shown = Object.entries(NAV).filter(([id]) => items.includes(id));
   const active = shown.find(([, it]) => it.active(loc.path))?.[0] ?? '';
-  // the filled "drop" under the current section slides to the one you open
+  // the filled "drop" under the current section slides to the one you open; held or dragged it turns to glass and follows the finger
   useThumb(pill, '[aria-current="page"]', `${active}|${shown.map(([id]) => id).join()}`);
+  useLiquid(pill, '.nav-item');
   const go = (to: string): void => {
     setSheet(false);
     navigate(to);

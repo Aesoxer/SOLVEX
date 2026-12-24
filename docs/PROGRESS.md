@@ -35,10 +35,12 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 
 - [x] Master task (Dec 17), done so far: owner panel tied to one account, per-account data with sync between devices, data copy outside the
       server (restarts), streamed answers with «Стоп», school layout, model choice by task (`docs/decisions.md` §11–12, `e2e/stream.mjs`)
-- [ ] still to do from it: Liquid Glass tab interaction, unified tables, device names in the session list, security review
+- [x] liquid tabs (press-and-hold drop on the bottom bar and segmented controls, arrow keys; `src/web/lib/liquid.ts`, `e2e/liquid.mjs`,
+      `docs/decisions.md` §13)
+- [ ] still to do from it: unified tables, device names in the session list, security review
 
 ### Last full check (2026-12-24)
-tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all ten suites pass (the stream suite uses a stand-in AI).
+tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven suites pass (the stream suite uses a stand-in AI).
 
 ## Next (SOLVEX 2.0 brief, not started unless ticked above)
 - exercise structure: textbook → paragraph → number → condition → solution (paragraph + solution columns, TOC/paragraph API, prev/next, search by

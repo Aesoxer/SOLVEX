@@ -115,3 +115,16 @@ preview, and the finished text is then parsed and checked exactly as before, so 
 - Which model: the person's choice, else by the task (`src/server/ai/route.ts`): proofs, olympiad and long senior problems get the
   strong model, short simple ones the fast one; a model that fails is left alone for an hour. These are rules of thumb, not a measure of
   difficulty.
+
+## 13. Liquid tabs: a layer on top of the click, never instead of it
+
+The bottom bar and every segmented control keep their ordinary click. `lib/liquid.ts` only adds a gesture on top: after 180 ms of
+holding, or 8 px of sideways movement, a drop of glass follows the finger; letting go over an item clicks that item, so links,
+`onChange` and keyboard behaviour stay in one place. Consequences:
+
+- A short hold is still a tap to the browser, so its own click that follows is swallowed once (script and keyboard clicks pass).
+- A control whose options do not fit the width keeps its scroll gesture and gets no drop (the settings' four-way theme mode on a phone).
+- Vertical swipes that start on a segmented control still scroll the page (`touch-action: pan-y`).
+- With motion off the drop follows the finger without swelling; without blur it is a flat tint.
+- `navigator.vibrate` does not exist on iPhone, so the ticks while crossing items are felt on Android only.
+

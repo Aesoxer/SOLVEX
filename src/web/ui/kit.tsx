@@ -1,9 +1,10 @@
 /** Interface building blocks. All of them are styled in styles/ui.css and follow the user's appearance settings. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, PointerEvent as RPointerEvent, ReactNode, TextareaHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, PointerEvent as RPointerEvent, ReactNode, TextareaHTMLAttributes } from 'react';
 import { back as goBack, Link, up } from '../lib/router.tsx';
 import { motionK, useFlip, useThumb } from '../lib/motion.ts';
+import { useLiquid } from '../lib/liquid.ts';
 import type { Opt } from '../store/registry.ts';
 import { createStore, useStore } from '../lib/store.ts';
 import { getSetting } from '../store/settings.ts';
@@ -86,6 +87,18 @@ export function Segmented({ options, value, onChange, label, disabled, className
   const ref = useRef<HTMLDivElement>(null);
   // the selected item gets a thumb that slides over to it (and the control scrolls to it when it does not fit)
   useThumb(ref, '[aria-pressed="true"]', `${value}|${options.map((o) => o.label).join('|')}`, true);
+  useLiquid(ref, 'button');
+  // arrows move the choice, as in the system's own segmented controls
+  const keys = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'Home' ? -options.length : e.key === 'End' ? options.length : 0;
+    if (!step || disabled) return;
+    e.preventDefault();
+    const at = options.findIndex((o) => o.value === value);
+    const to = Math.min(options.length - 1, Math.max(0, at + step));
+    if (to === at) return;
+    ref.current?.querySelectorAll('button')[to]?.focus();
+    onChange(options[to]!.value);
+  };
   // when the options do not fit, the edge that has more behind it fades out (a hint that it scrolls), instead of cutting a word in half
   useEffect(() => {
     const el = ref.current;
@@ -104,7 +117,7 @@ export function Segmented({ options, value, onChange, label, disabled, className
     };
   }, [options.length]);
   return (
-    <div ref={ref} className={cx('seg', className)} role="group" aria-label={label}>
+    <div ref={ref} className={cx('seg', className)} role="group" aria-label={label} onKeyDown={keys}>
       <span className="thumb" aria-hidden="true"><i /></span>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} disabled={disabled} onClick={() => onChange(o.value)}>

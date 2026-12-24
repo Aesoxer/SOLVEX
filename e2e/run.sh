@@ -15,7 +15,7 @@ export SHOTS="${SHOTS:-$PWD/e2e/shots}"
 export BASE="http://127.0.0.1:${PORT}"
 mkdir -p "$SHOTS"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion graph theory lab owner owner-bound storage accounts stream)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(smoke motion liquid graph theory lab owner owner-bound storage accounts stream)
 
 node scripts/build.ts >/dev/null || { echo "build failed"; exit 1; }
 
