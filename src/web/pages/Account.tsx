@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { deviceName } from '../../shared/device.ts';
 import type { SessionInfo } from '../../shared/types.ts';
 import { api, humanError } from '../lib/api.ts';
 import { download, fmtDate } from '../lib/format.ts';
@@ -207,9 +208,13 @@ function Profile() {
         {!sessions.data && sessions.loading ? <Skeleton h={120} /> : null}
         {sessions.data ? (
           <Group>
-            {sessions.data.sessions.map((s) => (
-              <Row key={s.id} icon="phone" title={s.current ? 'Это устройство' : 'Другое устройство'} sub={<>{s.userAgent.slice(0, 60)}<br />был(а) в сети: {fmtDate(s.lastSeenAt)}</>} {...(s.current ? {} : { onClick: () => void closeOne(s), chevron: false, trailing: <span className="tag">выйти</span> })} />
-            ))}
+            {/* this device first, the others by when they were last seen */}
+            {[...sessions.data.sessions].sort((a, b) => Number(b.current) - Number(a.current)).map((s) => {
+              const device = deviceName(s.userAgent);
+              return (
+                <Row key={s.id} icon={device.mobile ? 'phone' : 'laptop'} title={device.name} sub={s.current ? 'Это устройство' : `Был(а) в сети: ${fmtDate(s.lastSeenAt)}`} {...(s.current ? {} : { onClick: () => void closeOne(s), chevron: false, trailing: <span className="tag">выйти</span> })} />
+              );
+            })}
           </Group>
         ) : null}
       </section>

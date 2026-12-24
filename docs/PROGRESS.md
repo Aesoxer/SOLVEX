@@ -37,7 +37,9 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
       server (restarts), streamed answers with «Стоп», school layout, model choice by task (`docs/decisions.md` §11–12, `e2e/stream.mjs`)
 - [x] liquid tabs (press-and-hold drop on the bottom bar and segmented controls, arrow keys; `src/web/lib/liquid.ts`, `e2e/liquid.mjs`,
       `docs/decisions.md` §13)
-- [ ] still to do from it: unified tables, device names in the session list, security review
+- [x] one table component for the owner panel (`ui/DataTable.tsx`); the list of signed-in devices names them («iPhone · Safari»,
+      `src/shared/device.ts`) instead of showing the raw browser line
+- [ ] still to do from it: security review of the owner panel, storage and account separation
 
 ### Last full check (2026-12-24)
 tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven suites pass (the stream suite uses a stand-in AI).

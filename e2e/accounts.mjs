@@ -288,6 +288,11 @@ try {
   // ── a session closed from another device ──────────────────────────────────
   await history(q);
   await go(p, '/account');
+  const listed = p.locator('section', { hasText: 'Устройства' }).locator('.row');
+  await until(async () => (await listed.count()) >= 2);
+  const devices = (await listed.allInnerTexts()).map((s) => s.replace(/\s+/g, ' '));
+  ok('devices are listed by name, not by the browser’s raw line', devices.length >= 2 && devices.every((d) => d.startsWith('iPhone · Safari')) && devices.filter((d) => d.includes('Это устройство')).length === 1, devices.join(' | '));
+  await shot(p, '80-devices');
   await p.getByRole('button', { name: 'Завершить остальные' }).click();
   ok('«Завершить остальные»: the server closes the second device’s session', await until(async () => (await server(q, 'me')).user === null));
   await wake(q);
