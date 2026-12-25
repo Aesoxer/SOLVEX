@@ -1,7 +1,9 @@
 import { RAW } from './elements.data.ts';
+import { num, sig } from './format.ts';
 import type { RawElement } from './elements.data.ts';
 
 export type { RawElement };
+export { num, sig };
 
 /** Position-based classes of the periodic table. The borders between metals and non-metals are conventional: tables differ on Se, Po, At. */
 export type Category = 'alkali' | 'alkaline' | 'transition' | 'post' | 'metalloid' | 'nonmetal' | 'halogen' | 'noble' | 'lanthanide' | 'actinide';
@@ -118,7 +120,6 @@ export function configElectrons(e: Pick<Element, 'core' | 'config'>): number {
   return core + e.config.reduce((sum, [, n]) => sum + n, 0);
 }
 
-export const num = (x: number, digits = 3): string => String(Number(x.toFixed(digits))).replace('.', ',').replace('-', '−');
 
 export function massText(e: Pick<Element, 'mass' | 'massNumber'>): string {
   return e.massNumber ? `[${e.mass}]` : num(e.mass, 4);
@@ -221,11 +222,6 @@ export function scaleOf(e: Element, p: Numeric): number | null {
 export function rangeOf(p: Numeric): { lo: number; hi: number; log: boolean } {
   const [lo, hi] = extent(p);
   return p === 'density' ? { lo: 10 ** lo, hi: 10 ** hi, log: true } : { lo, hi, log: false };
-}
-
-/** Three significant digits with a decimal comma: 0,0000899 · 2,27 · 22,6 · 1312 */
-export function sig(x: number, digits = 3): string {
-  return String(Number(x.toPrecision(digits))).replace('.', ',').replace('-', '\u2212');
 }
 
 /** A value of a numeric property as it is printed on the legend and in a big cell (density in g/cm3, the way the colour scale is drawn). */

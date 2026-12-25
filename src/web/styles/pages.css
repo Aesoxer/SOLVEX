@@ -1814,3 +1814,146 @@ span.pt-cell {
 .pt-nav .btn.next {
   flex-direction: row-reverse;
 }
+
+/* ── Интерактив: фигуры ────────────────────────────────────────────────────────────────── */
+.fig-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fig-chips button {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: var(--fill-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--t-sm);
+  transition: background-color calc(var(--k) * 200ms), color calc(var(--k) * 200ms);
+}
+.fig-chips button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.fig-stage {
+  position: relative;
+  border-radius: var(--r-lg);
+  background: var(--fill);
+  overflow: hidden;
+}
+.fig-stage svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fig-stage svg * {
+  vector-effect: non-scaling-stroke;
+}
+.fig-grid {
+  stroke: var(--sep);
+  stroke-width: 1px;
+}
+.fig-shape {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: var(--text);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.fig-line,
+.fig-edge {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-edge {
+  stroke-width: 2px;
+}
+.fig-dash,
+.fig-hidden {
+  stroke-dasharray: 6 6;
+}
+.fig-hidden {
+  stroke: var(--text-3);
+}
+.fig-circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+}
+.fig-sector {
+  fill: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.fig-label {
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 600;
+  pointer-events: none;
+}
+.fig-side {
+  fill: var(--text-2);
+  font-style: italic;
+  font-weight: 500;
+}
+.fig-handle {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+.fig-hit {
+  fill: transparent;
+  cursor: grab;
+  outline: none;
+}
+.fig-hit:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+.fig-reset {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-xs);
+}
+.fig-param {
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.fig-param b {
+  color: var(--text);
+}
+.calc {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 13px var(--s4);
+  border-bottom: 1px solid var(--sep);
+}
+.calc:last-child {
+  border-bottom: 0;
+}
+.calc strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.calc-formula {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+

@@ -358,6 +358,71 @@ try {
   console.log(`FAIL  the periodic table run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── «Фигуры»: a triangle dragged by its corners, plane figures and solids ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Фигуры' }).click();
+  const svg = page.locator('.fig-stage svg');
+  await svg.waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  const result = (label) => page.locator('.calc', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
+  ok('figures: the 3-4-5 triangle is solved', (await result('Площадь')) === '6 см²' && (await result('Периметр')) === '12 см' && (await page.getByText('Прямоугольный, разносторонний').count()) === 1, await result('Площадь'));
+  ok('figures: the plane page fits the screen', (await overflow(page)) <= 0);
+
+  // drag the corner B two units to the right with a finger
+  const vertex = (name) => page.getByRole('button', { name: new RegExp(`^Вершина ${name}:`) });
+  const box = await svg.boundingBox();
+  const from = await vertex('B').boundingBox();
+  const at = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await touch('touchStart', at.x, at.y);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', at.x + ((box.width / 6) * i) / 8, at.y);
+  await touch('touchEnd');
+  await page.waitForTimeout(200);
+  ok('figures: dragging a corner changes the triangle', (await result('Площадь')) === '9 см²', await result('Площадь'));
+  await vertex('C').focus();
+  await page.keyboard.press('ArrowUp');
+  ok('figures: the arrows move a corner too', (await result('Площадь')) === '10,5 см²', await result('Площадь'));
+  await page.getByRole('button', { name: 'Вписанная окружность' }).click();
+  await page.getByRole('button', { name: 'Высота из A' }).click();
+  ok('figures: the inscribed circle and the height are drawn', (await svg.locator('.fig-circle').count()) === 1 && (await svg.locator('.fig-line').count()) >= 1);
+  await shot(page, '45-figures-triangle');
+
+  await page.getByRole('button', { name: 'Окружность и круг' }).click();
+  ok('figures: a circle with its sector', (await result('Площадь круга')) === '28,27 см²' && (await svg.locator('.fig-sector').count()) === 1, await result('Площадь круга'));
+  await shot(page, '46-figures-circle');
+
+  await page.getByRole('button', { name: 'Тела', exact: true }).click();
+  ok('figures: a cube with three hidden edges', (await result('Объём')) === '125 см³' && (await svg.locator('.fig-hidden').count()) === 3, await result('Объём'));
+  const picture = () => svg.locator('polyline').evaluateAll((l) => l.map((e) => e.getAttribute('points')).join('|'));
+  const still = await picture();
+  const c = await svg.boundingBox();
+  await touch('touchStart', c.x + c.width / 2, c.y + c.height / 2);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', c.x + c.width / 2 + i * 8, c.y + c.height / 2 + i * 3);
+  await touch('touchEnd');
+  await page.waitForTimeout(200);
+  ok('figures: a finger turns the solid', (await picture()) !== still);
+  await page.getByRole('button', { name: 'Вид сначала' }).click();
+  ok('figures: and the view can be put back', (await picture()) === still);
+  await page.getByRole('slider', { name: 'ребро' }).fill('6');
+  ok('figures: the slider changes the numbers', (await result('Объём')) === '216 см³', await result('Объём'));
+  await shot(page, '47-figures-cube');
+  await page.getByRole('button', { name: 'Конус' }).click();
+  await shot(page, '48-figures-cone');
+  ok('figures: the solids page fits the screen', (await overflow(page)) <= 0);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.fig-stage svg').waitFor();
+  ok('figures: the last choice is remembered', (await result('Образующая')) === '5 см', await result('Образующая'));
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the figures run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 const uniq = [...new Set(problems)];
 if (uniq.length) {
   console.log(`\n${uniq.length} problem(s) logged by the page:`);
