@@ -614,6 +614,92 @@ try {
   console.log(`FAIL  the English run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── «Анатомия»: the drawn body, its organs and bones, and the «show me» game ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  const { ORGANS, BONES } = await import('../src/shared/lab/anatomy.ts');
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Анатомия' }).click();
+  const body = page.locator('svg.anat');
+  await body.waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  // a point of the drawing (viewBox units) for every part, where a finger would aim
+  const points = {
+    brain: [100, 22], thyroid: [95, 61], trachea: [100, 80], lungs: [80, 110], heart: [110, 120], diaphragm: [75, 136], oesophagus: [106.2, 80], liver: [80, 150], gallbladder: [89, 163],
+    stomach: [124, 155], spleen: [131.5, 143], large: [81, 196], small: [98, 188.7], appendix: [85.8, 212], bladder: [100, 214], kidneys: [75, 176], pancreas: [110, 172],
+    skull: [100, 18], jaw: [100, 56], spine: [100, 172], sternum: [100, 100], clavicle: [80, 77], scapula: [74, 92], ribs: [72.7, 126], humerus: [58, 115], radius: [44, 177], ulna: [51, 178], hand: [41, 210], pelvis: [75, 196], femur: [80, 250], patella: [86, 304], tibia: [88.5, 350], fibula: [80.5, 350], foot: [85, 391],
+  };
+  const spot = (id) => body.evaluate((svg, [x, y]) => {
+    const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+    return { x: p.x, y: p.y, part: document.elementFromPoint(p.x, p.y)?.closest('[data-part]')?.getAttribute('data-part') ?? null };
+  }, points[id]);
+  const centre = () => body.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const missed = async (list) => {
+    await centre();
+    await page.waitForTimeout(500);
+    const bad = [];
+    for (const part of list) {
+      const s = await spot(part.id);
+      if (s.part !== part.id) bad.push(`${part.id} → ${s.part}`);
+    }
+    return bad;
+  };
+  const tapPart = async (id) => {
+    await centre();
+    await page.waitForTimeout(500);
+    const s = await spot(id);
+    await page.touchscreen.tap(s.x, s.y);
+    await page.waitForTimeout(120);
+  };
+  const title = () => page.locator('.anat-card h2').innerText();
+  let bad = await missed(ORGANS);
+  ok('anatomy: every organ can be tapped', bad.length === 0, bad.join(', '));
+  await tapPart('liver');
+  ok('anatomy: a tap opens the organ', (await title()) === 'Печень' && (await body.locator('[data-part="liver"].anat-on').count()) === 1, await title());
+  await page.getByRole('button', { name: 'Почки', exact: true }).tap();
+  ok('anatomy: the list opens it too', (await title()) === 'Почки' && (await body.locator('[data-part="kidneys"].anat-on').count()) === 1);
+  ok('anatomy: the page fits the screen', (await overflow(page)) <= 0);
+  await centre();
+  await page.waitForTimeout(400);
+  await shot(page, '73-anatomy-organs');
+
+  await page.getByRole('button', { name: 'Проверить себя' }).tap();
+  const task = () => page.locator('.anat-task').innerText();
+  const asked = async () => {
+    const name = await page.locator('.anat-task strong').innerText();
+    return ORGANS.find((p) => p.name === name);
+  };
+  let q = await asked();
+  ok('anatomy: the game asks for an organ and hides the answers', !!q && (await page.locator('.fig-chips').count()) === 0, await task());
+  await tapPart(q.id);
+  ok('anatomy: a right tap scores', (await task()).includes('Верно!') && (await task()).includes('Верно 1 из 1') && (await body.locator(`[data-part="${q.id}"].anat-right`).count()) === 1, await task());
+  await page.getByRole('button', { name: 'Дальше' }).tap();
+  q = await asked();
+  const other = ORGANS.find((p) => p.id !== q.id && p.id === (q.id === 'liver' ? 'heart' : 'liver'));
+  await tapPart(other.id);
+  ok('anatomy: a wrong tap shows where it really is', (await task()).includes(`Нет, это ${other.name.toLowerCase()}`) && (await body.locator(`[data-part="${q.id}"].anat-right`).count()) === 1 && (await body.locator(`[data-part="${other.id}"].anat-wrong`).count()) === 1 && (await task()).includes('Верно 1 из 2'), await task());
+  await shot(page, '75-anatomy-game');
+  await page.getByRole('button', { name: 'Закончить' }).tap();
+
+  await page.getByRole('button', { name: 'Скелет' }).tap();
+  bad = await missed(BONES);
+  ok('anatomy: every bone can be tapped', bad.length === 0, bad.join(', '));
+  await tapPart('femur');
+  ok('anatomy: a tap opens the bone', (await title()) === 'Бедренная кость', await title());
+  await centre();
+  await page.waitForTimeout(400);
+  await shot(page, '74-anatomy-skeleton');
+  await page.reload({ waitUntil: 'networkidle' });
+  await body.waitFor();
+  ok('anatomy: the skeleton is remembered', (await body.getAttribute('aria-label')) === 'Схема скелета');
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the anatomy run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 const uniq = [...new Set(problems)];
 if (uniq.length) {
   console.log(`\n${uniq.length} problem(s) logged by the page:`);

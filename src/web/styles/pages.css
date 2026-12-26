@@ -2402,3 +2402,105 @@ span.pt-cell {
   font-size: var(--t-sm);
 }
 
+/* ── Интерактив: анатомия ──────────────────────────────────────────────────────────────── */
+.fig-stage svg.anat {
+  aspect-ratio: auto;
+  width: 100%;
+  height: min(64vh, 540px);
+  touch-action: pan-y;
+}
+.fig-stage svg.anat * {
+  vector-effect: none; /* the drawing is thicker or thinner with the body */
+}
+.anat-skin {
+  fill: color-mix(in srgb, var(--text) 10%, var(--bg));
+  pointer-events: none;
+}
+.anat-part {
+  fill: color-mix(in srgb, var(--text) 42%, var(--bg));
+  stroke: var(--bg);
+  stroke-width: 0.8px;
+  cursor: pointer;
+}
+.anat-tube {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 42%, var(--bg));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.anat-hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+}
+.anat-fold {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 0.9px;
+  pointer-events: none;
+}
+.anat-hole {
+  fill: var(--bg);
+  stroke: none;
+}
+.anat-behind:not(.anat-tube) {
+  fill-opacity: 0.6;
+  stroke: var(--text-2);
+  stroke-width: 0.8px;
+  stroke-dasharray: 2.5 2;
+}
+.anat-tube.anat-behind {
+  stroke-dasharray: 4 2;
+}
+.anat-on {
+  fill: var(--accent);
+}
+.anat-on .anat-tube {
+  stroke: var(--accent);
+}
+.anat-right {
+  fill: var(--green);
+}
+.anat-right .anat-tube {
+  stroke: var(--green);
+}
+.anat-wrong {
+  fill: var(--danger);
+}
+.anat-wrong .anat-tube {
+  stroke: var(--danger);
+}
+.anat-on .anat-behind,
+.anat-right .anat-behind,
+.anat-wrong .anat-behind {
+  fill-opacity: 0.95;
+}
+.anat-card {
+  display: grid;
+  gap: 6px;
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  background: var(--fill);
+}
+.anat-card h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+}
+.anat-card span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.anat-card p {
+  margin: 0;
+}
+.anat-task {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  text-align: center;
+}
+.anat-task span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+
