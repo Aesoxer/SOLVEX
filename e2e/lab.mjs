@@ -433,7 +433,7 @@ try {
   const plot = page.locator('svg.plot');
   await plot.waitFor();
   await page.waitForTimeout(900); // the list page is still sliding away
-  const fact = (label) => page.locator('.fact', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
+  const fact = (label) => page.locator('.lab-fact', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
   const formula = () => page.locator('.plot-formula strong').innerText();
   const read = () => plot.locator('.plot-read').textContent();
   ok('math: the parabola is described', (await formula()) === 'y = x² − 2x − 3' && (await fact('Вершина параболы')) === '(1; −4)' && (await fact('Нули функции')) === 'x = −1 и x = 3', await formula());
@@ -463,7 +463,7 @@ try {
   await shot(page, '64-math-sine');
   for (const name of ['Линейная', 'Квадратный корень', 'Модуль', 'Показательная', 'Логарифм']) {
     await page.getByRole('button', { name, exact: true }).click();
-    ok(`math: ${name} is drawn and described`, (await plot.locator('.plot-curve').count()) >= 1 && (await page.locator('.fact').count()) >= 3);
+    ok(`math: ${name} is drawn and described`, (await plot.locator('.plot-curve').count()) >= 1 && (await page.locator('.lab-fact').count()) >= 3);
   }
 
   await page.getByRole('button', { name: 'Тригонометрия' }).click();
@@ -491,6 +491,74 @@ try {
 } catch (e) {
   failed++;
   console.log(`FAIL  the maths run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
+// ── «Физика»: the formula table, a thrown body and a circuit ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Физика' }).click();
+  const row = (name) => page.locator('.formula-row', { hasText: name });
+  await row('Равномерное движение').waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  const answer = () => page.locator('.solver-result').innerText();
+  const fact = (label) => page.locator('.lab-fact', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
+  await row('Равномерное движение').tap();
+  ok('physics: a formula opens with a worked example', (await answer()).includes('s = 5·4 = 20 м'), await answer());
+  await page.getByRole('button', { name: 'найти t' }).tap();
+  await page.getByRole('textbox', { name: 's, путь' }).fill('150');
+  ok('physics: any quantity can be the unknown', (await answer()).includes('t = 150 / 5 = 30 с'), await answer());
+  await page.getByRole('button', { name: 'Электричество' }).tap();
+  await row('Закон Ома').tap();
+  ok('physics: Ohm with the substitution', (await answer()).includes('I = 12 / 4 = 3 А'), await answer());
+  await page.getByRole('textbox', { name: 'R, сопротивление' }).fill('');
+  ok('physics: an empty field is asked for, not guessed', (await answer()) === 'Введите все величины', await answer());
+  await page.getByRole('textbox', { name: 'R, сопротивление' }).fill('2,4');
+  ok('physics: a decimal comma is understood', (await answer()).includes('I = 12 / 2,4 = 5 А'), await answer());
+  ok('physics: the formula page fits the screen', (await overflow(page)) <= 0);
+  await shot(page, '66-physics-formulas');
+
+  await page.getByRole('button', { name: 'Бросок', exact: true }).tap();
+  const scene = page.locator('svg.throw');
+  await scene.waitFor();
+  ok('physics: 20 m/s at 45° flies 40.8 m', (await fact('Дальность')) === '40,8 м' && (await fact('Наибольшая высота')) === '10,2 м', await fact('Дальность'));
+  const ball = () => scene.locator('.throw-ball').evaluate((e) => `${e.getAttribute('cx')};${e.getAttribute('cy')}`);
+  const home = await ball();
+  await page.getByRole('button', { name: 'Бросить' }).tap();
+  await page.waitForTimeout(900);
+  const midway = await ball();
+  await page.waitForTimeout(2600);
+  ok('physics: the ball flies and lands', midway !== home && (await scene.locator('.plot-read').textContent()).includes('t = 2,9 с · h = 0 м'), await scene.locator('.plot-read').textContent());
+  await shot(page, '67-physics-throw');
+  await page.getByRole('slider', { name: 'угол к горизонту' }).fill('60');
+  await page.getByRole('button', { name: 'Бросить' }).tap();
+  await page.waitForTimeout(3800);
+  ok('physics: the previous throw stays for comparison', (await scene.locator('.throw-ghost').count()) === 1);
+  await page.getByRole('button', { name: 'Луна' }).tap();
+  ok('physics: on the Moon it flies farther', (await fact('Дальность')) === '213,8 м', await fact('Дальность'));
+  ok('physics: the throw page fits the screen', (await overflow(page)) <= 0);
+
+  await page.getByRole('button', { name: 'Цепи', exact: true }).tap();
+  const scheme = page.locator('svg.circuit');
+  await scheme.waitFor();
+  ok('physics: series resistors add up', (await fact('Общее сопротивление')).endsWith('= 11 Ом'), await fact('Общее сопротивление'));
+  await page.getByRole('button', { name: 'Смешанное' }).tap();
+  ok('physics: a mixed circuit', (await fact('Общее сопротивление')).endsWith('= 4 Ом') && (await fact('Сила тока в цепи')) === 'I = U / R = 3 А', await fact('Общее сопротивление'));
+  ok('physics: the current is shown moving', (await scheme.locator('.flow').count()) === 6 && (await scheme.locator('.flow').first().evaluate((e) => getComputedStyle(e).animationName)) === 'flow');
+  await shot(page, '68-physics-mixed');
+  await page.getByRole('button', { name: 'Параллельное' }).tap();
+  ok('physics: parallel branches share the current', (await fact('Сила тока в цепи')) === 'I = U / R = 12 А', await fact('Сила тока в цепи'));
+  await shot(page, '69-physics-parallel');
+  ok('physics: the circuit page fits the screen', (await overflow(page)) <= 0);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('svg.circuit').waitFor();
+  ok('physics: the circuit tab is remembered', (await page.locator('svg.circuit').count()) === 1);
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the physics run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
 const uniq = [...new Set(problems)];

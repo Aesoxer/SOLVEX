@@ -118,7 +118,7 @@ function Graphs() {
         <Label>Свойства</Label>
         <Group>
           {facts(id, coef).map((f, i) => (
-            <div key={`${i}.${f.label}`} className="fact">
+            <div key={`${i}.${f.label}`} className="lab-fact">
               <span>{f.label}</span>
               <strong>{f.text}</strong>
             </div>
@@ -207,7 +207,7 @@ function UnitCircle() {
         <p className="circle-angle">{`${angle}° ${angle % 15 === 0 ? '= ' : ''}${radians(angle)} рад · ${quadrant(angle)}`}</p>
         <Group>
           {([['cos α', t.cos, 'circle-cos'], ['sin α', t.sin, 'circle-sin'], ['tg α', t.tg, 'circle-tg'], ['ctg α', t.ctg, '']] as const).map(([name, value, key]) => (
-            <div key={name} className="fact">
+            <div key={name} className="lab-fact">
               <span>{key && <i className={`legend ${key}`} aria-hidden="true" />}{name}</span>
               <strong>{shownTrig(value)}</strong>
             </div>

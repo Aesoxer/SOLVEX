@@ -2074,17 +2074,170 @@ span.pt-cell {
 .legend.circle-tg {
   background: var(--warn);
 }
-.fact {
+.lab-fact {
   display: grid;
   gap: 3px;
   padding: 12px var(--s4);
 }
-.fact span {
+.lab-fact span {
   color: var(--text-2);
   font-size: var(--t-sm);
 }
-.fact strong {
+.lab-fact strong {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* ── Интерактив: физика ────────────────────────────────────────────────────────────────── */
+.formula-row {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  border: 0;
+  padding: 12px var(--s4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.formula-row span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.formula-row strong {
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+.solver {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--s4) 14px;
+}
+.quantity {
+  display: grid;
+  grid-template-columns: 1fr 108px 4.6em;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.quantity b {
+  color: var(--text);
+}
+.quantity input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, 1rem); /* smaller text makes iOS zoom the page on focus */
+  text-align: right;
+}
+.quantity em {
+  font-style: normal;
+}
+.solver-result {
+  display: grid;
+  gap: 4px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--fill);
+  overflow-wrap: anywhere;
+}
+.solver-result span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.solver-result strong {
+  font-size: var(--t-lg);
+  font-variant-numeric: tabular-nums;
+}
+.fig-stage svg.throw {
+  touch-action: pan-y;
+}
+.fig-stage svg.circuit {
+  aspect-ratio: 360 / 214;
+  touch-action: pan-y;
+}
+.throw text,
+.circuit text {
+  font-size: 12px;
+}
+.plot-num.throw-label {
+  text-anchor: end;
+}
+.throw-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-dasharray: 2 6;
+}
+.throw-ghost {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5px;
+}
+.throw-arrow {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+.throw-ball {
+  fill: var(--text);
+}
+.throw-tower {
+  fill: var(--fill-2);
+}
+.wire {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5px;
+}
+.flow {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 14;
+  animation: flow 1s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -14.1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+}
+.resistor {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5px;
+}
+.plate {
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+.plate-minus {
+  stroke-width: 6px;
+}
+.circuit-name {
+  fill: var(--text-2);
+  dominant-baseline: central;
+}
+.plot-read.circuit-value {
+  text-anchor: middle;
+}
+.lab-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-sm);
 }
 
