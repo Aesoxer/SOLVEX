@@ -29,6 +29,7 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] «Фигуры» (`src/web/lab/Figures.tsx`, math in `src/shared/lab/geometry.ts`, `tests/geometry.test.ts`, checks in `e2e/lab.mjs`)
 - [x] «Математика» (`src/web/lab/MathTool.tsx`, math in `src/shared/lab/math.ts`, `tests/math.test.ts`, checks in `e2e/lab.mjs`)
 - [x] «Физика» (`src/web/lab/Physics.tsx`, `PhysicsModels.tsx`, math in `src/shared/lab/physics.ts`, `tests/physics.test.ts`; `tests/labStyles.test.ts` keeps the tools’ class names from repainting other screens)
+- [x] «Английский» (`src/web/lab/English.tsx`, data in `src/shared/lab/english.ts`, `tests/english.test.ts`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX

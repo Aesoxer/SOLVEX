@@ -561,6 +561,59 @@ try {
   console.log(`FAIL  the physics run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── «Английский»: irregular verbs, the trainer and the table of tenses ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  const { VERBS } = await import('../src/shared/lab/english.ts');
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Английский' }).click();
+  const rows = page.locator('.eng-table .group .eng-row');
+  await rows.first().waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  ok('english: every verb is listed', (await rows.count()) === VERBS.length, String(await rows.count()));
+  await page.getByRole('textbox', { name: 'Найти глагол' }).fill('писать');
+  ok('english: search by translation', (await rows.first().innerText()).replace(/\s+/g, ' ').startsWith('write wrote written'), await rows.first().innerText());
+  await page.getByRole('textbox', { name: 'Найти глагол' }).fill('');
+  await page.getByRole('button', { name: '1-я = 3-я' }).tap();
+  ok('english: a group of verbs', (await rows.count()) > 3 && (await page.locator('.eng-table', { hasText: 'came' }).count()) === 1 && (await rows.filter({ hasText: 'took' }).count()) === 0, String(await rows.count()));
+  await page.getByRole('button', { name: 'Все', exact: true }).tap();
+  ok('english: the table fits the screen', (await overflow(page)) <= 0);
+  await shot(page, '70-english-verbs');
+
+  await page.getByRole('button', { name: 'Тренажёр' }).tap();
+  const base = () => page.locator('.eng-base').getAttribute('data-base');
+  const past = page.getByRole('textbox', { name: 'Past Simple (V2)' });
+  const participle = page.getByRole('textbox', { name: 'Past Participle (V3)' });
+  await past.waitFor();
+  const shown = await base();
+  const first = VERBS.find((v) => v.base === shown);
+  await past.fill(first.past.split('/')[0].toUpperCase());
+  await past.press('Enter');
+  ok('english: Enter moves to the missing form', await participle.evaluate((e) => e === document.activeElement));
+  await participle.fill(first.participle.split('/')[0]);
+  await participle.press('Enter');
+  ok('english: a right answer counts', (await page.locator('.eng-score').innerText()).includes('Подряд верно: 1') && (await page.locator('.eng-field em[data-right="true"]').count()) === 2, await page.locator('.eng-score').innerText());
+  await shot(page, '71-english-trainer');
+  await page.getByRole('button', { name: 'Дальше' }).tap();
+  ok('english: the next verb is another one', (await base()) !== first.base && (await past.inputValue()) === '');
+  await past.fill('qwerty');
+  await participle.fill('qwerty');
+  await page.getByRole('button', { name: 'Проверить' }).tap();
+  ok('english: a mistake shows the right forms and ends the run', (await page.locator('.eng-field em[data-right="false"]').count()) === 2 && (await page.locator('.eng-score').innerText()).includes('Подряд верно: 0 · рекорд: 1'), await page.locator('.eng-score').innerText());
+
+  await page.getByRole('button', { name: 'Времена' }).tap();
+  await page.getByRole('button', { name: 'Present Perfect', exact: true }).tap();
+  ok('english: a tense opens with its forms and an example', (await page.locator('.eng-detail h2').innerText()) === 'Present Perfect' && (await page.locator('.eng-form').first().innerText()).includes('have / has + V3') && (await page.locator('.eng-example').innerText()).includes('has written'));
+  ok('english: the tense table fits the screen', (await overflow(page)) <= 0 && (await page.locator('.eng-cell').count()) === 12);
+  await shot(page, '72-english-tenses');
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the English run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 const uniq = [...new Set(problems)];
 if (uniq.length) {
   console.log(`\n${uniq.length} problem(s) logged by the page:`);

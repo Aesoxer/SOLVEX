@@ -2241,3 +2241,164 @@ span.pt-cell {
   font-size: var(--t-sm);
 }
 
+/* ── Интерактив: английский ────────────────────────────────────────────────────────────── */
+.eng-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 8px;
+  width: 100%;
+  border: 0;
+  padding: 10px var(--s4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.eng-row small {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+  font-size: var(--t-xs);
+}
+.eng-head {
+  padding-block: 0 6px;
+  color: var(--text-3);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.eng-card {
+  display: grid;
+  gap: 14px;
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  background: var(--fill);
+}
+.eng-base {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+}
+.eng-base strong {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+.eng-base span {
+  color: var(--text-2);
+}
+.eng-field {
+  display: grid;
+  gap: 6px;
+}
+.eng-field > span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.eng-field input {
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, 1.05rem); /* smaller text makes iOS zoom the page on focus */
+}
+.eng-field input[data-right='true'] {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.eng-field input[data-right='false'] {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.eng-field em {
+  font-style: normal;
+  font-size: var(--t-sm);
+}
+.eng-field em[data-right='true'] {
+  color: var(--green);
+}
+.eng-field em[data-right='false'] {
+  color: var(--danger);
+}
+.eng-actions {
+  display: grid;
+  gap: 8px;
+}
+.eng-score {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.eng-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.eng-colname,
+.eng-rowname {
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.eng-colname {
+  justify-content: center;
+}
+.eng-cell {
+  min-height: 60px;
+  border: 0;
+  border-radius: 12px;
+  padding: 6px 4px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.eng-cell[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.eng-detail {
+  display: grid;
+  gap: 10px;
+}
+.eng-detail h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+}
+.eng-detail p {
+  margin: 0;
+}
+.eng-form {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px var(--s4);
+}
+.eng-form span {
+  width: 1ch;
+  color: var(--text-2);
+  font-weight: 700;
+}
+.eng-example {
+  display: grid;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.eng-example span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+
