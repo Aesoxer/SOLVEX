@@ -4,26 +4,11 @@ import { num } from '../../shared/lab/format.ts';
 import { PLANES, SOLIDS, UNITS, defaults, planeCalcs, planeDrawing, project, rotation, solidCalcs, solidCurves, solidRadius, triangleCalcs, triangleInfo, triangleKind, valueText } from '../../shared/lab/geometry.ts';
 import type { Calc, Param, PlaneDrawing, PlaneId, Pt, SolidId, Unit, Values } from '../../shared/lab/geometry.ts';
 import { Button, Group, Label, Segmented } from '../ui/kit.tsx';
-import { labStore } from './store.ts';
+import { useRemembered } from './store.ts';
 
 /** The «Фигуры» tool: a triangle whose corners are dragged, plane figures and solids with sliders, every formula with its numbers. */
 
 type Space = 'plane' | 'solid';
-
-/** A choice kept per person, like the rest of the section. */
-function useRemembered<T extends string>(key: string, allowed: readonly T[], first: T): [T, (v: string) => void] {
-  const [value, setValue] = useState<T>(() => {
-    const saved = labStore.get(key) as T | null;
-    return saved && allowed.includes(saved) ? saved : first;
-  });
-  return [
-    value,
-    (next) => {
-      setValue(next as T);
-      labStore.set(key, next);
-    },
-  ];
-}
 
 // ── the triangle: drag its corners (or move them with the arrow keys) ────────────────────────────────────────────
 

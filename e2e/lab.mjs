@@ -423,6 +423,76 @@ try {
   console.log(`FAIL  the figures run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── «Математика»: graphs with sliders and the unit circle ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Математика' }).click();
+  const plot = page.locator('svg.plot');
+  await plot.waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  const fact = (label) => page.locator('.fact', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
+  const formula = () => page.locator('.plot-formula strong').innerText();
+  const read = () => plot.locator('.plot-read').textContent();
+  ok('math: the parabola is described', (await formula()) === 'y = x² − 2x − 3' && (await fact('Вершина параболы')) === '(1; −4)' && (await fact('Нули функции')) === 'x = −1 и x = 3', await formula());
+  ok('math: the graphs page fits the screen', (await overflow(page)) <= 0);
+  await shot(page, '62-math-parabola');
+
+  await page.getByRole('slider', { name: 'Коэффициент c' }).fill('1');
+  ok('math: a slider redraws the graph and its properties', (await formula()) === 'y = x² − 2x + 1' && (await fact('Нули функции')) === 'x = 1', await formula());
+
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const before = await read();
+  await plot.scrollIntoViewIfNeeded(); // the slider below was scrolled to
+  const box = await plot.boundingBox();
+  await touch('touchStart', box.x + box.width * 0.55, box.y + box.height / 2);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', box.x + box.width * (0.55 + 0.025 * i), box.y + box.height / 2);
+  await page.waitForTimeout(150);
+  await touch('touchEnd');
+  ok('math: a finger along the graph reads the values', (await read()) !== before && /x = 5;/.test(await read()), await read());
+
+  await page.getByRole('button', { name: 'Обратная пропорциональность' }).click();
+  ok('math: the hyperbola has two branches', (await plot.locator('.plot-curve').count()) === 2 && (await fact('Асимптоты')).includes('x = 0'));
+  await shot(page, '63-math-hyperbola');
+  await page.getByRole('button', { name: 'Синус' }).click();
+  await page.getByRole('button', { name: 'от −5 до 5' }).click();
+  ok('math: the sine wave and its period', (await fact('Период')) === 'T = 2π / k = 2π' && (await plot.locator('.plot-curve').count()) === 1, await fact('Период'));
+  await shot(page, '64-math-sine');
+  for (const name of ['Линейная', 'Квадратный корень', 'Модуль', 'Показательная', 'Логарифм']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    ok(`math: ${name} is drawn and described`, (await plot.locator('.plot-curve').count()) >= 1 && (await page.locator('.fact').count()) >= 3);
+  }
+
+  await page.getByRole('button', { name: 'Тригонометрия' }).click();
+  const circle = page.locator('svg.circle');
+  await circle.waitFor();
+  ok('math: exact values at 30°', (await fact('sin α')) === '1/2 = 0,5' && (await fact('cos α')) === '√3/2 ≈ 0,866' && (await fact('tg α')) === '√3/3 ≈ 0,577', `${await fact('sin α')} | ${await fact('cos α')}`);
+  await circle.scrollIntoViewIfNeeded();
+  const c = await circle.boundingBox();
+  const unit = c.width / 2.9;
+  const dot = await circle.locator('.circle-point').boundingBox();
+  await touch('touchStart', dot.x + dot.width / 2, dot.y + dot.height / 2);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', c.x + c.width / 2 + unit * Math.cos(((30 + 7.5 * i) * Math.PI) / 180), c.y + c.height / 2 - unit * Math.sin(((30 + 7.5 * i) * Math.PI) / 180));
+  await touch('touchEnd');
+  await page.waitForTimeout(150);
+  ok('math: dragging the point round to 90°', (await fact('sin α')) === '1' && (await fact('tg α')) === 'не существует', `${await fact('sin α')} | ${await fact('tg α')}`);
+  await circle.focus();
+  await page.keyboard.press('ArrowRight');
+  ok('math: the arrows step through the special angles', (await fact('cos α')) === '−1/2 = −0,5' && (await page.getByText('120° = 2π/3 рад · II четверть').count()) === 1, await fact('cos α'));
+  ok('math: the circle page fits the screen', (await overflow(page)) <= 0);
+  await shot(page, '65-math-circle');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('svg.circle').waitFor();
+  ok('math: the trigonometry tab is remembered', (await page.locator('svg.circle').count()) === 1);
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the maths run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 const uniq = [...new Set(problems)];
 if (uniq.length) {
   console.log(`\n${uniq.length} problem(s) logged by the page:`);

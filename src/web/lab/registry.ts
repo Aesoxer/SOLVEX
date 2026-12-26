@@ -22,7 +22,11 @@ export const LAB_GROUPS: Array<{ id: LabTool['group']; title: string }> = [
 export const LAB_TOOLS: LabTool[] = [
   { id: 'periodic', title: 'Таблица Менделеева', sub: '118 элементов: поиск, раскраска по свойствам, плавление при нагреве', icon: 'table', group: 'tables', load: () => import('./PeriodicTable.tsx') },
   { id: 'figures', title: 'Фигуры', sub: 'Тяните вершины треугольника, крутите тела: площади и объёмы с формулами', icon: 'triangle', group: 'tables', load: () => import('./Figures.tsx') },
+  { id: 'math', title: 'Математика', sub: 'Графики функций с ползунками и тригонометрический круг', icon: 'function', group: 'tables', load: () => import('./MathTool.tsx') },
   { id: 'snake', title: 'Змейка', sub: 'Свайпы по полю, рекорд хранится на устройстве', icon: 'game', group: 'games', load: () => import('./Snake.tsx') },
 ];
 
 export const labTool = (id: string): LabTool | undefined => LAB_TOOLS.find((t) => t.id === id);
+
+/** The three shown on the home page (the rest are one tap away): two for study and the game. */
+export const HOME_TOOLS: LabTool[] = ['periodic', 'math', 'snake'].map((id) => labTool(id)!);

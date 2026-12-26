@@ -27,6 +27,7 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
       the host's environment variable and should be rotated
 - [x] «Интерактив» (`/lab`): hub + lazy-loaded tools (`src/web/lab/registry.ts`); Snake (`src/shared/lab/snake.ts`, tests, `e2e/lab.mjs`)
 - [x] «Фигуры» (`src/web/lab/Figures.tsx`, math in `src/shared/lab/geometry.ts`, `tests/geometry.test.ts`, checks in `e2e/lab.mjs`)
+- [x] «Математика» (`src/web/lab/MathTool.tsx`, math in `src/shared/lab/math.ts`, `tests/math.test.ts`, checks in `e2e/lab.mjs`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX

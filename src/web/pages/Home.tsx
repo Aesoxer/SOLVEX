@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { SUBJECTS, gradeLabel } from '../../shared/subjects.ts';
 import { THEORY_SUBJECTS, THEORY_SUBJECT_NAME } from '../../shared/theory.ts';
-import { LAB_TOOLS } from '../lab/registry.ts';
+import { HOME_TOOLS, LAB_TOOLS } from '../lab/registry.ts';
 import { api } from '../lib/api.ts';
 import { useBooks } from '../lib/books.ts';
 import { plural, textbookMeta } from '../lib/format.ts';
@@ -133,7 +133,7 @@ function LabBlock() {
     <section>
       <Label large>Интерактив</Label>
       <Group>
-        {LAB_TOOLS.slice(0, 3).map((t) => <Row key={t.id} icon={t.icon} title={t.title} sub={t.sub} to={`/lab/${t.id}`} />)}
+        {HOME_TOOLS.map((t) => <Row key={t.id} icon={t.icon} title={t.title} sub={t.sub} to={`/lab/${t.id}`} />)}
         <Row icon="table" title="Все таблицы и игры" sub={`${LAB_TOOLS.length} ${plural(LAB_TOOLS.length, 'раздел', 'раздела', 'разделов')}`} to="/lab" />
       </Group>
     </section>
