@@ -1413,6 +1413,13 @@ textarea.plain:focus-visible,
   text-align: center;
   pointer-events: auto;
 }
+.snake-card,
+.snake-stat b {
+  animation: popIn calc(var(--k) * 380ms) var(--spring) backwards;
+}
+.snake-stat b {
+  display: inline-block;
+}
 .snake-card strong {
   font-size: var(--t-lg);
   font-weight: 700;
@@ -1500,6 +1507,14 @@ textarea.plain:focus-visible,
   display: flex;
   flex-direction: column;
   gap: var(--s3);
+}
+/* what appears when the colouring or a search changes */
+.pt-find .chip {
+  animation: popIn calc(var(--k) * 360ms) var(--spring) backwards;
+}
+.pt-temp,
+.pt-legend > * {
+  animation: rise calc(var(--k) * 440ms) var(--ease) backwards;
 }
 
 /* the frame is as wide as the screen: 18 columns need every pixel; "big" scrolls sideways inside it */
@@ -2504,3 +2519,60 @@ span.pt-cell {
   font-size: var(--t-sm);
 }
 
+
+/* ── Интерактив: отклик на выбор ────────────────────────────────────────────────────────── */
+.fig-chips button {
+  transition: background-color calc(var(--k) * 200ms), color calc(var(--k) * 200ms), transform calc(var(--k) * 240ms) var(--spring);
+}
+.fig-chips button:active {
+  transform: scale(0.93);
+}
+.fig-chips button[aria-pressed='true'] {
+  animation: labPick calc(var(--k) * 420ms) var(--spring) backwards;
+}
+.fig-stage > svg {
+  animation: labPop calc(var(--k) * 620ms) var(--spring) backwards;
+}
+.fig-circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: labPop calc(var(--k) * 520ms) var(--spring) backwards;
+}
+.fig-line,
+.fig-sector {
+  animation: fadeIn calc(var(--k) * 460ms) var(--ease) backwards;
+}
+.lab-gap {
+  display: grid;
+  gap: 10px;
+}
+.eng-base {
+  animation: labFromRight calc(var(--k) * 420ms) var(--spring-gentle) backwards;
+}
+.eng-field em {
+  animation: labTick calc(var(--k) * 320ms) var(--ease) backwards;
+}
+.eng-cell {
+  transition: background-color calc(var(--k) * 200ms), color calc(var(--k) * 200ms), transform calc(var(--k) * 200ms) var(--spring);
+}
+.eng-cell:active {
+  transform: scale(0.93);
+}
+.eng-cell[aria-pressed='true'] {
+  animation: labPick calc(var(--k) * 420ms) var(--spring) backwards;
+}
+.anat-inner {
+  display: grid;
+  gap: 6px;
+}
+.anat-on {
+  animation: anatPulse calc(var(--k) * 620ms) var(--ease) backwards;
+}
+@keyframes anatPulse {
+  35% {
+    filter: brightness(1.7);
+  }
+}
+.anat-task {
+  animation: labTick calc(var(--k) * 320ms) var(--ease) backwards;
+}

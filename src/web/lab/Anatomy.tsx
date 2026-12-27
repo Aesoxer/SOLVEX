@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BONES, ORGANS } from '../../shared/lab/anatomy.ts';
 import type { Part } from '../../shared/lab/anatomy.ts';
 import { Button, Segmented, cx } from '../ui/kit.tsx';
+import { Swap, shake, useStep } from './anim.tsx';
 import { useRemembered } from './store.ts';
 
 /**
@@ -178,10 +179,15 @@ export default function Anatomy() {
   const parts = mode === 'organs' ? ORGANS : BONES;
   const shapes = mode === 'organs' ? ORGAN_SHAPES : BONE_SHAPES;
   const chosen = parts.find((p) => p.id === selected) ?? null;
+  const modeStep = useStep(mode === 'organs' ? 0 : 1);
+  const partStep = useStep(parts.findIndex((p) => p.id === selected));
 
   const tap = (id: string): void => {
     if (!game) setSelected(id);
-    else if (game.picked === null) setGame({ ...game, picked: id, right: game.right + (id === game.ask.id ? 1 : 0), total: game.total + 1 });
+    else if (game.picked === null) {
+      setGame({ ...game, picked: id, right: game.right + (id === game.ask.id ? 1 : 0), total: game.total + 1 });
+      if (id !== game.ask.id) shake(stage.current);
+    }
   };
   const look = (id: string): 'on' | 'right' | 'wrong' | '' => {
     if (!game) return id === selected ? 'on' : '';
@@ -204,7 +210,7 @@ export default function Anatomy() {
         options={[{ value: 'organs', label: 'Органы' }, { value: 'bones', label: 'Скелет' }]}
       />
       {game && (
-        <p className="anat-task" role="status">
+        <p key={`${game.ask.id}:${game.picked}`} className="anat-task" role="status">
           {game.picked === null ? (
             <>Покажите на схеме: <strong>{game.ask.name}</strong></>
           ) : game.picked === game.ask.id ? (
@@ -215,63 +221,67 @@ export default function Anatomy() {
           <span>Верно {game.right} из {game.total}</span>
         </p>
       )}
-      <div className="fig-stage" ref={stage}>
-        <svg className="anat" viewBox="0 0 200 420" role="group" aria-label={mode === 'organs' ? 'Схема внутренних органов' : 'Схема скелета'}>
-          {SILHOUETTE}
-          {order.map((id) => (
-            <g key={id} data-part={id} className={cx('anat-part', look(id) && `anat-${look(id)}`)} onClick={() => tap(id)}>
-              {shapes[id]}
-            </g>
-          ))}
-        </svg>
-      </div>
-      {game ? (
-        <>
-          {game.picked !== null && <Button full onClick={() => setGame({ ...game, ask: another(parts, game.ask.id), picked: null })}>Дальше</Button>}
-          <Button variant="glass" full onClick={() => setGame(null)}>Закончить</Button>
-        </>
-      ) : (
-        <>
-          <section className="anat-card" aria-live="polite">
-            {chosen ? (
-              <>
-                <h2>{chosen.name}</h2>
-                <span>{chosen.system}</span>
-                <p>{chosen.does}</p>
-                <p>{chosen.fact}</p>
-              </>
-            ) : (
-              <p>Нажмите на {mode === 'organs' ? 'орган' : 'кость'} на схеме или выберите в списке.</p>
-            )}
-          </section>
-          <Button
-            variant="glass"
-            full
-            onClick={() => {
-              setGame({ ask: another(parts), picked: null, right: 0, total: 0 });
-              setSelected(null);
-              stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-            }}
-          >
-            Проверить себя
-          </Button>
-          <div className="fig-chips" role="group" aria-label={mode === 'organs' ? 'Органы' : 'Кости'}>
-            {parts.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={p.id === selected}
-                onClick={() => {
-                  setSelected(p.id);
-                  stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                }}
-              >
-                {p.name}
-              </button>
+      <Swap id={mode} step={modeStep}>
+        <div className="fig-stage" ref={stage}>
+          <svg className="anat" viewBox="0 0 200 420" role="group" aria-label={mode === 'organs' ? 'Схема внутренних органов' : 'Схема скелета'}>
+            {SILHOUETTE}
+            {order.map((id) => (
+              <g key={id} data-part={id} className={cx('anat-part', look(id) && `anat-${look(id)}`)} onClick={() => tap(id)}>
+                {shapes[id]}
+              </g>
             ))}
-          </div>
-        </>
-      )}
+          </svg>
+        </div>
+        {game ? (
+          <>
+            {game.picked !== null && <Button full onClick={() => setGame({ ...game, ask: another(parts, game.ask.id), picked: null })}>Дальше</Button>}
+            <Button variant="glass" full onClick={() => setGame(null)}>Закончить</Button>
+          </>
+        ) : (
+          <>
+            <section className="anat-card" aria-live="polite">
+              <Swap id={selected ?? ''} step={partStep} className="anat-inner">
+                {chosen ? (
+                  <>
+                    <h2>{chosen.name}</h2>
+                    <span>{chosen.system}</span>
+                    <p>{chosen.does}</p>
+                    <p>{chosen.fact}</p>
+                  </>
+                ) : (
+                  <p>Нажмите на {mode === 'organs' ? 'орган' : 'кость'} на схеме или выберите в списке.</p>
+                )}
+              </Swap>
+            </section>
+            <Button
+              variant="glass"
+              full
+              onClick={() => {
+                setGame({ ask: another(parts), picked: null, right: 0, total: 0 });
+                setSelected(null);
+                stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              }}
+            >
+              Проверить себя
+            </Button>
+            <div className="fig-chips" role="group" aria-label={mode === 'organs' ? 'Органы' : 'Кости'}>
+              {parts.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={p.id === selected}
+                  onClick={() => {
+                    setSelected(p.id);
+                    stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                  }}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </Swap>
       <p className="lab-note">Упрощённая схема, вид спереди: правая сторона человека — слева на рисунке. Пунктиром — то, что лежит глубже или сзади.</p>
     </div>
   );

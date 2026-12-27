@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { num } from '../../shared/lab/format.ts';
 import { PLANES, SOLIDS, UNITS, defaults, planeCalcs, planeDrawing, project, rotation, solidCalcs, solidCurves, solidRadius, triangleCalcs, triangleInfo, triangleKind, valueText } from '../../shared/lab/geometry.ts';
 import type { Calc, Param, PlaneDrawing, PlaneId, Pt, SolidId, Unit, Values } from '../../shared/lab/geometry.ts';
+import { motionK } from '../lib/motion.ts';
 import { Button, Group, Label, Segmented } from '../ui/kit.tsx';
+import { Swap, glide, useStep } from './anim.tsx';
 import { useRemembered } from './store.ts';
 
 /** The «Фигуры» tool: a triangle whose corners are dragged, plane figures and solids with sliders, every formula with its numbers. */
@@ -148,13 +150,29 @@ function PlaneStage({ id, values, params }: { id: PlaneId; values: Values; param
 const START = { yaw: 0.55, pitch: 0.42 };
 
 function SolidStage({ id, values, params }: { id: SolidId; values: Values; params: Param[] }) {
-  const [view, setView] = useState(START);
+  // a solid arrives turning, and «Вид сначала» turns it back the short way
+  const [view, setView] = useState(() => (motionK() > 0 ? { yaw: START.yaw - 2.4, pitch: START.pitch + 0.45 } : START));
+  const spin = useRef<() => void>(() => undefined);
+  const home = (from: typeof START, ms: number): void => {
+    spin.current();
+    const turns = Math.atan2(Math.sin(START.yaw - from.yaw), Math.cos(START.yaw - from.yaw));
+    spin.current = glide([from.yaw, from.pitch], [from.yaw + turns, START.pitch], ms, ([yaw, pitch], done) => setView(done ? START : { yaw: yaw!, pitch: pitch! }));
+  };
+  useEffect(() => {
+    home(view, 900);
+    return () => spin.current();
+    // only on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const last = useRef<{ x: number; y: number } | null>(null);
   const rot = rotation(view.yaw, view.pitch);
   const { visible, hidden } = project(solidCurves(id, values, rot), rot);
   // room for the biggest of its kind, but a small one is not drawn as a speck
   const R = Math.max(solidRadius(id, values), solidRadius(id, Object.fromEntries(params.map((p) => [p.id, p.id === 'n' ? (values.n ?? p.value) : p.max]))) * 0.55) * 1.12;
-  const turn = (dx: number, dy: number): void => setView((v) => ({ yaw: v.yaw + dx, pitch: Math.max(-1.45, Math.min(1.45, v.pitch + dy)) }));
+  const turn = (dx: number, dy: number): void => {
+    spin.current();
+    setView((v) => ({ yaw: v.yaw + dx, pitch: Math.max(-1.45, Math.min(1.45, v.pitch + dy)) }));
+  };
   const release = (): void => void (last.current = null);
   const line = (p: Pt[]): string => p.map((q) => `${q.x},${-q.y}`).join(' ');
   return (
@@ -185,7 +203,7 @@ function SolidStage({ id, values, params }: { id: SolidId; values: Values; param
         {hidden.map((p, i) => <polyline key={`h${i}`} className="fig-edge fig-hidden" points={line(p)} />)}
         {visible.map((p, i) => <polyline key={`v${i}`} className="fig-edge" points={line(p)} />)}
       </svg>
-      <button type="button" className="fig-reset" onClick={() => setView(START)}>Вид сначала</button>
+      <button type="button" className="fig-reset" onClick={() => home(view, 520)}>Вид сначала</button>
     </>
   );
 }
@@ -219,6 +237,20 @@ export default function Figures() {
   const id = space === 'plane' ? plane : solid;
   const figure = list.find((f) => f.id === id)!;
   const key = `${space}:${id}`;
+  const spaceStep = useStep(space === 'plane' ? 0 : 1);
+  const step = useStep((space === 'plane' ? 0 : 100) + list.findIndex((f) => f.id === id));
+  // the corners of the triangle travel to a preset
+  const travel = useRef<() => void>(() => undefined);
+  useEffect(() => () => travel.current(), []);
+  const place = (next: Pt[]): void => {
+    travel.current();
+    setPoints(next);
+  };
+  const travelTo = (target: Pt[]): void => {
+    travel.current();
+    const flat = (of: Pt[]): number[] => of.flatMap((p) => [p.x, p.y]);
+    travel.current = glide(flat(points), flat(target), 480, (n, done) => setPoints(done ? target : target.map((_, i) => ({ x: n[2 * i]!, y: n[2 * i + 1]! }))));
+  };
   const values = { ...defaults(figure.params), ...changed[key] };
   const triangle = space === 'plane' && plane === 'triangle';
   const t = triangleInfo(points[0]!, points[1]!, points[2]!);
@@ -228,64 +260,68 @@ export default function Figures() {
   return (
     <div className="stack fig">
       <Segmented label="Плоские фигуры или тела" value={space} onChange={setSpace} options={[{ value: 'plane', label: 'Плоские' }, { value: 'solid', label: 'Тела' }]} />
-      <div className="fig-chips" role="group" aria-label="Фигура">
-        {list.map((f) => (
-          <button key={f.id} type="button" aria-pressed={f.id === id} onClick={() => (space === 'plane' ? setPlane(f.id) : setSolid(f.id))}>{f.name}</button>
-        ))}
-      </div>
+      <Swap id={space} step={spaceStep}>
+        <div className="fig-chips" role="group" aria-label="Фигура">
+          {list.map((f) => (
+            <button key={f.id} type="button" aria-pressed={f.id === id} onClick={() => (space === 'plane' ? setPlane(f.id) : setSolid(f.id))}>{f.name}</button>
+          ))}
+        </div>
+      </Swap>
 
-      <div className="fig-stage" key={key}>
-        {triangle ? (
-          <TriangleStage points={points} onPoints={setPoints} shown={shown} />
-        ) : space === 'plane' ? (
-          <PlaneStage id={plane} values={values} params={figure.params} />
-        ) : (
-          <SolidStage id={solid} values={values} params={figure.params} />
+      <Swap id={key} step={step}>
+        <div className="fig-stage">
+          {triangle ? (
+            <TriangleStage points={points} onPoints={place} shown={shown} />
+          ) : space === 'plane' ? (
+            <PlaneStage id={plane} values={values} params={figure.params} />
+          ) : (
+            <SolidStage id={solid} values={values} params={figure.params} />
+          )}
+        </div>
+
+        {triangle && (
+          <>
+            <div className="fig-chips" role="group" aria-label="Заготовки треугольника">
+              {PRESETS.map((p) => <button key={p.id} type="button" aria-pressed={p.points === points} onClick={() => travelTo(p.points)}>{p.label}</button>)}
+            </div>
+            <div className="fig-chips" role="group" aria-label="Что показать">
+              {EXTRAS.map((x) => <button key={x.id} type="button" aria-pressed={shown.has(x.id)} onClick={() => toggle(x.id)}>{x.label}</button>)}
+            </div>
+          </>
         )}
-      </div>
 
-      {triangle && (
-        <>
-          <div className="fig-chips" role="group" aria-label="Заготовки треугольника">
-            {PRESETS.map((p) => <button key={p.id} type="button" aria-pressed={p.points === points} onClick={() => setPoints(p.points)}>{p.label}</button>)}
-          </div>
-          <div className="fig-chips" role="group" aria-label="Что показать">
-            {EXTRAS.map((x) => <button key={x.id} type="button" aria-pressed={shown.has(x.id)} onClick={() => toggle(x.id)}>{x.label}</button>)}
-          </div>
-        </>
-      )}
+        {figure.params.map((p) => {
+          const value = values[p.id]!;
+          return (
+            <label key={p.id} className="fig-param">
+              <span><b>{p.sym}</b> · {p.name}</span>
+              <span className="slider">
+                <input
+                  type="range"
+                  min={p.min}
+                  max={p.max}
+                  step={p.step}
+                  value={value}
+                  aria-label={p.name}
+                  style={{ ['--pct' as string]: `${((value - p.min) / (p.max - p.min)) * 100}%` }}
+                  onChange={(e) => setChanged((all) => ({ ...all, [key]: { ...all[key], [p.id]: Number(e.target.value) } }))}
+                />
+                <output className="slider-val">
+                  {num(value)}
+                  {p.kind === 'deg' ? '°' : ''}
+                </output>
+              </span>
+            </label>
+          );
+        })}
 
-      {figure.params.map((p) => {
-        const value = values[p.id]!;
-        return (
-          <label key={p.id} className="fig-param">
-            <span><b>{p.sym}</b> · {p.name}</span>
-            <span className="slider">
-              <input
-                type="range"
-                min={p.min}
-                max={p.max}
-                step={p.step}
-                value={value}
-                aria-label={p.name}
-                style={{ ['--pct' as string]: `${((value - p.min) / (p.max - p.min)) * 100}%` }}
-                onChange={(e) => setChanged((all) => ({ ...all, [key]: { ...all[key], [p.id]: Number(e.target.value) } }))}
-              />
-              <output className="slider-val">
-                {num(value)}
-                {p.kind === 'deg' ? '°' : ''}
-              </output>
-            </span>
-          </label>
-        );
-      })}
+        <Segmented label="Единицы длины" value={unit} onChange={setUnit} options={UNITS.map((u) => ({ value: u.id, label: u.label }))} />
 
-      <Segmented label="Единицы длины" value={unit} onChange={setUnit} options={UNITS.map((u) => ({ value: u.id, label: u.label }))} />
-
-      <section>
-        <Label>{triangle ? (t.ok ? triangleKind(t) : 'Три точки на одной прямой') : figure.name}</Label>
-        {calcs.length > 0 ? <Calcs calcs={calcs} unit={unit} /> : <Button onClick={() => setPoints(PRESETS[0]!.points)}>Вернуть треугольник</Button>}
-      </section>
+        <section>
+          <Label>{triangle ? (t.ok ? triangleKind(t) : 'Три точки на одной прямой') : figure.name}</Label>
+          {calcs.length > 0 ? <Calcs calcs={calcs} unit={unit} /> : <Button onClick={() => travelTo(PRESETS[0]!.points)}>Вернуть треугольник</Button>}
+        </section>
+      </Swap>
     </div>
   );
 }

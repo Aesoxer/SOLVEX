@@ -6,6 +6,7 @@ import { motionK } from '../lib/motion.ts';
 import { useLoc } from '../lib/router.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Group, Label, Notice, Row, Segmented, SelectBox, Sheet, Slider } from '../ui/kit.tsx';
+import { Swap, play, useStep } from './anim.tsx';
 import { labStore } from './store.ts';
 
 /** One hue per category (HSL degrees). The colours are translucent tints, so they read on the dark and on the light themes alike. */
@@ -127,6 +128,8 @@ export default function PeriodicTable() {
   const lastZ = useRef(z ?? 26);
   if (z !== null) lastZ.current = z;
   const card = element(lastZ.current) as Element;
+  const cardStep = useStep(card.z);
+  const grid = useRef<HTMLDivElement>(null);
 
   const setProp = (v: string): void => {
     if (!isProp(v)) return;
@@ -149,6 +152,24 @@ export default function PeriodicTable() {
     for (const p of paints) if (p.key) c[p.key] = (c[p.key] ?? 0) + 1;
     return c;
   }, [paints]);
+
+  // a new colouring or size runs across the table from its top left corner
+  const drawn = useRef(`${prop}|${big}`);
+  useEffect(() => {
+    if (drawn.current === `${prop}|${big}`) return;
+    drawn.current = `${prop}|${big}`;
+    for (const el of grid.current?.querySelectorAll<HTMLElement>('.pt-cell') ?? []) {
+      const far = Number.parseInt(el.style.gridColumnStart, 10) + Number.parseInt(el.style.gridRowStart, 10);
+      play(el, [{ transform: 'scale(0.55)', opacity: 0, offset: 0 }], 440, { delay: (far || 0) * 13, ease: 'spring' });
+    }
+  }, [prop, big]);
+  // the elements picked out by a legend chip bounce once
+  useEffect(() => {
+    if (hl === null) return;
+    for (const el of grid.current?.querySelectorAll<HTMLElement>('.pt-cell[data-z]:not([data-dim])') ?? []) {
+      play(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.24)', offset: 0.45 }, { transform: 'scale(1)' }], 500, { ease: 'ease' });
+    }
+  }, [hl]);
 
   // in the big table, an element chosen from a result or with the arrows is brought into view
   useEffect(() => {
@@ -238,7 +259,7 @@ export default function PeriodicTable() {
       ) : null}
 
       <div className="pt-frame" ref={frame} data-big={big ? '1' : undefined}>
-        <div className="pt-grid" role="group" aria-label="Периодическая таблица">
+        <div ref={grid} className="pt-grid" role="group" aria-label="Периодическая таблица">
           {Array.from({ length: 18 }, (_, i) => (
             <span key={`g${i}`} className="pt-axis" aria-hidden="true" style={{ gridRow: 1, gridColumn: i + 2 }}>
               {i + 1}
@@ -359,7 +380,9 @@ export default function PeriodicTable() {
           </div>
         }
       >
-        <ElementCard e={card} temp={temp} prop={prop} />
+        <Swap id={String(card.z)} step={cardStep}>
+          <ElementCard e={card} temp={temp} prop={prop} />
+        </Swap>
       </Sheet>
     </div>
   );

@@ -3,6 +3,7 @@ import { num } from '../../shared/lab/format.ts';
 import { PLANETS, circuit, flight } from '../../shared/lab/physics.ts';
 import type { Throw, Wiring } from '../../shared/lab/physics.ts';
 import { Button, Group, Segmented } from '../ui/kit.tsx';
+import { useGlide } from './anim.tsx';
 import { useRemembered } from './store.ts';
 
 /** Two models of the «Физика» tool: a thrown body and a circuit with three resistors. */
@@ -47,7 +48,10 @@ export function ThrownBody() {
   const [t, setT] = useState(0);
   const same = (a: Throw | null): boolean => !!a && a.v === v && a.angle === angle && a.h === h && a.g === g;
   const flying = same(launch);
-  const f = flight(now);
+  const exact = flight(now);
+  // the picture moves to a new planet's gravity, the numbers below change at once
+  const shownG = useGlide(g, 700);
+  const f = flight({ ...now, g: shownG });
 
   // the ball crosses the picture in one to four seconds, however long the real flight is
   useEffect(() => {
@@ -86,7 +90,7 @@ export function ThrownBody() {
     <>
       <Segmented label="Где бросаем" value={planet} onChange={setPlanet} options={PLANETS.map((p) => ({ value: p.id, label: p.name }))} />
       <div className="fig-stage">
-        <svg className="throw" viewBox="0 0 400 300" role="img" aria-label={`Траектория: дальность ${num(f.range, 1)} м, высота ${num(f.apex, 1)} м`}>
+        <svg className="throw" viewBox="0 0 400 300" role="img" aria-label={`Траектория: дальность ${num(exact.range, 1)} м, высота ${num(exact.apex, 1)} м`}>
           <line className="plot-axis" x1={0} y1={268} x2={400} y2={268} />
           {h > 0 && <rect className="throw-tower" x={16} y={Y(h)} width={14} height={268 - Y(h)} />}
           {old && <polyline className="throw-ghost" points={path(old)} />}
@@ -122,10 +126,10 @@ export function ThrownBody() {
       <Range letter="v₀" name="начальная скорость" unit=" м/с" min={1} max={50} value={v} onChange={setV} />
       <Range letter="h" name="высота точки броска" unit=" м" min={0} max={50} value={h} onChange={setH} />
       <Group>
-        <Fact label="Время полёта" text={`${num(f.time, 2)} с`} />
-        <Fact label="Дальность" text={`${num(f.range, 1)} м`} />
-        <Fact label="Наибольшая высота" text={`${num(f.apex, 1)} м`} />
-        <Fact label="Скорость у земли" text={`${num(f.landing, 1)} м/с`} />
+        <Fact label="Время полёта" text={`${num(exact.time, 2)} с`} />
+        <Fact label="Дальность" text={`${num(exact.range, 1)} м`} />
+        <Fact label="Наибольшая высота" text={`${num(exact.apex, 1)} м`} />
+        <Fact label="Скорость у земли" text={`${num(exact.landing, 1)} м/с`} />
         <Fact label="Ускорение свободного падения" text={`g = ${num(g)} м/с²`} />
       </Group>
       <p className="lab-note">Без сопротивления воздуха: по горизонтали тело движется равномерно, по вертикали — равноускоренно.</p>
@@ -186,7 +190,7 @@ export function Circuit() {
         ))}
       </div>
       <div className="fig-stage">
-        <svg className="circuit" viewBox="0 0 360 214" role="img" aria-label={`Схема: общее сопротивление ${num(c.total, 2)} Ом, ток ${amps(c.current)}`}>
+        <svg key={wiring} className="circuit" viewBox="0 0 360 214" role="img" aria-label={`Схема: общее сопротивление ${num(c.total, 2)} Ом, ток ${amps(c.current)}`}>
           {wiring === 'series' && <Wire d="M36 100 V44 H340 V176 H36 V120" current={c.current} />}
           {wiring === 'parallel' && (
             <>
@@ -226,7 +230,7 @@ export function Circuit() {
       {R.map((r, n) => (
         <Range key={n} letter={`R${SUB[n]}`} name={`сопротивление ${n + 1}`} unit=" Ом" min={1} max={20} value={r} onChange={(value) => setR((all) => all.map((old, k) => (k === n ? value : old)) as [number, number, number])} />
       ))}
-      <Group>
+      <Group key={wiring}>
         <Fact label="Общее сопротивление" text={`${wiring === 'series' ? 'R = R₁ + R₂ + R₃' : wiring === 'parallel' ? '1/R = 1/R₁ + 1/R₂ + 1/R₃' : 'R = R₁ + R₂·R₃ / (R₂ + R₃)'} = ${num(c.total, 2)} Ом`} />
         <Fact label="Сила тока в цепи" text={`I = U / R = ${amps(c.current)}`} />
         <Fact label="Мощность" text={`P = U·I = ${num(c.power, 2)} Вт`} />

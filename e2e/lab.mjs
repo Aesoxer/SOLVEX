@@ -42,6 +42,8 @@ const shot = async (page, name) => {
 };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const num = async (page, id) => Number(await page.getByTestId(id).innerText());
+/** the names of the CSS animations now running in the parts that a tap replaced */
+const gliding = (page) => page.evaluate(() => [...document.querySelectorAll('.lab-swap')].flatMap((e) => e.getAnimations()).map((a) => a.animationName ?? ''));
 
 /** a finger swipe across the board: touch events, as on a phone */
 async function swipe(page, dir, len = 90) {
@@ -273,7 +275,9 @@ try {
   // colouring by a property
   const sel = page.getByLabel('Раскраска таблицы');
   await sel.selectOption('eneg');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(60);
+  ok('periodic: a new colouring runs across the table', await cell(1).evaluate((e) => e.getAnimations().some((a) => !a.animationName)));
+  await page.waitForTimeout(900);
   const aF = Number(await cssVar(9, '--a'));
   ok('periodic: by electronegativity fluorine is the strongest colour, neon (no value) has none', aF > 0.9 && (await cell(9).getAttribute('data-p')) === 'ramp' && (await cell(10).getAttribute('data-p')) === 'none' && (await page.locator('.pt-ramp').count()) === 1, `a=${aF}`);
   ok('periodic: the scale under the table names the smallest and the largest value', /0,7/.test(await page.locator('.pt-ramp-labels').innerText()) && /3,98/.test(await page.locator('.pt-ramp-labels').innerText()));
@@ -397,6 +401,8 @@ try {
   await shot(page, '46-figures-circle');
 
   await page.getByRole('button', { name: 'Тела', exact: true }).click();
+  ok('figures: the solids glide in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
+  await page.waitForTimeout(1200); // the cube arrives turning
   ok('figures: a cube with three hidden edges', (await result('Объём')) === '125 см³' && (await svg.locator('.fig-hidden').count()) === 3, await result('Объём'));
   const picture = () => svg.locator('polyline').evaluateAll((l) => l.map((e) => e.getAttribute('points')).join('|'));
   const still = await picture();
@@ -407,6 +413,7 @@ try {
   await page.waitForTimeout(200);
   ok('figures: a finger turns the solid', (await picture()) !== still);
   await page.getByRole('button', { name: 'Вид сначала' }).click();
+  await page.waitForTimeout(800);
   ok('figures: and the view can be put back', (await picture()) === still);
   await page.getByRole('slider', { name: 'ребро' }).fill('6');
   ok('figures: the slider changes the numbers', (await result('Объём')) === '216 см³', await result('Объём'));
@@ -458,7 +465,12 @@ try {
   ok('math: the hyperbola has two branches', (await plot.locator('.plot-curve').count()) === 2 && (await fact('Асимптоты')).includes('x = 0'));
   await shot(page, '63-math-hyperbola');
   await page.getByRole('button', { name: 'Синус' }).click();
+  await page.waitForTimeout(150);
+  const half = (await plot.locator('.plot-curve').getAttribute('points')).split(' ').length;
   await page.getByRole('button', { name: 'от −5 до 5' }).click();
+  await page.waitForTimeout(900);
+  const whole = (await plot.locator('.plot-curve').getAttribute('points')).split(' ').length;
+  ok('math: the curve is drawn from the left, not dropped in', half < whole, `${half} -> ${whole}`);
   ok('math: the sine wave and its period', (await fact('Период')) === 'T = 2π / k = 2π' && (await plot.locator('.plot-curve').count()) === 1, await fact('Период'));
   await shot(page, '64-math-sine');
   for (const name of ['Линейная', 'Квадратный корень', 'Модуль', 'Показательная', 'Логарифм']) {
@@ -469,6 +481,8 @@ try {
   await page.getByRole('button', { name: 'Тригонометрия' }).click();
   const circle = page.locator('svg.circle');
   await circle.waitFor();
+  ok('math: the other tab glides in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
+  await page.waitForTimeout(1000); // the radius sweeps round to the angle
   ok('math: exact values at 30°', (await fact('sin α')) === '1/2 = 0,5' && (await fact('cos α')) === '√3/2 ≈ 0,866' && (await fact('tg α')) === '√3/3 ≈ 0,577', `${await fact('sin α')} | ${await fact('cos α')}`);
   await circle.scrollIntoViewIfNeeded();
   const c = await circle.boundingBox();
@@ -503,7 +517,7 @@ try {
   const row = (name) => page.locator('.formula-row', { hasText: name });
   await row('Равномерное движение').waitFor();
   await page.waitForTimeout(900); // the list page is still sliding away
-  const answer = () => page.locator('.solver-result').innerText();
+  const answer = () => page.locator('.lab-fold[data-open="1"] .solver-result').innerText();
   const fact = (label) => page.locator('.lab-fact', { has: page.getByText(label, { exact: true }) }).locator('strong').innerText();
   await row('Равномерное движение').tap();
   ok('physics: a formula opens with a worked example', (await answer()).includes('s = 5·4 = 20 м'), await answer());
@@ -523,6 +537,7 @@ try {
   await page.getByRole('button', { name: 'Бросок', exact: true }).tap();
   const scene = page.locator('svg.throw');
   await scene.waitFor();
+  ok('physics: the throw glides in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
   ok('physics: 20 m/s at 45° flies 40.8 m', (await fact('Дальность')) === '40,8 м' && (await fact('Наибольшая высота')) === '10,2 м', await fact('Дальность'));
   const ball = () => scene.locator('.throw-ball').evaluate((e) => `${e.getAttribute('cx')};${e.getAttribute('cy')}`);
   const home = await ball();
@@ -583,6 +598,7 @@ try {
   await shot(page, '70-english-verbs');
 
   await page.getByRole('button', { name: 'Тренажёр' }).tap();
+  ok('english: the trainer glides in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
   const base = () => page.locator('.eng-base').getAttribute('data-base');
   const past = page.getByRole('textbox', { name: 'Past Simple (V2)' });
   const participle = page.getByRole('textbox', { name: 'Past Participle (V3)' });
@@ -684,6 +700,7 @@ try {
   await page.getByRole('button', { name: 'Закончить' }).tap();
 
   await page.getByRole('button', { name: 'Скелет' }).tap();
+  ok('anatomy: the skeleton glides in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
   bad = await missed(BONES);
   ok('anatomy: every bone can be tapped', bad.length === 0, bad.join(', '));
   await tapPart('femur');
@@ -698,6 +715,25 @@ try {
 } catch (e) {
   failed++;
   console.log(`FAIL  the anatomy run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
+// ── with «reduce motion» asked by the phone, the tools change at once ────
+try {
+  const ctx = await newCtx({ reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(BASE + '/lab/math', { waitUntil: 'networkidle' });
+  await page.locator('svg.plot').waitFor();
+  await page.getByRole('button', { name: 'Синус' }).tap();
+  const points = (await page.locator('.plot-curve').getAttribute('points')).split(' ').length;
+  await page.getByRole('button', { name: 'Тригонометрия' }).tap();
+  await page.locator('svg.circle').waitFor();
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming().duration > 0 && a.playState === 'running').length);
+  ok('reduced motion: the curve is whole at once and nothing is animated', points > 400 && moving === 0, `points ${points}, animations ${moving}`);
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the reduced motion run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
 const uniq = [...new Set(problems)];

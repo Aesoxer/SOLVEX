@@ -699,3 +699,65 @@ html.theming {
     transform: translate3d(36px, 0, 0);
   }
 }
+
+/* ── «Интерактив»: what a tab or a chip brings glides in from the side it lies on; a row that opens unfolds ─────── */
+[data-trans='1'] .lab-swap[data-step],
+[data-trans='1'] .sheet-body .lab-swap[data-step] {
+  animation: labFromRight calc(var(--k) * 520ms) var(--spring-gentle) backwards;
+}
+[data-trans='1'] .lab-swap[data-step='-1'],
+[data-trans='1'] .sheet-body .lab-swap[data-step='-1'] {
+  animation-name: labFromLeft;
+}
+@keyframes labFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0) scale(0.97);
+  }
+}
+@keyframes labFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-48px, 0, 0) scale(0.97);
+  }
+}
+/* the glide starts beside the column: it is cut at the edge of the screen instead of widening the page */
+.page:has(.lab-swap) {
+  overflow-x: clip;
+}
+.lab-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows calc(var(--k) * 340ms) var(--ease), opacity calc(var(--k) * 240ms) var(--ease);
+}
+.lab-fold[data-open='1'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.lab-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+/* a value that has just changed, a thing that has just been chosen (the keyframes are used by the tools' own styles too) */
+.lab-tick {
+  display: inline-block;
+  animation: labTick calc(var(--k) * 300ms) var(--ease) backwards;
+}
+@keyframes labTick {
+  from {
+    opacity: 0.15;
+    transform: translate3d(0, 7px, 0);
+  }
+}
+@keyframes labPick {
+  from {
+    transform: scale(0.84);
+  }
+}
+@keyframes labPop {
+  from {
+    opacity: 0;
+    transform: scale(0.86) rotate(-3deg);
+  }
+}

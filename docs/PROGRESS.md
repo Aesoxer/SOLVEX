@@ -64,6 +64,11 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
 - the Render side: the "Deploy to Render" button, the Blueprint, the free-plan limits and the number of proxies in front of a service
   (Render does not document it, so `TRUST_PROXY=1` is kept on the safe side) were taken from documentation and never run
 
+## Интерактив: переключения (2026-12-27)
+- Вкладки, чипы и карточки в инструментах выезжают со стороны своего положения; фигуры и тела «влетают», кривая графика рисуется,
+  формулы разворачиваются, таблица элементов перекрашивается волной, в змейке карточки и счёт «подпрыгивают».
+- Всё подчиняется настройке скорости анимаций и «уменьшить движение» (тогда ничего не движется). Проверено в Chromium; на iPhone не проверялось.
+
 ## Known limits (be honest in the final report)
 - Catalog is small (60 verified entries); ISBN unknown for 29; federal-list membership unconfirmed for all.
 - Exercise database starts empty (user opt-in sharing or operator import).

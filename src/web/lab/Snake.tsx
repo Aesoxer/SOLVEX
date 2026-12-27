@@ -4,6 +4,7 @@ import { DELTA, createSnake, speedMs, step, turn } from '../../shared/lab/snake.
 import type { Cell, Dir, SnakeState } from '../../shared/lab/snake.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Segmented, Switch } from '../ui/kit.tsx';
+import { play } from './anim.tsx';
 import { labStore } from './store.ts';
 
 const COLS = 15;
@@ -174,6 +175,8 @@ export default function Snake() {
     setBest(readBest(next));
     fresh(next);
     setPhaseBoth('ready');
+    // the new field drops in
+    play(canvas.current, [{ opacity: 0, transform: 'scale(0.9)', offset: 0 }], 460, { ease: 'spring' });
   };
 
   // the loop: the rules move on a clock, the picture moves every frame (so the worm glides instead of jumping)
@@ -296,11 +299,11 @@ export default function Snake() {
   return (
     <div className="snake">
       <div className="snake-hud">
-        <div className="snake-stat"><b data-testid="snake-score">{score}</b><span>Счёт</span></div>
+        <div className="snake-stat"><b key={score} data-testid="snake-score">{score}</b><span>Счёт</span></div>
         <button type="button" className="snake-pause" aria-label={phase === 'playing' ? 'Пауза' : 'Играть'} onClick={() => (phase === 'playing' ? pause() : begin())}>
           <Icon name={phase === 'playing' ? 'pause' : 'play'} size={20} />
         </button>
-        <div className="snake-stat end"><b data-testid="snake-best">{best}</b><span>Рекорд</span></div>
+        <div className="snake-stat end"><b key={best} data-testid="snake-best">{best}</b><span>Рекорд</span></div>
       </div>
 
       <div className="snake-stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { touch.current = null; }}>
@@ -309,7 +312,7 @@ export default function Snake() {
         </div>
         {phase !== 'playing' ? (
           <div className="snake-overlay" data-phase={phase}>
-            <div className="snake-card">
+            <div className="snake-card" key={phase}>
               <strong>{lead}</strong>
               {phase === 'over' ? <span>Счёт {score}{score > 0 && score >= best ? ' — новый рекорд' : ''}</span> : <span>{phase === 'paused' ? 'Коснись поля, чтобы продолжить' : 'Стрелки или WASD на компьютере'}</span>}
               {phase === 'over' ? <Button size="sm" icon="rotate-cw" onClick={begin}>Ещё раз</Button> : null}

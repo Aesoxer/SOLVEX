@@ -4,6 +4,7 @@ import { ASPECTS, GROUPS, TIMES, correct, search, spoken, tense } from '../../sh
 import type { GroupId, Tense, Verb } from '../../shared/lab/english.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Button, Group, Segmented } from '../ui/kit.tsx';
+import { Swap, play, shake, useStep } from './anim.tsx';
 import { labStore, useRemembered } from './store.ts';
 
 /** The «Английский» tool: a table of irregular verbs, a trainer for their forms and a table of the tenses. */
@@ -36,6 +37,7 @@ function Verbs() {
   const [only, setOnly] = useGroup();
   const [query, setQuery] = useState('');
   const found = search(query, only);
+  const step = useStep(GROUPS.findIndex((g) => g.id === only));
   return (
     <>
       <div className="searchbox">
@@ -44,25 +46,27 @@ function Verbs() {
       </div>
       <GroupChips value={only} onChange={setOnly} />
       <p className="lab-note" role="status">{found.length === 0 ? 'Такого глагола в списке нет' : `Глаголов: ${found.length}${canSpeak ? '. Нажмите на строку, чтобы услышать' : ''}`}</p>
-      {found.length > 0 && (
-        <div className="eng-table">
-          <div className="eng-row eng-head" aria-hidden="true">
-            <span>V1</span>
-            <span>V2</span>
-            <span>V3</span>
+      <Swap id={only} step={step}>
+        {found.length > 0 && (
+          <div className="eng-table">
+            <div className="eng-row eng-head" aria-hidden="true">
+              <span>V1</span>
+              <span>V2</span>
+              <span>V3</span>
+            </div>
+            <Group>
+              {found.map((v) => (
+                <button key={v.base} type="button" className="eng-row" onClick={() => speak(spoken(v))}>
+                  <strong>{v.base}</strong>
+                  <span>{v.past}</span>
+                  <span>{v.participle}</span>
+                  <small>{v.ru}</small>
+                </button>
+              ))}
+            </Group>
           </div>
-          <Group>
-            {found.map((v) => (
-              <button key={v.base} type="button" className="eng-row" onClick={() => speak(spoken(v))}>
-                <strong>{v.base}</strong>
-                <span>{v.past}</span>
-                <span>{v.participle}</span>
-                <small>{v.ru}</small>
-              </button>
-            ))}
-          </Group>
-        </div>
-      )}
+        )}
+      </Swap>
     </>
   );
 }
@@ -84,6 +88,7 @@ function Trainer() {
   const [best, setBest] = useState(() => Number(labStore.get('solvex.eng.best')) || 0);
   const first = useRef<HTMLInputElement>(null);
   const second = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLFormElement>(null);
   const right = { past: correct(past, verb.past), participle: correct(participle, verb.participle) };
 
   const next = (from: Verb[]): void => {
@@ -95,6 +100,8 @@ function Trainer() {
   const check = (): void => {
     setChecked(true);
     const win = right.past && right.participle;
+    if (win) play(card.current, [{ transform: 'scale(1)' }, { transform: 'scale(1.035)', offset: 0.4 }, { transform: 'scale(1)' }], 480, { ease: 'ease' });
+    else shake(card.current);
     const run = win ? streak + 1 : 0;
     setStreak(run);
     if (run > best) {
@@ -127,8 +134,8 @@ function Trainer() {
           next(search('', g as GroupId));
         }}
       />
-      <form className="eng-card" onSubmit={submit}>
-        <p className="eng-base" data-base={verb.base}>
+      <form ref={card} className="eng-card" onSubmit={submit}>
+        <p key={verb.base} className="eng-base" data-base={verb.base}>
           <strong>{verb.base}</strong>
           <span>{verb.ru}</span>
         </p>
@@ -145,7 +152,7 @@ function Trainer() {
           )}
         </div>
       </form>
-      <p className="eng-score" role="status">Подряд верно: <strong>{streak}</strong> · рекорд: <strong>{best}</strong></p>
+      <p className="eng-score" role="status">Подряд верно: <strong key={streak} className="lab-tick">{streak}</strong> · рекорд: <strong>{best}</strong></p>
     </>
   );
 }
@@ -158,6 +165,7 @@ const cell = (plus: string): string => (plus.startsWith('V (') ? 'V / V-s' : plu
 function Tenses() {
   const [open, setOpen] = useState<Tense>(() => tense('Present', 'Simple'));
   const name = `${open.time} ${open.aspect}`;
+  const step = useStep(ASPECTS.indexOf(open.aspect) * TIMES.length + TIMES.indexOf(open.time));
   return (
     <>
       <div className="eng-grid" role="group" aria-label="Таблица времён">
@@ -178,21 +186,23 @@ function Tenses() {
         ])}
       </div>
       <section className="eng-detail" aria-live="polite">
-        <h2>{name}</h2>
-        <p>{open.use}</p>
-        <Group>
-          {([['+', open.plus], ['−', open.minus], ['?', open.question]] as const).map(([sign, form]) => (
-            <div key={sign} className="eng-form">
-              <span>{sign}</span>
-              <strong>{form}</strong>
-            </div>
-          ))}
-        </Group>
-        <p className="lab-note">Слова-подсказки: {open.signals}</p>
-        <button type="button" className="eng-example" onClick={() => speak(open.example)}>
-          <strong>{open.example}</strong>
-          <span>{open.translation}</span>
-        </button>
+        <Swap id={name} step={step} className="lab-gap">
+          <h2>{name}</h2>
+          <p>{open.use}</p>
+          <Group>
+            {([['+', open.plus], ['−', open.minus], ['?', open.question]] as const).map(([sign, form]) => (
+              <div key={sign} className="eng-form">
+                <span>{sign}</span>
+                <strong>{form}</strong>
+              </div>
+            ))}
+          </Group>
+          <p className="lab-note">Слова-подсказки: {open.signals}</p>
+          <button type="button" className="eng-example" onClick={() => speak(open.example)}>
+            <strong>{open.example}</strong>
+            <span>{open.translation}</span>
+          </button>
+        </Swap>
       </section>
     </>
   );
@@ -202,10 +212,13 @@ type Tab = 'verbs' | 'train' | 'tenses';
 
 export default function English() {
   const [tab, setTab] = useRemembered<Tab>('solvex.eng.tab', ['verbs', 'train', 'tenses'], 'verbs');
+  const step = useStep(['verbs', 'train', 'tenses'].indexOf(tab));
   return (
     <div className="stack fig">
       <Segmented label="Что изучаем" value={tab} onChange={setTab} options={[{ value: 'verbs', label: 'Глаголы' }, { value: 'train', label: 'Тренажёр' }, { value: 'tenses', label: 'Времена' }]} />
-      {tab === 'verbs' ? <Verbs /> : tab === 'train' ? <Trainer /> : <Tenses />}
+      <Swap id={tab} step={step}>
+        {tab === 'verbs' ? <Verbs /> : tab === 'train' ? <Trainer /> : <Tenses />}
+      </Swap>
     </div>
   );
 }
