@@ -23,12 +23,14 @@ export const EXTERNAL_SOURCES: readonly ExternalSourceDef[] = [
   { id: 'euroki', name: 'Euroki.org', host: 'euroki.org', homepage: 'https://www.euroki.org/', kind: 'gdz', note: 'Готовые решения и уроки. Автоматическое копирование не используется.' },
   { id: 'dzmen', name: 'Dzmen.ru', host: 'dzmen.ru', homepage: 'https://dzmen.ru/', kind: 'gdz', note: 'Готовые решения. Автоматическое копирование не используется.' },
   { id: 'gdzolo', name: 'Gdzolo.ru', host: 'gdzolo.ru', homepage: 'https://gdzolo.ru/', kind: 'gdz', note: 'Готовые решения. Автоматическое копирование не используется.' },
+  { id: 'pomogalka', name: 'Pomogalka.me', host: 'pomogalka.me', homepage: 'https://pomogalka.me/', kind: 'gdz', note: 'Готовые решения. Автоматическое копирование не используется.' },
+  { id: 'megaresheba', name: 'Megaresheba.ru', host: 'megaresheba.ru', homepage: 'https://megaresheba.ru/', kind: 'gdz', note: 'Готовые решения. Автоматическое копирование не используется.' },
   { id: 'resh-edu', name: 'РЭШ (resh.edu.ru)', host: 'resh.edu.ru', homepage: 'https://resh.edu.ru/', kind: 'official', note: 'Официальные уроки Российской электронной школы.' },
   { id: 'prosv-media', name: 'Просвещение — медиа', host: 'media.prosv.ru', homepage: 'https://media.prosv.ru/', kind: 'official', note: 'Материалы издательства «Просвещение».' },
   { id: 'rosuchebnik', name: 'Российский учебник', host: 'rosuchebnik.ru', homepage: 'https://rosuchebnik.ru/', kind: 'official', note: 'Материалы издательской корпорации «Российский учебник».' },
 ];
 
-export const DEFAULT_EXTERNAL_SOURCE_IDS: readonly string[] = ['gdz-ru', 'reshak', 'euroki', 'resh-edu'];
+export const DEFAULT_EXTERNAL_SOURCE_IDS: readonly string[] = ['gdz-ru', 'reshak', 'pomogalka', 'euroki', 'megaresheba', 'resh-edu'];
 
 export type SearchEngineId = 'yandex' | 'google' | 'duckduckgo';
 
@@ -44,6 +46,8 @@ export interface ExternalQueryInput {
   grade: number | null;
   textbook: Pick<Textbook, 'title' | 'authors'> | null;
   exerciseNumber: string | null;
+  /** volume of a textbook that comes in several */
+  part?: number | null;
 }
 
 const SUBJECT_WORD: Record<SubjectId, string> = {
@@ -63,6 +67,7 @@ export function buildExternalQuery(input: ExternalQueryInput): string {
     parts.push(SUBJECT_WORD[input.subject]);
   }
   if (input.grade) parts.push(`${input.grade} класс`);
+  if (input.textbook && input.part) parts.push(`часть ${input.part}`);
   if (input.exerciseNumber) parts.push(`номер ${input.exerciseNumber}`);
   else {
     const words = input.text.replace(/\s+/g, ' ').trim().split(' ').slice(0, 9).join(' ');

@@ -552,6 +552,46 @@
   line-height: 1.3;
 }
 
+/* grid of exercise numbers */
+.ng {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.ng-blocks {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ng-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 0.45rem;
+}
+.ng-grid.wide {
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+}
+.ng-num {
+  min-height: 46px;
+  border-radius: 14px;
+  background: var(--fill-2);
+  color: var(--text);
+  font-size: var(--t-sub);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: transform calc(var(--k) * 160ms), background-color calc(var(--k) * 160ms);
+}
+.ng-num:active {
+  transform: scale(0.93);
+  background: var(--fill);
+}
+.ng-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
 /* exercise matches */
 .match {
   display: flex;

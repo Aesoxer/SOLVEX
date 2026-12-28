@@ -89,7 +89,7 @@ for (const b of books) {
     else if (cyrillicShare(b.notes) < 0.6) fail(b.id, `notes must be written in Russian: “${b.notes.slice(0, 70)}…”`);
   }
 
-  const key = [b.subject, b.grades.join('-'), foldKey(b.authors[0] ?? ''), foldKey(b.subtitle ?? ''), foldKey(b.publisher ?? ''), b.level ?? ''].join('|');
+  const key = [b.subject, b.grades.join('-'), foldKey(b.title), foldKey(b.authors[0] ?? ''), foldKey(b.subtitle ?? ''), foldKey(b.publisher ?? ''), b.level ?? ''].join('|');
   const twin = keys.get(key);
   if (twin) fail(b.id, `looks like a duplicate of ${twin}`);
   else keys.set(key, b.id);

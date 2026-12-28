@@ -12,12 +12,18 @@ import { pushRecentTextbook, useFavTextbooks, toggleFavTextbook } from '../store
 import { draft } from '../store/results.ts';
 import { getSetting, useSetting } from '../store/settings.ts';
 import { toast } from '../store/toast.ts';
+import { motionOn } from '../lib/motion.ts';
 import { Cover, useRealCovers } from '../ui/Cover.tsx';
-import { Button, Empty, ErrorBox, Group, IconButton, Label, Notice, Page, Row, Skeleton, TextField, cx } from '../ui/kit.tsx';
+import { Button, Empty, ErrorBox, Group, IconButton, Label, Notice, Page, Row, Segmented, Sheet, Skeleton, TextField, cx } from '../ui/kit.tsx';
 import { Rich } from '../ui/Rich.tsx';
+import { NumberGrid } from './NumberGrid.tsx';
 
 const SOURCE_LABEL: Record<ExerciseMatch['source'], string> = { user: 'добавлено учеником', ocr: 'распознано с фото', import: 'импорт оператора' };
 const LEVEL_LABEL: Record<string, string> = { basic: 'Базовый', advanced: 'Углублённый', profile: 'Профильный' };
+
+/** What was tapped in the grid: a number, or the questions / tests of the book. */
+interface Picked { number: string | null; what: 'number' | 'questions' | 'tests' }
+const PICKED_TEXT: Record<Picked['what'], string> = { number: '', questions: 'вопросы к параграфу', tests: 'контрольная работа' };
 
 /** Stored exercises that match a number. "Exact" is only about the number; the text is a student's record, not the publisher's. */
 export function MatchList({ matches, onUse }: { matches: ExerciseMatch[]; onUse: (m: ExerciseMatch) => void }) {
@@ -59,6 +65,10 @@ export function BookPage({ id }: { id: string }) {
   // the theory section exists for some subjects and grades only; a link is shown only where the page it leads to has content
   const theory = useAsync(() => api.theory(), []);
   const auto = useRef(false);
+  const [part, setPart] = useState(() => Number(loc.query.get('part')) || 1);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const findRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     pushRecentTextbook(id);
@@ -116,9 +126,35 @@ export function BookPage({ id }: { id: string }) {
     ['ISBN', book.isbn],
     ['Федеральный перечень', book.inFederalList === null ? null : book.inFederalList ? 'входит' : 'не входит'],
   ];
-  const ext = extOn
-    ? buildExternalLinks({ text: '', subject: book.subject, grade: book.grades.length === 1 ? (book.grades[0] as number) : null, textbook: { title: book.title, authors: book.authors }, exerciseNumber: null }, (getSetting<string[]>('ai.externalSources') ?? []).length ? getSetting<string[]>('ai.externalSources') : [...DEFAULT_EXTERNAL_SOURCE_IDS], getSetting<string>('ai.searchEngine') as 'yandex' | 'google' | 'duckduckgo')
-    : [];
+  const oneGrade = book.grades.length === 1 ? (book.grades[0] as number) : null;
+  const parts = book.parts ?? 0;
+  const partNow = parts >= 2 ? Math.min(Math.max(Math.trunc(part) || 1, 1), parts) : null;
+  const linksFor = (number: string | null, text: string, volume: number | null) => {
+    if (!extOn) return [];
+    const own = getSetting<string[]>('ai.externalSources') ?? [];
+    return buildExternalLinks(
+      { text, subject: book.subject, grade: oneGrade, textbook: { title: book.title, authors: book.authors }, exerciseNumber: number, part: volume },
+      own.length ? own : [...DEFAULT_EXTERNAL_SOURCE_IDS],
+      getSetting<string>('ai.searchEngine') as 'yandex' | 'google' | 'duckduckgo',
+    );
+  };
+  const ext = linksFor(null, '', null);
+  const open = (next: Picked): void => {
+    setPicked(next);
+    setSheet(true);
+  };
+  const photo = (number: string | null): void => {
+    const q = new URLSearchParams({ textbook: book.id, subject: book.subject, ...(number ? { number } : {}), ...(oneGrade ? { grade: String(oneGrade) } : {}) });
+    setSheet(false);
+    navigate(`/scan?${q.toString()}`);
+  };
+  const findInBase = (number: string): void => {
+    setSheet(false);
+    setNum(number);
+    void find(number);
+    findRef.current?.scrollIntoView({ block: 'start', behavior: motionOn() ? 'smooth' : 'auto' });
+  };
+  const pickedTitle = !picked ? '' : `${picked.what === 'number' ? `№ ${picked.number}` : picked.what === 'questions' ? 'Вопросы' : 'Контрольные'}${partNow ? ` · часть ${partNow}` : ''}`;
   const count = info.data?.exerciseCount ?? 0;
   const theoryGrades = isTheorySubject(book.subject)
     ? (theory.data?.sets ?? []).filter((t) => t.subject === book.subject && (book.grades.length === 0 || book.grades.includes(t.grade))).slice(0, 3)
@@ -144,7 +180,11 @@ export function BookPage({ id }: { id: string }) {
 
       <Button size="lg" icon="sparkles" iconFilled full onClick={() => solveWith(null, '')}>Решить задание</Button>
 
-      <section>
+      {partNow ? (
+        <Segmented label="Часть учебника" value={String(partNow)} onChange={(v) => setPart(Number(v))} options={Array.from({ length: parts }, (_, i) => ({ value: String(i + 1), label: `Часть ${i + 1}` }))} />
+      ) : null}
+
+      <section ref={findRef}>
         <Label>Упражнение по номеру</Label>
         <form className="numform" onSubmit={(e) => { e.preventDefault(); void find(); }}>
           <TextField aria-label="Номер упражнения" placeholder="Например, 123 или 4.15" inputMode="text" maxLength={24} value={num} onChange={(e) => setNum(e.target.value)} />
@@ -162,6 +202,15 @@ export function BookPage({ id }: { id: string }) {
             {showAll && list.data ? <MatchList matches={list.data.items.map((m) => ({ ...m, match: 'similar' as const, score: 0 }))} onUse={(m) => solveWith(m, m.number)} /> : null}
           </>
         ) : null}
+      </section>
+
+      <section className="ng-section">
+        <Label>Номера</Label>
+        <NumberGrid key={`${book.id}-${partNow ?? 0}`} book={book} part={partNow} onPick={(number) => open({ number, what: 'number' })} />
+        <div className="ng-extra">
+          <Button variant="glass" icon="help" onClick={() => open({ number: null, what: 'questions' })}>Вопросы</Button>
+          <Button variant="glass" icon="file" onClick={() => open({ number: null, what: 'tests' })}>Контрольные</Button>
+        </div>
       </section>
 
       {theoryGrades.length > 0 && isTheorySubject(book.subject) ? (
@@ -204,6 +253,23 @@ export function BookPage({ id }: { id: string }) {
           <p className="hint">Это поисковые ссылки: мы ничего не копируем с этих сайтов и не проверяем, что там есть нужное задание.</p>
         </section>
       ) : null}
+
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={pickedTitle}>
+        {picked ? (
+          <div className="stack">
+            <Button size="lg" full icon="camera" onClick={() => photo(picked.number)}>Сфотографировать условие</Button>
+            <Button full variant="glass" icon="pen" onClick={() => { setSheet(false); solveWith(null, picked.number ?? ''); }}>Ввести условие</Button>
+            {picked.number ? <Button full variant="glass" icon="search" onClick={() => findInBase(picked.number as string)}>Найти в базе</Button> : null}
+            {extOn ? (
+              <>
+                <Label>Сверить на сайтах</Label>
+                <Group>{linksFor(picked.number, PICKED_TEXT[picked.what], partNow).map((l) => <Row key={l.sourceId} icon="external" title={l.name} sub={l.kind === 'official' ? 'официальный ресурс' : 'готовые решения'} external={l.url} />)}</Group>
+                <p className="hint">Поисковые ссылки: откроется поиск по сайту. Ответы оттуда мы не копируем.</p>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </Sheet>
     </Page>
   );
 }

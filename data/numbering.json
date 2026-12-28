@@ -1,0 +1,148 @@
+{
+  "about": "Сколько номеров в учебнике: диапазоны прочитаны со страниц-оглавлений сторонних сайтов. Оттуда взяты только числа — ни условий, ни ответов.",
+  "retrieved": "2026-12-28",
+  "items": {
+    "math-5-vilenkin-prosv": {
+      "ranges": [
+        {
+          "part": 1,
+          "chapter": 1,
+          "from": 1,
+          "to": 214
+        },
+        {
+          "part": 1,
+          "chapter": 2,
+          "from": 1,
+          "to": 235
+        },
+        {
+          "part": 1,
+          "chapter": 3,
+          "from": 1,
+          "to": 430
+        },
+        {
+          "part": 1,
+          "chapter": 4,
+          "from": 1,
+          "to": 182
+        },
+        {
+          "part": 2,
+          "chapter": 5,
+          "from": 1,
+          "to": 569
+        },
+        {
+          "part": 2,
+          "chapter": 6,
+          "from": 1,
+          "to": 372
+        },
+        {
+          "part": 2,
+          "chapter": 7,
+          "from": 1,
+          "to": 79
+        }
+      ],
+      "sources": [
+        {
+          "title": "Pomogalka.me — номера, Виленкин 5 класс",
+          "url": "https://pomogalka.me/5-klass/matematika/vilenkin-prosveshchenie/"
+        },
+        {
+          "title": "Reshak.ru — номера, Виленкин 5 класс",
+          "url": "https://reshak.ru/reshebniki/matematika/5/vilenkin_prosv/index.html"
+        }
+      ],
+      "note": "Издание «Просвещения» 2023 года."
+    },
+    "math-6-vilenkin-prosv": {
+      "ranges": [
+        {
+          "part": 1,
+          "chapter": 1,
+          "from": 1,
+          "to": 198
+        },
+        {
+          "part": 1,
+          "chapter": 2,
+          "from": 1,
+          "to": 540
+        },
+        {
+          "part": 1,
+          "chapter": 3,
+          "from": 1,
+          "to": 193
+        },
+        {
+          "part": 2,
+          "chapter": 4,
+          "from": 1,
+          "to": 399
+        },
+        {
+          "part": 2,
+          "chapter": 5,
+          "from": 1,
+          "to": 133
+        },
+        {
+          "part": 2,
+          "chapter": 6,
+          "from": 1,
+          "to": 126
+        }
+      ],
+      "sources": [
+        {
+          "title": "Pomogalka.me — номера, Виленкин 6 класс",
+          "url": "https://pomogalka.me/6-klass/matematika/vilenkin-prosveshchenie/"
+        }
+      ],
+      "note": "Издание «Просвещения» 2023 года."
+    },
+    "algebra-7-makarychev-prosv": {
+      "ranges": [
+        {
+          "part": null,
+          "chapter": null,
+          "from": 1,
+          "to": 1231
+        }
+      ],
+      "sources": [
+        {
+          "title": "Pomogalka.me — номера, Макарычев 7 класс",
+          "url": "https://pomogalka.me/7-klass/algebra/makarychev/"
+        }
+      ],
+      "note": "Издания 2014–2023; в вашем издании последний номер может быть другим."
+    },
+    "geometry-7-9-atanasyan-prosv": {
+      "ranges": [
+        {
+          "part": null,
+          "chapter": null,
+          "from": 1,
+          "to": 1431
+        }
+      ],
+      "sources": [
+        {
+          "title": "Pomogalka.me — номера, Атанасян 7–9",
+          "url": "https://pomogalka.me/7-klass/geometriya/atanasyan/"
+        },
+        {
+          "title": "Reshak.ru — номера, Атанасян 7–9",
+          "url": "https://reshak.ru/reshebniki/geometriya/7/atanasyan/index.php"
+        }
+      ],
+      "note": "Номера общие для 7–9 классов; в изданиях разных лет последний номер разный."
+    }
+  }
+}

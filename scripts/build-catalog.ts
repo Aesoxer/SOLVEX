@@ -110,7 +110,7 @@ for (const file of files) {
       problems.push(`${where}: no authors and no publisher, the book cannot be identified, skipped`);
       return;
     }
-    const key = [book.subject, book.grades.join('-'), foldKey(book.authors[0] ?? ''), foldKey(book.subtitle ?? ''), foldKey(book.publisher ?? ''), book.level ?? ''].join('|');
+    const key = [book.subject, book.grades.join('-'), foldKey(book.title), foldKey(book.authors[0] ?? ''), foldKey(book.subtitle ?? ''), foldKey(book.publisher ?? ''), book.level ?? ''].join('|');
     if (seen.has(key)) {
       problems.push(`${where}: duplicate of an earlier entry, skipped`);
       return;

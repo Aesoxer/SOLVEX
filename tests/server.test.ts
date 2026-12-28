@@ -103,8 +103,9 @@ test('service endpoints, security headers, CSRF, routing errors', async () => {
 test('catalog API: search, filters, details, validation', async () => {
   const { base } = await boot();
   const c = new Client(base);
+  const shipped = (JSON.parse(readFileSync(new URL('../data/textbooks.json', import.meta.url), 'utf8')) as unknown[]).length;
   const all = (await c.get('/api/catalog?pageSize=60')).json;
-  assert.equal(all.total, 60);
+  assert.equal(all.total, shipped);
   assert.equal(all.items.length, 60);
   const mak = (await c.get(`/api/catalog?q=${encodeURIComponent('макарычев')}`)).json;
   assert.ok(mak.total >= 2 && mak.items.every((b: any) => b.authors.some((a: string) => /Макарычев/.test(a))));

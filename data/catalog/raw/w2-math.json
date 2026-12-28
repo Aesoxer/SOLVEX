@@ -1,33 +1,5 @@
 [
   {
-    "id": "moro-math-2-part2-prosv",
-    "title": "Математика",
-    "subtitle": "Часть 2",
-    "subject": "math",
-    "grades": [
-      2
-    ],
-    "authors": [
-      "Моро М. И.",
-      "Волкова С. И.",
-      "Бантова М. А."
-    ],
-    "publisher": "Просвещение",
-    "series": "Школа России",
-    "level": null,
-    "year": 2022,
-    "edition": null,
-    "isbn": null,
-    "inFederalList": null,
-    "sources": [
-      {
-        "title": "Лабиринт - карточка книги",
-        "url": "https://www.labirint.ru/books/688658"
-      }
-    ],
-    "notes": "На странице указано 5 авторов, названы только первые 3 («и еще 2»). Указано несколько ISBN без привязки к томам, поэтому ISBN не указан."
-  },
-  {
     "id": "moro-math-3-part1-prosv",
     "title": "Математика",
     "subtitle": "Часть 1",

@@ -183,6 +183,38 @@ await step('book', async () => {
   await page.screenshot({ path: join(OUT, '09-book-full.png'), fullPage: true });
 });
 
+// ── parts and the grid of numbers ──────────────────────────────────────────
+await step('numbers', async () => {
+  await go('/book/math-5-vilenkin-prosv');
+  await page.waitForSelector('.ng-grid');
+  await page.locator('.seg button', { hasText: 'Часть 2' }).click();
+  await page.locator('.ng .chip', { hasText: '§ 6' }).click();
+  const first = await page.locator('.ng-num').first().textContent();
+  check('numbers: the second part has its own paragraphs', first === '6.1', String(first));
+  await page.locator('.ng-num', { hasText: /^6\.12$/ }).click();
+  await page.waitForSelector('.sheet');
+  await page.waitForTimeout(500);
+  const hrefs = await page.locator('.sheet a').evaluateAll((as) => as.map((a) => decodeURIComponent(a.href)));
+  check('numbers: the site search carries the part and the number', hrefs.length >= 4 && hrefs.every((h) => h.includes('часть 2') && h.includes('номер 6.12')), hrefs[0]);
+  await shot('09b-number-sheet');
+  await page.locator('.sheet button', { hasText: 'Сфотографировать условие' }).click();
+  await page.waitForURL(/\/scan\?/);
+  check('numbers: the photo screen knows the book and the number', /textbook=math-5-vilenkin-prosv/.test(page.url()) && /number=6\.12/.test(page.url()), page.url());
+  await go('/book/geometry-7-9-atanasyan-prosv');
+  await page.waitForSelector('.ng-grid');
+  check('numbers: a book in one volume has no part switch', (await page.locator('.seg', { hasText: 'Часть' }).count()) === 0);
+  await page.locator('.ng-blocks .chip', { hasText: '1401–1431' }).click();
+  check('numbers: the last block ends where the cited index ends', (await page.locator('.ng-num').last().textContent()) === '1431');
+  await go('/book/russian-6-ladyzhenskaya-prosv');
+  await page.waitForSelector('.ng-grid');
+  check('numbers: an unread range is called unverified', /не проверяли/.test(await page.locator('.ng .hint').textContent()));
+  await page.locator('.ng-extra button', { hasText: 'Контрольные' }).click();
+  await page.waitForSelector('.sheet');
+  check('numbers: tests open without a number', (await page.locator('.sheet h2').textContent()).startsWith('Контрольные') && (await page.locator('.sheet button', { hasText: 'Найти в базе' }).count()) === 0);
+  await page.click('.sheet-x');
+  await page.waitForTimeout(450);
+});
+
 // ── photo ──────────────────────────────────────────────────────────────────
 await step('scan', async () => {
   await go('/scan');

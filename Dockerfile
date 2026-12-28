@@ -16,7 +16,7 @@ COPY tsconfig.json ./
 COPY src ./src
 COPY scripts ./scripts
 COPY public ./public
-COPY data/textbooks.json data/covers.json ./data/
+COPY data/textbooks.json data/covers.json data/numbering.json ./data/
 COPY data/theory ./data/theory
 RUN node scripts/build.ts
 
@@ -29,7 +29,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/data/textbooks.json /app/data/covers.json ./data/
+COPY --from=build /app/data/textbooks.json /app/data/covers.json /app/data/numbering.json ./data/
 COPY --from=build /app/data/theory ./data/theory
 COPY package.json ./
 # The database and the cover cache live in /app/storage: mount a volume there. (Not /app/data: that folder holds the

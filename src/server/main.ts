@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { textbookSchema } from '../shared/schemas.ts';
-import type { Textbook } from '../shared/types.ts';
+import { numberingFileSchema, textbookSchema } from '../shared/schemas.ts';
+import type { Numbering, Textbook } from '../shared/types.ts';
 import type { App } from './app.ts';
 import { createApp } from './app.ts';
 import { createEngine } from './ai/engine.ts';
@@ -38,6 +38,12 @@ export function loadCatalog(file: string): Textbook[] {
   return z.array(textbookSchema).parse(list) as Textbook[];
 }
 
+/** Numbers of each textbook (data/numbering.json). Without the file the pages simply show open grids. */
+export function loadNumbering(file: string): Map<string, Numbering> {
+  if (!existsSync(file)) return new Map();
+  return new Map(Object.entries(numberingFileSchema.parse(JSON.parse(readFileSync(file, 'utf8'))).items));
+}
+
 export interface Context {
   config: Config;
   db: Db;
@@ -61,7 +67,8 @@ export function buildContext(config: Config, extra: { providers?: AiProvider[]; 
   for (const key of [config.ai.groq.apiKey, config.ai.gemini.apiKey, config.ai.cloudflare.apiKey, config.ai.anthropic.apiKey, config.ai.openai.apiKey, config.owner.key, config.storage.kv.token]) registerSecret(key);
   const log = extra.log ?? createLogger(config.logLevel);
   const covers = extra.covers ?? createCoverService({ config, log });
-  const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate(b));
+  const numbering = loadNumbering(config.numberingFile);
+  const catalog = loadCatalog(config.catalogFile).map((b) => covers.decorate({ ...b, numbering: numbering.get(b.id) ?? null }));
   const db = openDb(config.dbPath);
   const repos = createRepos(db);
   // the order matters: when the preferred provider has no key, the first one below that has a key answers

@@ -28,9 +28,38 @@
     "notes": "Получена только часть 1; часть 2 не проверена и не добавлена. На странице указано несколько ISBN без привязки к томам, поэтому ISBN не указан."
   },
   {
+    "id": "math-1-moro-volkova-prosv",
+    "title": "Математика",
+    "subtitle": null,
+    "subject": "math",
+    "grades": [
+      1
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Волкова С. И.",
+      "Степанова С. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.4.1.1.1).",
+    "parts": 2
+  },
+  {
     "id": "moro-math-2-part2-prosv",
     "title": "Математика",
-    "subtitle": "Часть 2",
+    "subtitle": null,
     "subject": "math",
     "grades": [
       2
@@ -51,9 +80,14 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/688658"
+      },
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
       }
     ],
-    "notes": "На странице указано 5 авторов, названы только первые 3 («и еще 2»). Указано несколько ISBN без привязки к томам, поэтому ISBN не указан."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 2.",
+    "parts": 2
   },
   {
     "id": "moro-math-3-part1-prosv",
@@ -112,6 +146,35 @@
     "notes": "На странице названы 3 автора из 5 («и ещё два» без имён)."
   },
   {
+    "id": "math-3-moro-bantova-prosv",
+    "title": "Математика",
+    "subtitle": null,
+    "subject": "math",
+    "grades": [
+      3
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Бантова М. А.",
+      "Бельтюкова Г. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.4.1.1.3).",
+    "parts": 2
+  },
+  {
     "id": "moro-matematika-4-part2-prosv",
     "title": "Математика",
     "subtitle": "Часть 2",
@@ -140,6 +203,35 @@
     "notes": "На странице названы 3 автора и сказано «+ еще 2» без имён, поэтому список авторов неполный. Для разных тиражей указано несколько ISBN, поэтому ISBN не указан. Страница сообщает, что книга рекомендована Министерством образования, но не что она входит в федеральный перечень."
   },
   {
+    "id": "math-4-moro-bantova-prosv",
+    "title": "Математика",
+    "subtitle": null,
+    "subject": "math",
+    "grades": [
+      4
+    ],
+    "authors": [
+      "Моро М. И.",
+      "Бантова М. А.",
+      "Бельтюкова Г. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.4.1.1.4).",
+    "parts": 2
+  },
+  {
     "id": "rudnitskaya-matematika-4-part1-prosv",
     "title": "Математика",
     "subtitle": "Часть 1",
@@ -165,6 +257,64 @@
       }
     ],
     "notes": "Для разных тиражей указано несколько ISBN, поэтому ISBN не указан. Страница сообщает, что книга одобрена Министерством образования, но не что она входит в федеральный перечень."
+  },
+  {
+    "id": "math-5-vilenkin-prosv",
+    "title": "Математика",
+    "subtitle": null,
+    "subject": "math",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Виленкин Н. Я.",
+      "Жохов В. И.",
+      "Чесноков А. С."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": "3-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.1.1).",
+    "parts": 2
+  },
+  {
+    "id": "math-6-vilenkin-prosv",
+    "title": "Математика",
+    "subtitle": null,
+    "subject": "math",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Виленкин Н. Я.",
+      "Жохов В. И.",
+      "Чесноков А. С."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": "3-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.1.2).",
+    "parts": 2
   },
   {
     "id": "makarychev-algebra-7-advanced-prosv",
@@ -195,6 +345,35 @@
     "notes": "На странице названы 3 автора и «+ еще 1» без имени четвёртого. Указано несколько ISBN, поэтому ISBN не указан. В названии есть пометка «ФП», но страница её не поясняет, поэтому статус в федеральном перечне не указан."
   },
   {
+    "id": "algebra-7-makarychev-prosv",
+    "title": "Алгебра",
+    "subtitle": "Под редакцией С. А. Теляковского",
+    "subject": "algebra",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Макарычев Ю. Н.",
+      "Миндюк Н. Г.",
+      "Нешков К. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.1.3).",
+    "parts": null
+  },
+  {
     "id": "makarychev-algebra-8-advanced-prosv",
     "title": "Алгебра",
     "subtitle": "Углублённый уровень",
@@ -221,6 +400,64 @@
       }
     ],
     "notes": "Для разных тиражей указано несколько ISBN, поэтому ISBN не указан. Пометка «ФП» есть в названии у магазина, но страница не называет статус в федеральном перечне, поэтому он не указан."
+  },
+  {
+    "id": "algebra-8-makarychev-prosv",
+    "title": "Алгебра",
+    "subtitle": "Под редакцией С. А. Теляковского",
+    "subject": "algebra",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Макарычев Ю. Н.",
+      "Миндюк Н. Г.",
+      "Нешков К. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.1.4).",
+    "parts": null
+  },
+  {
+    "id": "algebra-9-makarychev-prosv",
+    "title": "Алгебра",
+    "subtitle": "Под редакцией С. А. Теляковского",
+    "subject": "algebra",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Макарычев Ю. Н.",
+      "Миндюк Н. Г.",
+      "Нешков К. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.1.5).",
+    "parts": null
   },
   {
     "id": "suvorova-algebra-9-prosv",
@@ -252,6 +489,36 @@
     "notes": "Авторы — в порядке поля «Автор» на странице. Для разных тиражей указано несколько ISBN, поэтому ISBN не указан. Уровень и статус в федеральном перечне на странице не названы."
   },
   {
+    "id": "algebra-10-11-alimov-prosv",
+    "title": "Алгебра и начала математического анализа",
+    "subtitle": null,
+    "subject": "algebra",
+    "grades": [
+      10,
+      11
+    ],
+    "authors": [
+      "Алимов Ш. А.",
+      "Колягин Ю. М.",
+      "Ткачёва М. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.4.1.1.1).",
+    "parts": null
+  },
+  {
     "id": "mordkovich-algebra-10-11-part2-prosv",
     "title": "Алгебра и начала математического анализа",
     "subtitle": "Часть 2",
@@ -278,6 +545,37 @@
       }
     ],
     "notes": "Название на странице: «Алгебра и начала мат. анализа. 10 класс. Базовый и углубленный уровни. Учебное пособие. Часть 2». Уровень не указан, потому что на странице «базовый и углублённый». На странице напечатано два ISBN; использован второй, первый (978509-124031-3, записан с ошибкой) опущен. Часть 1 и 11 класс не проверены и не включены."
+  },
+  {
+    "id": "geometry-7-9-atanasyan-prosv",
+    "title": "Геометрия",
+    "subtitle": null,
+    "subject": "geometry",
+    "grades": [
+      7,
+      8,
+      9
+    ],
+    "authors": [
+      "Атанасян Л. С.",
+      "Бутузов В. Ф.",
+      "Кадомцев С. Б."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "14-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.1.2.1).",
+    "parts": null
   },
   {
     "id": "merzlyak-polyakov-geometry-8-advanced-prosv",
@@ -371,9 +669,66 @@
     "notes": "Получен только фрагмент поисковой выдачи: он подтверждает название, классы 10–11 и фамилии авторов, но не инициалы и не издательство, поэтому они не указаны (только фамилии). Уровень назван в заголовке (базовый и углублённый). Перед использованием сверьте инициалы и издательство."
   },
   {
+    "id": "azbuka-1-goretskiy-prosv",
+    "title": "Азбука",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      1
+    ],
+    "authors": [
+      "Горецкий В. Г.",
+      "Кирюшкин В. А.",
+      "Виноградская Л. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.1.1.1).",
+    "parts": 2
+  },
+  {
+    "id": "russian-1-kanakina-goretskiy-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      1
+    ],
+    "authors": [
+      "Канакина В. П.",
+      "Горецкий В. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.1.1.2).",
+    "parts": null
+  },
+  {
     "id": "russian-2-kanakina-goretskiy-prosv-ch1",
     "title": "Русский язык",
-    "subtitle": "Часть 1",
+    "subtitle": null,
     "subject": "russian",
     "grades": [
       2
@@ -393,9 +748,99 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/911680/"
+      },
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
       }
     ],
-    "notes": "Часть 1. Страница указывает четыре ISBN (разные тиражи), показан первый. Страница говорит 'Допущено Министерством просвещения РФ', но упоминания федерального перечня нет."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 1.",
+    "parts": 2
+  },
+  {
+    "id": "russian-3-kanakina-goretskiy-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      3
+    ],
+    "authors": [
+      "Канакина В. П.",
+      "Горецкий В. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.1.1.4).",
+    "parts": 2
+  },
+  {
+    "id": "russian-4-kanakina-goretskiy-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      4
+    ],
+    "authors": [
+      "Канакина В. П.",
+      "Горецкий В. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.1.1.5).",
+    "parts": 2
+  },
+  {
+    "id": "russian-5-ladyzhenskaya-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Ладыженская Т. А.",
+      "Баранов М. Т.",
+      "Тростенцова Л. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.1.1.1).",
+    "parts": 2
   },
   {
     "id": "russian-5-razumovskaya-lvova-drofa",
@@ -426,6 +871,93 @@
     "notes": "Издательство указано на странице как 'Просвещение/Дрофа'. Страница перечисляет восемь ISBN, показан первый."
   },
   {
+    "id": "russian-6-ladyzhenskaya-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Баранов М. Т.",
+      "Ладыженская Т. А.",
+      "Тростенцова Л. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.1.1.2).",
+    "parts": 2
+  },
+  {
+    "id": "russian-7-ladyzhenskaya-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Баранов М. Т.",
+      "Ладыженская Т. А.",
+      "Тростенцова Л. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.1.1.3).",
+    "parts": 2
+  },
+  {
+    "id": "russian-8-barkhudarov-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Бархударов С. Г.",
+      "Крючков С. Е.",
+      "Максимов Л. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.1.1.4).",
+    "parts": 2
+  },
+  {
     "id": "russian-8-shmelev-savchuk-florenskaya-prosv",
     "title": "Русский язык",
     "subtitle": null,
@@ -454,9 +986,97 @@
     "notes": "На странице пять авторов, в записи указаны первые три. Страница перечисляет несколько ISBN, показан первый."
   },
   {
+    "id": "russian-9-barkhudarov-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Бархударов С. Г.",
+      "Крючков С. Е.",
+      "Максимов Л. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.1.1.5).",
+    "parts": 2
+  },
+  {
+    "id": "russian-10-11-rybchenkova-prosv",
+    "title": "Русский язык",
+    "subtitle": null,
+    "subject": "russian",
+    "grades": [
+      10,
+      11
+    ],
+    "authors": [
+      "Рыбченкова Л. М.",
+      "Александрова О. М.",
+      "Нарушевич А. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.1.1.1.1).",
+    "parts": null
+  },
+  {
+    "id": "literature-1-klimanova-goretskiy-prosv",
+    "title": "Литературное чтение",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      1
+    ],
+    "authors": [
+      "Климанова Л. Ф.",
+      "Горецкий В. Г.",
+      "Голованова М. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.2.1.1).",
+    "parts": 2
+  },
+  {
     "id": "literature-2-climanova-goretskiy-prosv-ch1",
     "title": "Литературное чтение",
-    "subtitle": "Часть 1",
+    "subtitle": null,
     "subject": "literature",
     "grades": [
       2
@@ -477,14 +1097,19 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/688359/"
+      },
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
       }
     ],
-    "notes": "Часть 1. Страница перечисляет несколько ISBN, показан первый."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 1.",
+    "parts": 2
   },
   {
     "id": "literature-3-climanova-goretskiy-prosv-ch1",
     "title": "Литературное чтение",
-    "subtitle": "Часть 1",
+    "subtitle": null,
     "subject": "literature",
     "grades": [
       3
@@ -505,14 +1130,77 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/1006581/"
+      },
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
       }
     ],
-    "notes": "Часть 1. Страница называет книгу учебным пособием и указывает соответствие ФГОС НОО, но не федеральный перечень."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 1.",
+    "parts": 2
+  },
+  {
+    "id": "literature-4-klimanova-goretskiy-prosv",
+    "title": "Литературное чтение",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      4
+    ],
+    "authors": [
+      "Климанова Л. Ф.",
+      "Горецкий В. Г.",
+      "Голованова М. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.1.2.1.4).",
+    "parts": 2
+  },
+  {
+    "id": "literature-5-korovina-prosv",
+    "title": "Литература",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Коровина В. Я.",
+      "Журавлев В. П.",
+      "Коровин В. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "14-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.2.1.1).",
+    "parts": 2
   },
   {
     "id": "literature-6-korovina-polukhina-zhuravlev-prosv-ch1",
     "title": "Литература",
-    "subtitle": "Часть 1",
+    "subtitle": null,
     "subject": "literature",
     "grades": [
       6
@@ -533,14 +1221,77 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/480964/"
+      },
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
       }
     ],
-    "notes": "Часть 1. Страница перечисляет несколько ISBN, показан первый."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 1.",
+    "parts": 2
+  },
+  {
+    "id": "literature-7-korovina-prosv",
+    "title": "Литература",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Коровина В. Я.",
+      "Журавлев В. П.",
+      "Коровин В. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "13-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.2.1.3).",
+    "parts": 2
+  },
+  {
+    "id": "literature-8-korovina-prosv",
+    "title": "Литература",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Коровина В. Я.",
+      "Журавлев В. П.",
+      "Коровин В. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "12-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.1.2.1.4).",
+    "parts": 2
   },
   {
     "id": "literature-9-korovina-zhuravlev-korovin-prosv-ch1",
     "title": "Литература",
-    "subtitle": "Часть 1",
+    "subtitle": null,
     "subject": "literature",
     "grades": [
       9
@@ -561,9 +1312,14 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/924816/"
+      },
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
       }
     ],
-    "notes": "Часть 1. Страница перечисляет несколько ISBN, показан первый."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 1.",
+    "parts": 2
   },
   {
     "id": "literature-10-korovin-kapitanova-vershinina-prosv-advanced-ch1",
@@ -594,6 +1350,33 @@
     "notes": "Часть 1, углублённый уровень. Страница перечисляет несколько ISBN, показан первый."
   },
   {
+    "id": "literature-10-lebedev-prosv",
+    "title": "Литература",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Лебедев Ю. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.1.2.1.1).",
+    "parts": 2
+  },
+  {
     "id": "literature-11-korovin-vershinina-goltsova-prosv-advanced-ch1",
     "title": "Литература",
     "subtitle": "Углублённый уровень. Часть 1",
@@ -620,6 +1403,35 @@
       }
     ],
     "notes": "Часть 1, углублённый уровень. Страница перечисляет несколько ISBN, показан первый."
+  },
+  {
+    "id": "literature-11-mikhaylov-prosv",
+    "title": "Литература",
+    "subtitle": null,
+    "subject": "literature",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Михайлов О. Н.",
+      "Шайтанов И. О.",
+      "Чалмаев В. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.1.2.1.2).",
+    "parts": 2
   },
   {
     "id": "afanasyeva-rainbow-english-2-part2-prosv",
@@ -680,7 +1492,7 @@
   {
     "id": "bykova-spotlight-2-part2-prosv",
     "title": "Английский язык",
-    "subtitle": "Часть 2",
+    "subtitle": null,
     "subject": "english",
     "grades": [
       2
@@ -701,9 +1513,43 @@
       {
         "title": "Лабиринт - карточка книги",
         "url": "https://www.labirint.ru/books/688731/"
+      },
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
       }
     ],
-    "notes": "На странице назван ещё один соавтор без имени; редактор Михальчук Е. Р. в авторы не включён. Часть 1 не проверена."
+    "notes": "Учебник в двух частях (по школьному перечню на 2026–2027 учебный год). Карточка издательства, ISBN и обложка относятся к части 2.",
+    "parts": 2
+  },
+  {
+    "id": "english-3-bykova-spotlight-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      3
+    ],
+    "authors": [
+      "Быкова Н. И.",
+      "Дули Дж.",
+      "Поспелова М. Д."
+    ],
+    "publisher": "Просвещение",
+    "series": "Английский в фокусе. Spotlight",
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.3.1.1.2).",
+    "parts": 2
   },
   {
     "id": "biboletova-enjoy-english-4-prosv",
@@ -732,6 +1578,35 @@
       }
     ],
     "notes": "Страница ссылается на ФГОС НОО, федеральный перечень не упомянут. Второй и четвёртый ISBN на странице записаны с ошибками, поэтому оставлен только первый."
+  },
+  {
+    "id": "english-4-bykova-spotlight-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      4
+    ],
+    "authors": [
+      "Быкова Н. И.",
+      "Дули Дж.",
+      "Поспелова М. Д."
+    ],
+    "publisher": "Просвещение",
+    "series": "Английский в фокусе. Spotlight",
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Перечень учебников школы на 2026–2027 учебный год (1–4 классы)",
+        "url": "https://czentrobrazovaniya10tula-r71.gosweb.gosuslugi.ru/netcat_files/65/3299/2026_2027._Perechen_uchebnikov..pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.1.3.1.1.3).",
+    "parts": 2
   },
   {
     "id": "biboletova-enjoy-english-5-6-titul",
@@ -763,6 +1638,122 @@
     "notes": "Более раннее издание (2010, Титул). Значение ISBN на странице (117580) не является корректным ISBN, поэтому ISBN не указан. ФГОС на странице не упомянут."
   },
   {
+    "id": "english-5-vaulina-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Ваулина Ю. Е.",
+      "Дули Дж.",
+      "Подоляко О. Е."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.3.1.1.1).",
+    "parts": null
+  },
+  {
+    "id": "english-6-vaulina-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Ваулина Ю. Е.",
+      "Дули Дж.",
+      "Подоляко О. Е."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.3.1.1.2).",
+    "parts": null
+  },
+  {
+    "id": "english-7-vaulina-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Ваулина Ю. Е.",
+      "Дули Дж.",
+      "Подоляко О. Е."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.3.1.1.3).",
+    "parts": null
+  },
+  {
+    "id": "english-8-vaulina-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Ваулина Ю. Е.",
+      "Дули Дж.",
+      "Подоляко О. Е."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.3.1.1.4).",
+    "parts": null
+  },
+  {
     "id": "kuzovlev-lapa-peregudova-english-8",
     "title": "Английский язык",
     "subtitle": null,
@@ -789,6 +1780,35 @@
       }
     ],
     "notes": "Название и авторы взяты из поискового фрагмента книжного магазина. Инициалы имён — по именам, показанным на странице; инициалы отчеств, издательство и год не подтверждены."
+  },
+  {
+    "id": "english-9-vaulina-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Ваулина Ю. Е.",
+      "Дули Дж.",
+      "Подоляко О. Е."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.3.1.1.5).",
+    "parts": null
   },
   {
     "id": "kuzovlev-lapa-peregudova-english-9",
@@ -819,6 +1839,122 @@
     "notes": "Название (с пометкой ФГОС) и фамилии авторов взяты из поискового фрагмента. Инициалы имён — со страницы 8 класса того же коллектива; инициалы отчеств, издательство и год не подтверждены."
   },
   {
+    "id": "english-10-afanasyeva-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Афанасьева О. В.",
+      "Дули Дж.",
+      "Михеева И. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.3.1.1.1).",
+    "parts": null
+  },
+  {
+    "id": "english-10-baranova-advanced-prosv",
+    "title": "Английский язык",
+    "subtitle": "Углублённый уровень",
+    "subject": "english",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Баранова К. М.",
+      "Дули Дж.",
+      "Копылова В. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "advanced",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.3.1.2.1).",
+    "parts": null
+  },
+  {
+    "id": "english-11-afanasyeva-prosv",
+    "title": "Английский язык",
+    "subtitle": null,
+    "subject": "english",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Афанасьева О. В.",
+      "Дули Дж.",
+      "Михеева И. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.3.1.1.2).",
+    "parts": null
+  },
+  {
+    "id": "english-11-baranova-advanced-prosv",
+    "title": "Английский язык",
+    "subtitle": "Углублённый уровень",
+    "subject": "english",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Баранова К. М.",
+      "Дули Дж.",
+      "Копылова В. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "advanced",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.3.1.2.2).",
+    "parts": null
+  },
+  {
     "id": "biboletova-enjoy-english-11-basic-prosv",
     "title": "Английский язык",
     "subtitle": "Базовый уровень",
@@ -847,6 +1983,34 @@
     "notes": "Страница сообщает, что книга рекомендована Министерством образования; федеральный перечень не назван."
   },
   {
+    "id": "vseobshchaya-istoriya-5-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Древнего мира",
+    "subject": "history",
+    "grades": [
+      5
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.1).",
+    "parts": null
+  },
+  {
     "id": "vseobshchaya-istoriya-bojtsov-shukurov-6-russkoe-slovo",
     "title": "Всеобщая история",
     "subtitle": "История средних веков",
@@ -872,6 +2036,34 @@
       }
     ],
     "notes": "На странице указано 2 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "vseobshchaya-istoriya-6-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Средних веков",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.2).",
+    "parts": null
   },
   {
     "id": "arsentev-danilov-istoriya-rossii-6-ch1-prosv",
@@ -929,6 +2121,34 @@
     "notes": "Более раннее издание (2013), как указано на странице."
   },
   {
+    "id": "istoriya-rossii-6-medinskiy-prosv",
+    "title": "История России",
+    "subtitle": "IX — начало XVI века",
+    "subject": "history",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.6).",
+    "parts": null
+  },
+  {
     "id": "chernikova-chilikin-istoriya-rossii-6-prosv",
     "title": "История России",
     "subtitle": "С древнейших времен до начала XVI века",
@@ -982,6 +2202,90 @@
       }
     ],
     "notes": "В заголовке страницы «Учебное пособие», а в поле «тип материала» — «Учебник»; оставлено как на странице. Страница называет УМК «Всеобщая история. Вигасин А.А., Сороко-Цюпа О.С. (5-9)». Другие ISBN на странице относятся к другим тиражам. Федеральный перечень на странице не упомянут."
+  },
+  {
+    "id": "vseobshchaya-istoriya-7-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Нового времени. Конец XV — XVII век",
+    "subject": "history",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.3).",
+    "parts": null
+  },
+  {
+    "id": "istoriya-rossii-7-medinskiy-prosv",
+    "title": "История России",
+    "subtitle": "XVI — XVII века",
+    "subject": "history",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.7).",
+    "parts": null
+  },
+  {
+    "id": "vseobshchaya-istoriya-8-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Нового времени. XVIII — начало XIX века",
+    "subject": "history",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.4).",
+    "parts": null
   },
   {
     "id": "arsentev-danilov-kurukin-istoriya-rossii-8-ch1-prosv",
@@ -1040,6 +2344,62 @@
     "notes": "Для этой части получено только название из результатов поиска; издательство, год и ISBN не подтверждены. Полные имена авторов взяты со страницы части 1 того же коллектива."
   },
   {
+    "id": "istoriya-rossii-8-medinskiy-prosv",
+    "title": "История России",
+    "subtitle": "XVIII — начало XIX века",
+    "subject": "history",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.8).",
+    "parts": null
+  },
+  {
+    "id": "vseobshchaya-istoriya-9-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "История Нового времени. XIX — начало XX века",
+    "subject": "history",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.5).",
+    "parts": null
+  },
+  {
     "id": "yudovskaya-baranov-medyakov-vseobshchaya-istoriya-9-prosv",
     "title": "Всеобщая история",
     "subtitle": "История Нового времени",
@@ -1068,6 +2428,62 @@
     "notes": "На странице указано 2 ISBN, поэтому ISBN не указан."
   },
   {
+    "id": "istoriya-rossii-9-medinskiy-prosv",
+    "title": "История России",
+    "subtitle": "1825–1914 годы",
+    "subject": "history",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.1.1.9).",
+    "parts": null
+  },
+  {
+    "id": "vseobshchaya-istoriya-10-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "1914–1945 годы",
+    "subject": "history",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год.",
+    "parts": null
+  },
+  {
     "id": "volobuev-klokov-karpachev-istoriya-rossii-10-basic",
     "title": "История России",
     "subtitle": "Начало XX - начало XXI века",
@@ -1094,6 +2510,62 @@
       }
     ],
     "notes": "Получено только название из результатов поиска (10 класс, базовый уровень, авторы по фамилиям). Инициалы отчеств, издательство («ИКС» встречается только в названии) и год не подтверждены."
+  },
+  {
+    "id": "istoriya-rossii-10-medinskiy-prosv",
+    "title": "История России",
+    "subtitle": "1914–1945 годы",
+    "subject": "history",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Торкунов А. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год.",
+    "parts": null
+  },
+  {
+    "id": "vseobshchaya-istoriya-11-medinskiy-prosv",
+    "title": "Всеобщая история",
+    "subtitle": "1945 год — начало XXI века",
+    "subject": "history",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Мединский В. Р.",
+      "Чубарьян А. О."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год.",
+    "parts": null
   },
   {
     "id": "medinskiy-torkunov-istoriya-rossii-11-prosv",
@@ -1178,6 +2650,121 @@
     "notes": "Напечатано как «Обществознание. 8 класс. Учебник. ФГОС». Указано 4 ISBN, поэтому ISBN не указан."
   },
   {
+    "id": "social-9-bogolyubov-prosv",
+    "title": "Обществознание",
+    "subtitle": null,
+    "subject": "social",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Боголюбов Л. Н."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.2.1.4). Соавторы в школьных перечнях названы по-разному, поэтому указан только первый.",
+    "parts": null
+  },
+  {
+    "id": "social-10-bogolyubov-prosv",
+    "title": "Обществознание",
+    "subtitle": null,
+    "subject": "social",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Боголюбов Л. Н.",
+      "Лазебникова А. Ю.",
+      "Матвеев А. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.6.2.1.1).",
+    "parts": null
+  },
+  {
+    "id": "social-11-bogolyubov-prosv",
+    "title": "Обществознание",
+    "subtitle": null,
+    "subject": "social",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Боголюбов Л. Н.",
+      "Городецкая Н. И.",
+      "Лазебникова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.6.2.1.2).",
+    "parts": null
+  },
+  {
+    "id": "geography-5-6-alekseev-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      5,
+      6
+    ],
+    "authors": [
+      "Алексеев А. И.",
+      "Николина В. В.",
+      "Липкина Е. К."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "12-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.3.1.1).",
+    "parts": null
+  },
+  {
     "id": "letyagin-geografiya-5-nachalnyy-kurs-prosv-ventana",
     "title": "География",
     "subtitle": "Начальный курс",
@@ -1202,6 +2789,64 @@
       }
     ],
     "notes": "На странице указано 10 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "geography-7-alekseev-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Алексеев А. И.",
+      "Николина В. В.",
+      "Липкина Е. К."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "11-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.3.1.2).",
+    "parts": null
+  },
+  {
+    "id": "geography-8-alekseev-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Алексеев А. И.",
+      "Николина В. В.",
+      "Липкина Е. К."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "12-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.3.1.3).",
+    "parts": null
   },
   {
     "id": "barinova-dronov-geografiya-8-prosv-binom",
@@ -1229,6 +2874,35 @@
       }
     ],
     "notes": "Напечатано как «География. 8 класс. Учебник. ФГОС». Указано 3 ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "geography-9-alekseev-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Алексеев А. И.",
+      "Николина В. В.",
+      "Липкина Е. К."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "11-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.5.3.1.4).",
+    "parts": null
   },
   {
     "id": "geography-10-11-maksakovsky-basic-prosv",
@@ -1285,6 +2959,34 @@
     "notes": "Название на странице: «География. 10 класс. Учебник. Базовый и углубленный уровни. ФГОС». Книга охватывает оба уровня, поэтому уровень не указан. Указано несколько ISBN, поэтому ISBN не указан."
   },
   {
+    "id": "geography-11-gladkiy-prosv",
+    "title": "География",
+    "subtitle": null,
+    "subject": "geography",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Гладкий Ю. Н.",
+      "Николина В. В."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.6.3.1.2).",
+    "parts": null
+  },
+  {
     "id": "pasechnik-biology-5-prosv",
     "title": "Биология",
     "subtitle": null,
@@ -1311,6 +3013,64 @@
       }
     ],
     "notes": "На странице Лабиринта серия названа «Биология. Линия жизни (5-11) Базовый». Другие ISBN на странице: 978-5-09-112161-2, 978-5-09-120181-9, 978-5-09-127981-8."
+  },
+  {
+    "id": "biology-6-pasechnik-prosv",
+    "title": "Биология",
+    "subtitle": null,
+    "subject": "biology",
+    "grades": [
+      6
+    ],
+    "authors": [
+      "Пасечник В. В.",
+      "Суматохин С. В.",
+      "Гапонюк З. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": "Линия жизни",
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.3.1.2).",
+    "parts": null
+  },
+  {
+    "id": "biology-7-pasechnik-prosv",
+    "title": "Биология",
+    "subtitle": null,
+    "subject": "biology",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Пасечник В. В.",
+      "Суматохин С. В.",
+      "Гапонюк З. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": "Линия жизни",
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.3.1.3).",
+    "parts": null
   },
   {
     "id": "pasechnik-biology-8-prosv",
@@ -1341,6 +3101,35 @@
     "notes": "На странице Лабиринта серия названа «Биология. Линия жизни (5-11) Базовый». Другие ISBN на странице: 978-5-09-112162-9, 978-5-09-120183-3, 978-5-09-127800-2."
   },
   {
+    "id": "biology-9-pasechnik-kamenskiy-prosv",
+    "title": "Биология",
+    "subtitle": null,
+    "subject": "biology",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Пасечник В. В.",
+      "Каменский А. А.",
+      "Швецов Г. Г."
+    ],
+    "publisher": "Просвещение",
+    "series": "Линия жизни",
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.3.1.5).",
+    "parts": null
+  },
+  {
     "id": "belyaev-dymshits-biology-10-prosv",
     "title": "Биология",
     "subtitle": null,
@@ -1367,6 +3156,35 @@
       }
     ],
     "notes": "Страница называет четырёх авторов, но перечисляет только трёх; четвёртый не назван, поэтому список может быть неполным. В названии книги указан базовый уровень, а в названии серии — «Углубл.» (противоречие на странице)."
+  },
+  {
+    "id": "biology-10-pasechnik-prosv",
+    "title": "Биология",
+    "subtitle": null,
+    "subject": "biology",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Пасечник В. В.",
+      "Каменский А. А.",
+      "Рубцов А. М."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.3.1.1).",
+    "parts": null
   },
   {
     "id": "belyaev-dymshits-biology-11-prosv",
@@ -1397,6 +3215,35 @@
     "notes": "Страница называет четырёх авторов, но перечисляет только трёх; четвёртый не назван. ISBN на странице записан с ошибкой («978-5-09071893-6»), поэтому не указан. В названии серии «Углубл.», а в названии книги — базовый уровень."
   },
   {
+    "id": "biology-11-pasechnik-prosv",
+    "title": "Биология",
+    "subtitle": null,
+    "subject": "biology",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Пасечник В. В.",
+      "Каменский А. А.",
+      "Рубцов А. М."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.3.1.2).",
+    "parts": null
+  },
+  {
     "id": "peryshkin-physics-7-ekzamen",
     "title": "Физика",
     "subtitle": null,
@@ -1421,6 +3268,91 @@
       }
     ],
     "notes": "Издательство — Экзамен, как на странице Лабиринта (не Просвещение). Серия названа на странице только общим словом «Учебник», поэтому серия не указана. Уровень на странице не назван."
+  },
+  {
+    "id": "physics-7-peryshkin-ivanov-prosv",
+    "title": "Физика",
+    "subtitle": null,
+    "subject": "physics",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Перышкин И. М.",
+      "Иванов А. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "3-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.1.1.1).",
+    "parts": null
+  },
+  {
+    "id": "physics-8-peryshkin-ivanov-prosv",
+    "title": "Физика",
+    "subtitle": null,
+    "subject": "physics",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Перышкин И. М.",
+      "Иванов А. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "3-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.1.1.2).",
+    "parts": null
+  },
+  {
+    "id": "physics-9-peryshkin-gutnik-prosv",
+    "title": "Физика",
+    "subtitle": null,
+    "subject": "physics",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Перышкин И. М.",
+      "Гутник Е. М.",
+      "Иванов А. И."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "3-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.6.1.1.3).",
+    "parts": null
   },
   {
     "id": "myakishev-physics-10-prosv",
@@ -1475,6 +3407,35 @@
       }
     ],
     "notes": "Издательство напечатано на странице как «Просвещение/Дрофа» и оставлено без изменений. Второй ISBN на странице: 978-5-358-23441-3."
+  },
+  {
+    "id": "physics-11-myakishev-prosv",
+    "title": "Физика",
+    "subtitle": null,
+    "subject": "physics",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Мякишев Г. Я.",
+      "Буховцев Б. Б.",
+      "Чаругин В. М."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.1.1.2).",
+    "parts": null
   },
   {
     "id": "gabrielyan-chemistry-8-basic-prosv",
@@ -1561,6 +3522,93 @@
     "notes": "Другие ISBN, указанные на странице: 978-5-09-110655-8, 978-5-09-119971-0, 978-5-09-127807-1."
   },
   {
+    "id": "chemistry-10-gabrielyan-prosv",
+    "title": "Химия",
+    "subtitle": null,
+    "subject": "chemistry",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Габриелян О. С.",
+      "Остроумов И. Г.",
+      "Сладков С. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.2.1.1).",
+    "parts": null
+  },
+  {
+    "id": "chemistry-11-gabrielyan-prosv",
+    "title": "Химия",
+    "subtitle": null,
+    "subject": "chemistry",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Габриелян О. С.",
+      "Остроумов И. Г.",
+      "Сладков С. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "basic",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.2.1.2).",
+    "parts": null
+  },
+  {
+    "id": "chemistry-11-eremin-advanced-prosv",
+    "title": "Химия",
+    "subtitle": "Углублённый уровень",
+    "subject": "chemistry",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Еремин В. В.",
+      "Кузьменко Н. Е.",
+      "Дроздов А. А."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": "advanced",
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.5.2.2.2).",
+    "parts": null
+  },
+  {
     "id": "bosova-informatics-5-intro-basic-prosv",
     "title": "Информатика",
     "subtitle": "Вводный курс. Базовый уровень",
@@ -1586,6 +3634,118 @@
       }
     ],
     "notes": "Страница сообщает о соответствии ФГОС ООО; федеральный перечень не упомянут. Издательство на этой странице — Просвещение."
+  },
+  {
+    "id": "informatics-7-bosova-prosv",
+    "title": "Информатика",
+    "subtitle": null,
+    "subject": "informatics",
+    "grades": [
+      7
+    ],
+    "authors": [
+      "Босова Л. Л.",
+      "Босова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.2.1.1).",
+    "parts": null
+  },
+  {
+    "id": "informatics-8-bosova-prosv",
+    "title": "Информатика",
+    "subtitle": null,
+    "subject": "informatics",
+    "grades": [
+      8
+    ],
+    "authors": [
+      "Босова Л. Л.",
+      "Босова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.2.1.2).",
+    "parts": null
+  },
+  {
+    "id": "informatics-9-bosova-prosv",
+    "title": "Информатика",
+    "subtitle": null,
+    "subject": "informatics",
+    "grades": [
+      9
+    ],
+    "authors": [
+      "Босова Л. Л.",
+      "Босова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": "5-е издание",
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.2.4.2.1.3).",
+    "parts": null
+  },
+  {
+    "id": "informatics-10-bosova-prosv",
+    "title": "Информатика",
+    "subtitle": null,
+    "subject": "informatics",
+    "grades": [
+      10
+    ],
+    "authors": [
+      "Босова Л. Л.",
+      "Босова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.4.2.1.1).",
+    "parts": null
   },
   {
     "id": "polyakov-eremin-informatics-10-part1-prosv",
@@ -1641,6 +3801,34 @@
       }
     ],
     "notes": "Страница сообщает о соответствии ФГОС СОО (2012) и рекомендации Министерства; федеральный перечень не назван. Страница показывает, что книга сейчас не продаётся. Для разных тиражей указано несколько ISBN, поэтому ISBN не указан."
+  },
+  {
+    "id": "informatics-11-bosova-prosv",
+    "title": "Информатика",
+    "subtitle": null,
+    "subject": "informatics",
+    "grades": [
+      11
+    ],
+    "authors": [
+      "Босова Л. Л.",
+      "Босова А. Ю."
+    ],
+    "publisher": "Просвещение",
+    "series": null,
+    "level": null,
+    "year": null,
+    "edition": null,
+    "isbn": null,
+    "inFederalList": true,
+    "sources": [
+      {
+        "title": "Приказ школы о перечне учебников на 2026–2027 учебный год",
+        "url": "https://co44tula-r71.gosuslugi.ru/netcat_files/104/3349/Prikaz_ob_utverzhdenii_perechnya_uchebnikov_i_rab_tetradey_2026_2027.pdf"
+      }
+    ],
+    "notes": "По школьному перечню учебников на 2026–2027 учебный год (номер в федеральном перечне 1.1.3.4.2.1.2).",
+    "parts": null
   },
   {
     "id": "semakin-informatics-11-basic-fp-prosv-binom",

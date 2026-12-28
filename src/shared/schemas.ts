@@ -24,7 +24,31 @@ export const textbookSchema = z.object({
   inFederalList: z.boolean().nullable(),
   sources: z.array(z.object({ title: z.string().min(1).max(160), url: z.string().url().max(600) })).min(1).max(4),
   notes: z.string().max(500).nullable(),
+  parts: z.number().int().min(2).max(4).nullable().optional(),
 }) satisfies z.ZodType<Textbook>;
+
+const rangeSchema = z
+  .object({
+    part: z.number().int().min(1).max(4).nullable(),
+    chapter: z.number().int().min(1).max(60).nullable(),
+    from: z.number().int().min(1).max(5000),
+    to: z.number().int().min(1).max(5000),
+  })
+  .refine((r) => r.from <= r.to, 'from is greater than to');
+
+/** data/numbering.json: how many numbers each textbook has, and the pages the ranges were read from. */
+export const numberingFileSchema = z.object({
+  about: z.string().max(1000).optional(),
+  retrieved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.record(
+    z.string(),
+    z.object({
+      ranges: z.array(rangeSchema).min(1).max(60),
+      sources: z.array(z.object({ title: z.string().min(1).max(160), url: z.string().url().max(600).startsWith('https://') })).min(1).max(4),
+      note: z.string().max(300).nullable(),
+    }),
+  ),
+});
 
 /** data/covers.json: where the cover of each textbook can be fetched from (the images themselves are not stored). */
 export const coverEntrySchema = z.object({
@@ -41,7 +65,7 @@ export const coverFileSchema = z.object({
 });
 export type CoverEntry = z.infer<typeof coverEntrySchema>;
 
-const EXTERNAL_IDS = ['gdz-ru', 'reshak', 'reshutka', 'euroki', 'dzmen', 'gdzolo', 'resh-edu', 'prosv-media', 'rosuchebnik'] as const;
+const EXTERNAL_IDS = ['gdz-ru', 'reshak', 'reshutka', 'euroki', 'dzmen', 'gdzolo', 'pomogalka', 'megaresheba', 'resh-edu', 'prosv-media', 'rosuchebnik'] as const;
 
 export const aiPrefsSchema = z.object({
   profile: z.enum(['school', 'simple', 'detailed', 'advanced']),
@@ -58,7 +82,7 @@ export const aiPrefsSchema = z.object({
   userNote: z.string().max(400),
   provider: z.string().max(40).nullable(),
   model: z.string().max(80).nullable(),
-  externalSources: z.array(z.enum(EXTERNAL_IDS)).max(12),
+  externalSources: z.array(z.enum(EXTERNAL_IDS)).max(EXTERNAL_IDS.length),
   searchEngine: z.enum(['yandex', 'google', 'duckduckgo']),
 }) satisfies z.ZodType<AiPrefs>;
 

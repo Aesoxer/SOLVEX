@@ -69,6 +69,15 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
   формулы разворачиваются, таблица элементов перекрашивается волной, в змейке карточки и счёт «подпрыгивают».
 - Всё подчиняется настройке скорости анимаций и «уменьшить движение» (тогда ничего не движется). Проверено в Chromium; на iPhone не проверялось.
 
+## Каталог: части и номера (2026-12-28)
+- 75 textbooks of the 2026-2027 school lists added (135 in all), volumes (`parts`) where a list states them; 7 records that
+  described one volume now describe the book. New records are in `data/catalog/raw/z-fp-2026-27.json`.
+- Textbook page: part switch, grid of numbers (chapter and hundred chips), «Вопросы» / «Контрольные», an action sheet per number
+  (photo → the scan screen knows book and number; type it; look it up; site searches with part and number).
+- `data/numbering.json` has verified ranges for only four books (Виленкин 5 and 6, Макарычев 7, Атанасян 7-9), read from
+  third-party index pages (numbers only). Макарычев 8-9, Русский язык, Моро and the rest are still to be checked.
+- Not done on purpose: no conditions and no answers are copied from textbooks or answer sites.
+
 ## Known limits (be honest in the final report)
 - Catalog is small (60 verified entries); ISBN unknown for 29; federal-list membership unconfirmed for all.
 - Exercise database starts empty (user opt-in sharing or operator import).

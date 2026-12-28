@@ -28,6 +28,23 @@ export interface SourceRef {
 }
 
 /** One physical textbook (one grade or a combined book). Unknown values are always `null`, never guessed. */
+/** A run of exercise numbers in a textbook. */
+export interface NumberRange {
+  /** textbook part; null when the source does not split the numbers by part */
+  part: number | null;
+  /** the prefix of «3.41» style numbers; null for plain numbers */
+  chapter: number | null;
+  from: number;
+  to: number;
+}
+
+/** How many numbers a textbook has. Only the ranges were read from the cited pages: never a task or an answer. */
+export interface Numbering {
+  ranges: NumberRange[];
+  sources: SourceRef[];
+  note: string | null;
+}
+
 export interface Textbook {
   id: string;
   title: string;
@@ -44,6 +61,10 @@ export interface Textbook {
   inFederalList: boolean | null;
   sources: SourceRef[];
   notes: string | null;
+  /** Number of volumes, when a cited page states it. */
+  parts?: number | null;
+  /** Added by the server from data/numbering.json. */
+  numbering?: Numbering | null;
   /** Added by the server when a cover is known: the page it comes from. The image itself is served from /api/covers/:id. */
   cover?: { source: string } | null;
 }

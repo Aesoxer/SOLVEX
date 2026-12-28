@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SUBJECT_IDS } from '../../shared/types.ts';
 import type { OcrResult, SubjectId } from '../../shared/types.ts';
 import { api, humanError } from '../lib/api.ts';
 import { navigate, useLoc } from '../lib/router.tsx';
@@ -64,6 +65,8 @@ export function ScanPage() {
   const loc = useLoc();
   const config = useStore(session, (s) => s.config);
   const textbookId = loc.query.get('textbook');
+  // the textbook page passes what it already knows: the photo only has to add the condition
+  const asked = { number: loc.query.get('number'), subject: SUBJECT_IDS.find((id) => id === loc.query.get('subject')), grade: loc.query.get('grade') };
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
   const ctl = useRef<AbortController | null>(null);
@@ -72,9 +75,9 @@ export function ScanPage() {
   const [error, setError] = useState<string | null>(null);
   const [ocr, setOcr] = useState<OcrResult | null>(null);
   const [text, setText] = useState('');
-  const [subject, setSubject] = useState<SubjectId>('math');
-  const [grade, setGrade] = useState('');
-  const [number, setNumber] = useState('');
+  const [subject, setSubject] = useState<SubjectId>(asked.subject ?? 'math');
+  const [grade, setGrade] = useState(asked.grade ?? '');
+  const [number, setNumber] = useState(asked.number ?? '');
   const available = !config || config.ocrEngines.tesseract || config.ocrEngines.vision;
 
   useEffect(() => () => {
@@ -101,9 +104,9 @@ export function ScanPage() {
       const res = await api.ocr({ image, mime: 'image/jpeg', engine: 'auto', provider: prov?.capabilities.vision ? prov.id : null }, c.signal);
       setOcr(res);
       setText(res.text);
-      if (res.subject) setSubject(res.subject);
-      if (res.grade) setGrade(String(res.grade));
-      if (res.exerciseNumber) setNumber(res.exerciseNumber);
+      if (res.subject && !asked.subject) setSubject(res.subject);
+      if (res.grade && !asked.grade) setGrade(String(res.grade));
+      if (res.exerciseNumber && !asked.number) setNumber(res.exerciseNumber);
     } catch (e) {
       if (c.signal.aborted) return;
       const m = (e as Error).message;
