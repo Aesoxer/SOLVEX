@@ -30,6 +30,7 @@ const res = await build({
   target: ['safari16', 'chrome110', 'firefox110'],
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
+  loader: { '.mesh': 'file' },
   metafile: true,
   legalComments: 'none',
   tsconfig: join(root, 'tsconfig.json'),

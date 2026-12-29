@@ -30,7 +30,8 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] «Математика» (`src/web/lab/MathTool.tsx`, math in `src/shared/lab/math.ts`, `tests/math.test.ts`, checks in `e2e/lab.mjs`)
 - [x] «Физика» (`src/web/lab/Physics.tsx`, `PhysicsModels.tsx`, math in `src/shared/lab/physics.ts`, `tests/physics.test.ts`; `tests/labStyles.test.ts` keeps the tools’ class names from repainting other screens)
 - [x] «Английский» (`src/web/lab/English.tsx`, data in `src/shared/lab/english.ts`, `tests/english.test.ts`)
-- [x] «Анатомия» (`src/web/lab/Anatomy.tsx`, texts in `src/shared/lab/anatomy.ts`, the drawing is our own; `tests/anatomy.test.ts`)
+- [x] «Анатомия» (`src/web/lab/Anatomy.tsx`, texts in `src/shared/lab/anatomy.ts`, 3D body in `body3d.ts` + `body.mesh`, flat drawing of
+      our own in `AnatomyFlat.tsx` as the fallback; `tests/anatomy.test.ts`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX
@@ -78,8 +79,18 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
   third-party index pages (numbers only). Макарычев 8-9, Русский язык, Моро and the rest are still to be checked.
 - Not done on purpose: no conditions and no answers are copied from textbooks or answer sites.
 
+## Анатомия: объёмная модель (2026-12-29)
+- The drawn scheme is replaced by a turnable 3D body: our own small WebGL2 renderer (`src/web/lab/body3d.ts`: drag, pinch,
+  double-tap, tap picking through an id buffer, context loss), model `body.mesh` (2.3 MB, about 1.5 MB compressed, loaded
+  only when the tool is opened) built by `scripts/build-anatomy.py` from BodyParts3D 4.0 (CC BY 4.0, credited in the app and
+  the README). No 3D library.
+- Reconstructed, and said so under the model: lungs (hull of the bronchial trees and vessels, with the lobe furrows), outer
+  wall of the heart ventricles, thyroid. Changed: front of the diaphragm removed, lower vena cava shortened, groin smoothed.
+- Without WebGL2, or if the file does not load, the old flat drawing is shown (tested in Chromium by switching WebGL2 off).
+- Checked in headless Chromium with a software GPU only. Speed and gestures on a real iPhone are NOT checked.
+
 ## Known limits (be honest in the final report)
-- Catalog is small (60 verified entries); ISBN unknown for 29; federal-list membership unconfirmed for all.
+- Catalog: 135 entries, ISBN unknown for 104, federal-list membership recorded for 75 (from school lists, not the order itself).
 - Exercise database starts empty (user opt-in sharing or operator import).
 - SQLite, single node. No background push (reminders only while the app is open).
 - Cannot deploy from the sandbox: the owner must start the service on Render (or any host with https) to install it on iPhone.
