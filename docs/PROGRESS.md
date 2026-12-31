@@ -97,6 +97,9 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
   that compressed) is part of the lazy chunk of the tool.
 - Contours are generalised. Straits, several peaks and capes, the East European Plain and the lower reaches of some
   rivers are drawn by hand; some source outlines are cut to the school atlas (Sahara, Hindustan, Central European Plain).
+- Relief (2027-01-01): Natural Earth II warped into the projection, 185 WebP tiles (~2.7 MB, 3 levels) under `public/map/relief1`,
+  drawn by `src/web/lab/relief.ts` under the vector layers, cached by the service worker between builds. Until a picture
+  arrives (or offline without cache) the flat shapes are drawn as before.
 - Not done on purpose: no state borders. A political map needs a decision about disputed territories first.
 - Checked in headless Chromium only; gestures and speed on a real iPhone are NOT checked. The descriptions were written
   by the assistant and not reviewed by a teacher.

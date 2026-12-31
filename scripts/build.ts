@@ -55,6 +55,8 @@ for (const f of readdirSync(join(katexDist, 'fonts'))) if (f.endsWith('.woff2'))
 for (const f of ['manifest.webmanifest', 'boot.js']) cpSync(join(root, 'public', f), join(web, f));
 cpSync(join(root, 'public', 'icons'), join(web, 'icons'), { recursive: true });
 cpSync(join(root, 'public', 'splash'), join(web, 'splash'), { recursive: true });
+// the relief tiles of «Карты»: versioned folders, served as immutable assets
+cpSync(join(root, 'public', 'map'), join(web, 'assets', 'map'), { recursive: true });
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 const hash = createHash('sha256');

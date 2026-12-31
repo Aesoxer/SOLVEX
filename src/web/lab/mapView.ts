@@ -1,10 +1,12 @@
 import { MAP_HEIGHT, MAP_WIDTH, OCEANS, anchorOf, boundsOf, decodePath, decodeShape, frameOf, isWater, project, sizeOf, MAP_PLACES } from '../../shared/lab/maps.ts';
 import type { MapPlace, Path, Shape, WorldFile } from '../../shared/lab/maps.ts';
 import { glide } from './anim.tsx';
+import { createRelief } from './relief.ts';
 
 /**
- * The map of «Карты» on a canvas: the physical background, the outlines of a group, highlighted places with their names,
- * and the fingers — drag, pinch, tap. Everything is drawn in the units of the projection and scaled by the camera.
+ * The map of «Карты» on a canvas: the relief (or, until it arrives, flat shapes), the outlines of a group, highlighted
+ * places with their names, and the fingers — drag, pinch, tap. Shapes are in the units of the projection and scaled by
+ * the camera.
  */
 
 export type Tone = 'on' | 'right' | 'wrong';
@@ -52,8 +54,8 @@ export function prepare(world: WorldFile): MapData {
 }
 
 const COLORS = {
-  dark: { ocean: '#112a44', land: '#323b34', coast: 'rgba(255,255,255,0.26)', water: '#3f7cb4', deserts: '#57492f', plains: '#34502f', mountains: '#5a4433', ice: '#9aa8b5', grid: 'rgba(255,255,255,0.09)', line: 'rgba(255,255,255,0.22)', text: '#ffffff', halo: 'rgba(0,0,0,0.75)', faint: 'rgba(255,255,255,0.1)', edge: 'rgba(255,255,255,0.55)', dot: '#ffffff' },
-  light: { ocean: '#c9e2f5', land: '#f1f1e6', coast: 'rgba(30,55,80,0.42)', water: '#5c9bd5', deserts: '#f0dfab', plains: '#cde3b4', mountains: '#d6b58c', ice: '#ffffff', grid: 'rgba(0,0,0,0.08)', line: 'rgba(0,0,0,0.22)', text: '#111113', halo: 'rgba(255,255,255,0.9)', faint: 'rgba(0,0,0,0.06)', edge: 'rgba(0,0,0,0.45)', dot: '#111113' },
+  dark: { ocean: '#112a44', land: '#323b34', coast: 'rgba(255,255,255,0.26)', water: '#3f7cb4', deserts: '#57492f', plains: '#34502f', mountains: '#5a4433', ice: '#9aa8b5', grid: 'rgba(255,255,255,0.09)', line: 'rgba(255,255,255,0.22)', text: '#ffffff', halo: 'rgba(0,0,0,0.75)', faint: 'rgba(255,255,255,0.1)', edge: 'rgba(255,255,255,0.55)', thin: 'rgba(255,255,255,0.34)', dot: '#ffffff', dim: 'rgba(4,12,28,0.26)' },
+  light: { ocean: '#c9e2f5', land: '#f1f1e6', coast: 'rgba(30,55,80,0.42)', water: '#5c9bd5', deserts: '#f0dfab', plains: '#cde3b4', mountains: '#d6b58c', ice: '#ffffff', grid: 'rgba(0,0,0,0.08)', line: 'rgba(0,0,0,0.22)', text: '#111113', halo: 'rgba(255,255,255,0.9)', faint: 'rgba(0,0,0,0.06)', edge: 'rgba(0,0,0,0.45)', thin: 'rgba(0,0,0,0.3)', dot: '#111113', dim: '' },
 };
 export const TONES: Record<Tone, string> = { on: '#ff9f0a', right: '#30d158', wrong: '#ff453a' };
 
@@ -107,6 +109,9 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
   const grid = pathOf([-150, -120, -90, -60, -30, 30, 60, 90, 120, 150].map((lon) => meridian(lon)).concat([-60, -30, 30, 60].map(parallel)), false);
   const main = pathOf([parallel(0), meridian(0)], false);
   const tropics = pathOf([23.44, -23.44, 66.56, -66.56].map(parallel), false);
+  // the water of the globe: what is painted over it stays off the land
+  const sea = new Path2D(globe);
+  sea.addPath(data.base.land);
 
   const fit = (): number => Math.min(canvas.width / MAP_WIDTH, canvas.height / MAP_HEIGHT) * 0.985;
   const scale = (): number => fit() * camera.z;
@@ -141,6 +146,8 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
     request();
   };
 
+  const relief = createRelief(request);
+
   function draw(): void {
     const c = document.documentElement.dataset.scheme === 'light' ? COLORS.light : COLORS.dark;
     const s = scale();
@@ -156,24 +163,40 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
     ctx.fill(globe);
     ctx.save();
     ctx.clip(globe);
-    // an ocean or a sea that is marked lies under the land
-    for (const m of state.marks) if (isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, TONES[m.tone], 0.55, px(1.5));
-    for (const item of state.outline) if (isWater(item) && item.shape.areas.length && item.group !== 'lakes' && !marked(item)) area(item.shape, c.faint, 1, px(0.8), c.line);
 
-    ctx.fillStyle = c.land;
-    ctx.fill(data.base.land, 'evenodd');
-    ctx.save();
-    ctx.clip(data.base.land, 'evenodd');
-    for (const [path, color] of [[data.base.plains, c.plains], [data.base.deserts, c.deserts], [data.base.mountains, c.mountains], [data.base.ice, c.ice]] as const) {
-      ctx.fillStyle = color;
-      ctx.fill(path);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const real = relief.draw(ctx, { scale: s, x: camera.x, y: camera.y, width: canvas.width, height: canvas.height });
+    if (real && c.dim) {
+      ctx.fillStyle = c.dim;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
+    canvas.dataset.relief = real ? '1' : '0';
+    ctx.setTransform(s, 0, 0, -s, canvas.width / 2 - camera.x * s, canvas.height / 2 + camera.y * s);
+    if (!real) {
+      // flat shapes until the relief arrives (or without a network)
+      ctx.fillStyle = c.land;
+      ctx.fill(data.base.land, 'evenodd');
+      ctx.save();
+      ctx.clip(data.base.land, 'evenodd');
+      for (const [path, color] of [[data.base.plains, c.plains], [data.base.deserts, c.deserts], [data.base.mountains, c.mountains], [data.base.ice, c.ice]] as const) {
+        ctx.fillStyle = color;
+        ctx.fill(path);
+      }
+      ctx.restore();
+      ctx.strokeStyle = c.coast;
+      ctx.lineWidth = px(0.7);
+      ctx.stroke(data.base.land);
+      ctx.fillStyle = c.water;
+      ctx.fill(data.base.lakes, 'evenodd');
+    }
+    // an ocean or a sea that is marked keeps off the land
+    ctx.save();
+    ctx.clip(sea, 'evenodd');
+    for (const m of state.marks) if (isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, TONES[m.tone], 0.55, px(1.5));
+    // over the relief the outlines of a group stay thin, so that the picture is not covered with lines
+    const faint = real ? 'transparent' : c.faint;
+    for (const item of state.outline) if (isWater(item) && item.shape.areas.length && item.group !== 'lakes' && !marked(item)) area(item.shape, faint, 1, px(real ? 0.6 : 0.8), c.line);
     ctx.restore();
-    ctx.strokeStyle = c.coast;
-    ctx.lineWidth = px(0.7);
-    ctx.stroke(data.base.land);
-    ctx.fillStyle = c.water;
-    ctx.fill(data.base.lakes, 'evenodd');
     ctx.strokeStyle = c.water;
     ctx.lineWidth = px(Math.min(2, 0.7 + camera.z * 0.12));
     ctx.stroke(data.base.rivers);
@@ -190,7 +213,7 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
     for (const item of state.outline) {
       if (marked(item) || (isWater(item) && item.group !== 'lakes' && item.shape.areas.length)) continue;
       if (item.group === 'lakes') area(item.shape, c.water, 1, px(1), c.edge);
-      else if (item.shape.areas.length) area(item.shape, c.faint, 1, px(1), c.edge);
+      else if (item.shape.areas.length) area(item.shape, faint, 1, px(real ? 0.8 : 1), real ? c.thin : c.edge);
       if (item.group === 'rivers') stroke(item.shape.lines, c.water, px(2.6));
       else if (item.shape.lines.length) stroke(item.shape.lines, c.edge, px(3));
       dots(item.shape, c.dot, c.halo, 4);
@@ -411,6 +434,7 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
     destroy() {
       cancel();
       cancelAnimationFrame(frame);
+      relief.destroy();
       resized?.disconnect();
       themed.disconnect();
       canvas.removeEventListener('pointerdown', onDown);

@@ -769,6 +769,8 @@ try {
   const page = await ctx.newPage();
   watch(page);
   const { placesOf } = await import('../src/shared/lab/maps.ts');
+  const tiles = [];
+  page.on('request', (r) => r.url().includes('/assets/map/') && tiles.push(new URL(r.url()).pathname));
   await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
   await page.locator('.row', { hasText: 'Карты' }).click();
   const canvas = page.locator('canvas.map-canvas');
@@ -782,6 +784,7 @@ try {
   });
   const drawn = await colours(); // read the pixels once: Chrome warns about reading a canvas back repeatedly
   ok('maps: the world is drawn', drawn > 8, String(drawn));
+  ok('maps: the relief picture is under it', (await canvas.evaluate((c) => c.dataset.relief)) === '1' && tiles.includes('/assets/map/relief1/0.webp') && tiles.every((t) => t.endsWith('/0.webp')), tiles.join(' '));
   ok('maps: the page fits the screen', (await overflow(page)) <= 0);
   await shot(page, '77-maps-world');
 
@@ -822,6 +825,7 @@ try {
   const volga = await where('volga');
   ok('maps: a place chosen in the list is brought into the middle', (await card()) === 'Волга' && Math.abs(volga[0] - box.x - box.width / 2) < box.width / 4 && Math.abs(volga[1] - box.y - box.height / 2) < box.height / 4, `${volga} in ${JSON.stringify(box)}`);
   ok('maps: zoomed in, the drag belongs to the map', (await touch()) === 'none' && (await page.locator('.map-reset').count()) === 1, await touch());
+  ok('maps: finer tiles of the relief come as the map comes closer', tiles.some((t) => /relief1\/[12]\/\d+-\d+\.webp$/.test(t)), tiles.join(' '));
   await shot(page, '78-maps-volga');
 
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];

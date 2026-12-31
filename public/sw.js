@@ -4,6 +4,8 @@ const SHELL = `solvex-shell-${BUILD}`;
 const DATA = 'solvex-data-v1';
 const COVERS = 'solvex-covers-v1';
 const MAX_COVERS = 160;
+// the relief of «Карты»: its folders are versioned and never change, so they are kept between builds
+const MAP = 'solvex-map-v1';
 const PRECACHE = __PRECACHE__;
 
 self.addEventListener('install', (event) => {
@@ -47,6 +49,19 @@ self.addEventListener('fetch', (event) => {
         if (res.ok && url.pathname === '/') caches.open(SHELL).then((c) => c.put('/index.html', res.clone()));
         return res;
       }).catch(() => caches.match('/index.html').then((r) => r || new Response('Нет сети', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/map/')) {
+    event.respondWith(
+      caches.open(MAP).then(async (cache) => {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone()).catch(() => undefined);
+        return res;
+      }),
     );
     return;
   }
