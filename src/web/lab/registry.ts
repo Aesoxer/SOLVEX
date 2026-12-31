@@ -25,6 +25,7 @@ export const LAB_TOOLS: LabTool[] = [
   { id: 'math', title: 'Математика', sub: 'Графики функций с ползунками и тригонометрический круг', icon: 'function', group: 'tables', load: () => import('./MathTool.tsx') },
   { id: 'physics', title: 'Физика', sub: 'Формулы с расчётом, бросок тела и электрические цепи', icon: 'atom', group: 'tables', load: () => import('./Physics.tsx') },
   { id: 'english', title: 'Английский', sub: 'Неправильные глаголы, тренажёр и таблица времён', icon: 'languages', group: 'tables', load: () => import('./English.tsx') },
+  { id: 'maps', title: 'Карты', sub: 'Физическая карта мира: реки, моря, горы и игра «покажи на карте»', icon: 'map', group: 'tables', load: () => import('./Maps.tsx') },
   { id: 'anatomy', title: 'Анатомия', sub: '3D-тело: органы, скелет и игра «покажи на модели»', icon: 'bone', group: 'tables', load: () => import('./Anatomy.tsx') },
   { id: 'snake', title: 'Змейка', sub: 'Свайпы по полю, рекорд хранится на устройстве', icon: 'game', group: 'games', load: () => import('./Snake.tsx') },
 ];

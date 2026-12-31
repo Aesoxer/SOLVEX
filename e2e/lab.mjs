@@ -763,6 +763,124 @@ try {
   console.log(`FAIL  the anatomy run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
 }
 
+// ── «Карты»: the physical map, its lists, the fingers and the «show it on the map» game ────
+try {
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  watch(page);
+  const { placesOf } = await import('../src/shared/lab/maps.ts');
+  await page.goto(BASE + '/lab', { waitUntil: 'networkidle' });
+  await page.locator('.row', { hasText: 'Карты' }).click();
+  const canvas = page.locator('canvas.map-canvas');
+  await canvas.waitFor();
+  await page.waitForTimeout(900); // the list page is still sliding away
+  const colours = () => canvas.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 97) seen.add(`${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`);
+    return seen.size;
+  });
+  const drawn = await colours(); // read the pixels once: Chrome warns about reading a canvas back repeatedly
+  ok('maps: the world is drawn', drawn > 8, String(drawn));
+  ok('maps: the page fits the screen', (await overflow(page)) <= 0);
+  await shot(page, '77-maps-world');
+
+  const where = (id) => canvas.evaluate((c, id) => c.mapView.screenOf(id), id);
+  const settle = async () => {
+    await canvas.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(900); // the camera takes 0.6 s to travel
+  };
+  const tapPlace = async (id) => {
+    await settle();
+    const [x, y] = await where(id);
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(200);
+  };
+  const card = () => page.locator('.map-card h2').innerText();
+  const touch = () => canvas.evaluate((c) => c.style.touchAction);
+  const fingers = async (from, to) => {
+    const cdp = await page.context().newCDPSession(page);
+    const at = (t) => from.map(([x, y], i) => ({ x: x + ((to[i][0] - x) * t) / 8, y: y + ((to[i][1] - y) * t) / 8, id: i + 1 }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+    for (let t = 1; t <= 8; t++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(t) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(150);
+  };
+  const apart = async (a, b) => {
+    const [p, q] = [await where(a), await where(b)];
+    return Math.hypot(p[0] - q[0], p[1] - q[1]);
+  };
+
+  await tapPlace('africa');
+  ok('maps: a tap on a continent names it', (await card()) === 'Африка', await card());
+  await page.getByRole('button', { name: 'Реки', exact: true }).tap();
+  ok('maps: the groups glide in', (await gliding(page)).includes('labFromRight'), (await gliding(page)).join(' '));
+  await page.getByRole('button', { name: 'Волга', exact: true }).tap();
+  await settle();
+  let box = await canvas.boundingBox();
+  const volga = await where('volga');
+  ok('maps: a place chosen in the list is brought into the middle', (await card()) === 'Волга' && Math.abs(volga[0] - box.x - box.width / 2) < box.width / 4 && Math.abs(volga[1] - box.y - box.height / 2) < box.height / 4, `${volga} in ${JSON.stringify(box)}`);
+  ok('maps: zoomed in, the drag belongs to the map', (await touch()) === 'none' && (await page.locator('.map-reset').count()) === 1, await touch());
+  await shot(page, '78-maps-volga');
+
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  await fingers([[cx, cy]], [[cx + 70, cy]]);
+  const dragged = await where('volga');
+  ok('maps: one finger drags the map', dragged[0] - volga[0] > 40 && Math.abs(dragged[1] - volga[1]) < 8 && (await card()) === 'Волга', `${volga} → ${dragged}`);
+  const before = await apart('volga', 'don');
+  await fingers([[cx - 30, cy], [cx + 30, cy]], [[cx - 75, cy], [cx + 75, cy]]);
+  const after = await apart('volga', 'don');
+  ok('maps: two fingers zoom it', after / before > 1.8 && after / before < 3.2, `${before} → ${after}`);
+  await page.locator('.map-reset').tap();
+  await page.waitForTimeout(900);
+  ok('maps: the whole world comes back, and the page scrolls under the finger again', (await touch()) === 'pan-y' && (await page.locator('.map-reset').count()) === 0, await touch());
+  await page.getByRole('button', { name: 'Приблизить' }).tap();
+  await page.waitForTimeout(900);
+  const zoomedIn = (await touch()) === 'none';
+  await page.getByRole('button', { name: 'Отдалить' }).tap();
+  await page.waitForTimeout(900);
+  ok('maps: the buttons zoom too', zoomedIn && (await touch()) === 'pan-y' && (await page.getByRole('button', { name: 'Отдалить' }).isDisabled()), await touch());
+
+  await page.getByRole('button', { name: 'Вершины и водопады', exact: true }).tap();
+  await page.getByRole('button', { name: 'Проверить себя' }).tap();
+  const task = () => page.locator('.map-task').innerText();
+  const asked = async () => {
+    const name = await page.locator('.map-task strong').innerText();
+    return placesOf('peaks').find((p) => p.name === name);
+  };
+  let q = await asked();
+  ok('maps: the game asks for a place and hides the list', !!q && (await page.locator('.fig-chips').count()) === 0, await task());
+  await tapPlace(q.id);
+  ok('maps: a right tap scores', (await task()).includes('Верно!') && (await task()).includes('Верно 1 из 1'), await task());
+  await page.getByRole('button', { name: 'Дальше' }).tap();
+  q = await asked();
+  await settle();
+  const here = await where(q.id);
+  const far = [];
+  for (const p of placesOf('peaks')) {
+    const [x, y] = await where(p.id);
+    box = await canvas.boundingBox();
+    if (x > box.x + 10 && x < box.x + box.width - 60 && y > box.y + 10 && y < box.y + box.height - 10) far.push([Math.hypot(x - here[0], y - here[1]), p, x, y]);
+  }
+  const [, other, ox, oy] = far.sort((a, b) => b[0] - a[0])[0];
+  await page.touchscreen.tap(ox, oy);
+  await settle();
+  box = await canvas.boundingBox();
+  const shown = await where(q.id);
+  ok('maps: a wrong tap says what was tapped and travels to the right place', (await task()).includes(`Нет, это — ${other.name}`) && (await task()).includes('зелёным') && (await task()).includes('Верно 1 из 2') && Math.abs(shown[0] - box.x - box.width / 2) < box.width / 4, `${await task()} ${shown}`);
+  await shot(page, '79-maps-game');
+  await page.getByRole('button', { name: 'Закончить' }).tap();
+  ok('maps: the list is back after the game', (await page.locator('.fig-chips button').count()) === placesOf('peaks').length);
+  await page.reload({ waitUntil: 'networkidle' });
+  await canvas.waitFor();
+  ok('maps: the group is remembered', (await page.locator('.map-card').innerText()).includes('выберите точку'), await page.locator('.map-card').innerText());
+  await ctx.close();
+} catch (e) {
+  failed++;
+  console.log(`FAIL  the maps run stopped: ${String(e?.stack ?? e).split('\n').slice(0, 4).join(' | ')}`);
+}
+
 // ── with «reduce motion» asked by the phone, the tools change at once ────
 try {
   const ctx = await newCtx({ reducedMotion: 'reduce' });

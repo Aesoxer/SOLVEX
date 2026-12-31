@@ -2694,3 +2694,93 @@ canvas.anat-3d:active {
 .anat-task {
   animation: labTick calc(var(--k) * 320ms) var(--ease) backwards;
 }
+
+/* ── Интерактив: карты ─────────────────────────────────────────────────────────────────── */
+.map-stage {
+  height: min(72vw, 460px);
+  /* scrolled into view it stops under the header and above the tab bar */
+  scroll-margin: calc(env(safe-area-inset-top) + 66px) 0 calc(env(safe-area-inset-bottom) + var(--nav-h) + 30px);
+}
+canvas.map-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+canvas.map-canvas:active {
+  cursor: grabbing;
+}
+.map-zoom {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: grid;
+  gap: 6px;
+}
+.map-zoom button,
+.map-reset {
+  min-width: 38px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: transform calc(var(--k) * 240ms) var(--spring), opacity calc(var(--k) * 200ms);
+}
+.map-zoom button {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.map-zoom button:active,
+.map-reset:active {
+  transform: scale(0.9);
+}
+.map-zoom button:disabled {
+  opacity: 0.35;
+}
+.map-reset {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+  animation: anatIn calc(var(--k) * 260ms) var(--ease);
+}
+.map-card {
+  display: grid;
+  gap: 6px;
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  background: var(--fill);
+}
+.map-inner {
+  display: grid;
+  gap: 6px;
+}
+.map-card h2 {
+  margin: 0;
+  font-size: var(--t-xl);
+}
+.map-card p {
+  margin: 0;
+}
+.map-task {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  text-align: center;
+  animation: labTick calc(var(--k) * 320ms) var(--ease) backwards;
+}
+.map-task span {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+

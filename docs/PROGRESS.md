@@ -32,6 +32,8 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] «Английский» (`src/web/lab/English.tsx`, data in `src/shared/lab/english.ts`, `tests/english.test.ts`)
 - [x] «Анатомия» (`src/web/lab/Anatomy.tsx`, texts in `src/shared/lab/anatomy.ts`, 3D body in `body3d.ts` + `body.mesh`, flat drawing of
       our own in `AnatomyFlat.tsx` as the fallback; `tests/anatomy.test.ts`)
+- [x] «Карты» (`src/web/lab/Maps.tsx` + canvas renderer `mapView.ts`, places and geometry in `src/shared/lab/maps.ts`, contours
+      `world.json` built by `scripts/build-maps.ts` from Natural Earth; `tests/maps.test.ts`, checks in `e2e/lab.mjs`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX
@@ -88,6 +90,16 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
   wall of the heart ventricles, thyroid. Changed: front of the diaphragm removed, lower vena cava shortened, groin smoothed.
 - Without WebGL2, or if the file does not load, the old flat drawing is shown (tested in Chromium by switching WebGL2 off).
 - Checked in headless Chromium with a software GPU only. Speed and gestures on a real iPhone are NOT checked.
+
+## Карты (2026-12-31)
+- Physical map of the world on a canvas (Natural Earth 4 projection): 264 places in 11 groups, drag / pinch / buttons, a
+  list that turns the camera to a place, and «покажи на карте». No new library; `world.json` (420 KB, about a quarter of
+  that compressed) is part of the lazy chunk of the tool.
+- Contours are generalised. Straits, several peaks and capes, the East European Plain and the lower reaches of some
+  rivers are drawn by hand; some source outlines are cut to the school atlas (Sahara, Hindustan, Central European Plain).
+- Not done on purpose: no state borders. A political map needs a decision about disputed territories first.
+- Checked in headless Chromium only; gestures and speed on a real iPhone are NOT checked. The descriptions were written
+  by the assistant and not reviewed by a teacher.
 
 ## Known limits (be honest in the final report)
 - Catalog: 135 entries, ISBN unknown for 104, federal-list membership recorded for 75 (from school lists, not the order itself).
