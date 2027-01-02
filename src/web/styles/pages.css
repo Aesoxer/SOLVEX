@@ -2784,3 +2784,102 @@ canvas.map-canvas:active {
   font-size: var(--t-sm);
 }
 
+
+/* ── Интерактив: политическая карта ─────────────────────────────────────────────────────── */
+.map-search input {
+  width: 100%;
+}
+.map-found {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--r-lg);
+  background: var(--fill);
+  animation: anatIn calc(var(--k) * 220ms) var(--ease) backwards;
+}
+.map-found button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.map-found button:active {
+  background: var(--fill-2);
+}
+.map-found small,
+.map-facts small,
+.map-full {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.map-none {
+  padding: 8px 12px;
+  color: var(--text-2);
+}
+.map-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.map-facts dt {
+  color: var(--text-2);
+}
+.map-facts dd {
+  margin: 0;
+}
+.map-facts dd small {
+  display: block;
+}
+.map-facts button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.map-links h3,
+.map-head {
+  width: 100%;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.map-links button {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-sm);
+  transition: transform calc(var(--k) * 240ms) var(--spring);
+}
+.map-links button:active {
+  transform: scale(0.93);
+}
+.map-games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}

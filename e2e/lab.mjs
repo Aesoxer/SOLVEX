@@ -2,7 +2,7 @@
  * The «Интерактив» section in a real browser at iPhone 16 Pro Max size: the list, the game, and (as they are added) the tables.
  * Needs a running server:   BASE=http://127.0.0.1:3100 SHOTS=/tmp/shots node e2e/lab.mjs
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -879,6 +879,70 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await canvas.waitFor();
   ok('maps: the group is remembered', (await page.locator('.map-card').innerText()).includes('выберите точку'), await page.locator('.map-card').innerText());
+
+  // ── the political view: countries, cities, areas of dispute, its own game ──
+  const { project, inside } = await import('../src/shared/lab/maps.ts');
+  const { prepare } = await import('../src/shared/lab/political.ts');
+  const world = prepare(JSON.parse(readFileSync(new URL('../src/web/lab/political.json', import.meta.url), 'utf8')));
+  const screen = (x, y) => canvas.evaluate((c, [x, y]) => c.mapView.screenAt(x, y), [x, y]);
+  const tapAt = async ([x, y]) => {
+    await settle();
+    await page.touchscreen.tap(...(await screen(x, y)));
+    await page.waitForTimeout(200);
+  };
+  /** a point inside a country: where its name is written, else the first found on a grid over its largest part */
+  const inner = (c) => {
+    for (let i = 0; i < 40 * 40; i++) {
+      const pt = i ? [c.main.x0 + ((c.main.x1 - c.main.x0) * (i % 40)) / 40, c.main.y0 + ((c.main.y1 - c.main.y0) * Math.floor(i / 40)) / 40] : c.at;
+      if (inside(...pt, c.rings)) return pt;
+    }
+    return c.at;
+  };
+  const about = () => page.locator('.map-card').innerText();
+  const find = async (text) => {
+    await page.getByRole('searchbox').fill(text);
+    await page.locator('.map-found button').first().tap();
+    await page.waitForTimeout(200);
+  };
+  await page.getByRole('button', { name: 'Политическая', exact: true }).tap();
+  await page.locator('.map-games').waitFor();
+  await page.waitForTimeout(600);
+  const states = await page.getByRole('group', { name: 'Государства' }).locator('button').count();
+  ok('maps: the political view lists every state', states >= 195 && (await overflow(page)) <= 0, String(states));
+  await shot(page, '80-maps-political');
+  await tapAt(project(-52, -10));
+  ok('maps: a tap on a country tells about it', (await card()).includes('Бразилия') && (await about()).includes('Бразилиа'), await card());
+  await find('франц');
+  ok('maps: the search leads to a country', (await card()).includes('Франция') && (await about()).includes('Париж'), await card());
+  await tapAt(project(2.353, 48.858));
+  ok('maps: a tap on a city names it', (await card()) === 'Париж' && (await about()).includes('Франция'), await card());
+  await shot(page, '81-maps-paris');
+  await find('тайван');
+  ok('maps: a disputed land explains itself', (await card()) === 'Тайвань' && (await about()).includes('КНР'), await card());
+  await page.getByRole('button', { name: 'Спорные', exact: true }).tap();
+  ok('maps: the areas of dispute are listed', (await page.getByRole('group', { name: 'Спорные территории' }).locator('button').count()) === world.disputed.length);
+  await page.getByRole('button', { name: 'Все', exact: true }).tap();
+  await page.getByRole('button', { name: 'Проверить себя' }).tap();
+  const wanted = async () => {
+    const name = await page.locator('.map-task strong').innerText();
+    return world.countries.find((c) => c.name === name);
+  };
+  await settle();
+  await tapAt(inner(await wanted()));
+  ok('maps: the political game scores a right tap', (await task()).includes('Верно!') && (await task()).includes('Верно 1 из 1'), await task());
+  await page.getByRole('button', { name: 'Дальше' }).tap();
+  const next = await wanted();
+  await settle();
+  await tapAt(project(-150, -30));
+  ok('maps: a tap on the ocean is a miss, and the country is shown', (await task()).includes('Мимо.') && (await task()).includes(`${next.name} — зелёным`), await task());
+  await shot(page, '82-maps-political-game');
+  await page.getByRole('button', { name: 'Закончить' }).tap();
+  await page.getByRole('button', { name: 'По столицам' }).tap();
+  ok('maps: the game can ask by the capital', (await task()).includes('столица которой'), await task());
+  await page.getByRole('button', { name: 'Закончить' }).tap();
+  await page.reload({ waitUntil: 'networkidle' });
+  await canvas.waitFor();
+  ok('maps: the political view is remembered', await page.locator('.map-games').waitFor({ timeout: 5000 }).then(() => true, () => false));
   await ctx.close();
 } catch (e) {
   failed++;

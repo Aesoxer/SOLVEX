@@ -33,7 +33,9 @@ Stack (offline sandbox, no `npm install`): TypeScript run by Node 22 type-stripp
 - [x] «Анатомия» (`src/web/lab/Anatomy.tsx`, texts in `src/shared/lab/anatomy.ts`, 3D body in `body3d.ts` + `body.mesh`, flat drawing of
       our own in `AnatomyFlat.tsx` as the fallback; `tests/anatomy.test.ts`)
 - [x] «Карты» (`src/web/lab/Maps.tsx` + canvas renderer `mapView.ts`, places and geometry in `src/shared/lab/maps.ts`, contours
-      `world.json` built by `scripts/build-maps.ts` from Natural Earth; `tests/maps.test.ts`, checks in `e2e/lab.mjs`)
+      `world.json` built by `scripts/build-maps.ts` from Natural Earth; `tests/maps.test.ts`, checks in `e2e/lab.mjs`;
+      political view `Political.tsx` + `politicalPaint.ts`, `src/shared/lab/political.ts`, `political.json` built by
+      `scripts/build-political.ts`, `tests/political.test.ts`)
 - [x] README, `.env.example`, Dockerfile, docs
 - [x] deploy from a phone: `render.yaml` (Render Blueprint, free plan), `docs/deploy-iphone.md` (GitHub → Render → Safari), "Deploy to Render"
       button in the README (URL format taken from Render's docs); code pushed to the public repository github.com/Aesoxer/SOLVEX
@@ -100,7 +102,11 @@ tsc (sandbox shim) clean · `npm test` 317/317 · `bash e2e/run.sh` all eleven s
 - Relief (2027-01-01): Natural Earth II warped into the projection, 185 WebP tiles (~2.7 MB, 3 levels) under `public/map/relief1`,
   drawn by `src/web/lab/relief.ts` under the vector layers, cached by the service worker between builds. Until a picture
   arrives (or offline without cache) the flat shapes are drawn as before.
-- Not done on purpose: no state borders. A political map needs a decision about disputed territories first.
+- Political view (2027-01-02, asked by the owner: all countries, territories and cities, disputed lands «as they are
+  now»): 245 countries and territories, 7311 cities, 23 areas of dispute with a line of text each, search, two games.
+  Borders are Natural Earth's Russian point of view, plus the four regions built from admin-1: as on official Russian
+  maps (the law there requires it of maps); the app says whose position that is. `political.json` is 1.2 MB (~450 KB
+  compressed) in the lazy chunk, loaded only when the view is opened.
 - Checked in headless Chromium only; gestures and speed on a real iPhone are NOT checked. The descriptions were written
   by the assistant and not reviewed by a teacher.
 

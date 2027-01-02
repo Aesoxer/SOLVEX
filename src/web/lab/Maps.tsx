@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MutableRefObject } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { MAP_GROUPS, distanceToShape, placeAt } from '../../shared/lab/maps.ts';
-import type { MapGroupId, WorldFile } from '../../shared/lab/maps.ts';
+import type { MapGroupId } from '../../shared/lab/maps.ts';
 import { Button, Segmented } from '../ui/kit.tsx';
 import { Swap, shake, useStep } from './anim.tsx';
-import { createMapView, prepare } from './mapView.ts';
-import type { MapData, MapItem, MapOptions, MapState, MapView } from './mapView.ts';
+import { MapCanvas, mapData } from './MapCanvas.tsx';
+import type { MapItem, MapOptions, MapState, MapView } from './mapView.ts';
 import { useRemembered } from './store.ts';
-import worldJson from './world.json';
 
 /**
- * The «Карты» tool: a physical map of the world that can be dragged and zoomed, groups of places (continents, seas,
- * rivers, mountains…) with a line about each, and a «show it on the map» game, as with a contour map at school.
+ * The «Карты» tool: a map of the world that can be dragged and zoomed. The physical view has groups of places
+ * (continents, seas, rivers, mountains…) with a line about each and a «show it on the map» game, as with a contour map at
+ * school; the political view (its own chunk, loaded when opened) has the countries and cities.
  */
 
-let cached: MapData | null = null;
-const mapData = (): MapData => (cached ??= prepare(worldJson as unknown as WorldFile));
+const Political = lazy(() => import('./Political.tsx'));
 
 /** places that are dots: a finger needs more room around them */
 const DOTS: MapGroupId[] = ['peaks', 'capes'];
@@ -39,41 +37,7 @@ const question = (list: MapItem[], asked: string[]): { ask: MapItem; asked: stri
   return { ask, asked: left.length ? [...asked, ask.id] : [ask.id] };
 };
 
-function MapCanvas({ state, onTap, view, label }: { state: MapState; onTap: MapOptions['onTap']; view: MutableRefObject<MapView | null>; label: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const tap = useRef(onTap);
-  tap.current = onTap;
-  const [zoomed, setZoomed] = useState(false);
-
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    const made = createMapView(el, mapData(), { onTap: (x, y, reach) => tap.current(x, y, reach), onZoom: setZoomed });
-    view.current = made;
-    // lets the browser tests find a place on the screen
-    (el as HTMLCanvasElement & { mapView?: MapView }).mapView = made;
-    return () => {
-      made.destroy();
-      view.current = null;
-    };
-  }, [view]);
-  useEffect(() => view.current?.show(state), [view, state]);
-
-  return (
-    <>
-      <canvas ref={canvas} className="map-canvas" tabIndex={0} role="img" aria-label={label} />
-      <div className="map-zoom">
-        <button type="button" aria-label="Приблизить" onClick={() => view.current?.zoomBy(2)}>+</button>
-        <button type="button" aria-label="Отдалить" disabled={!zoomed} onClick={() => view.current?.zoomBy(0.5)}>−</button>
-      </div>
-      {zoomed && (
-        <button type="button" className="map-reset" onClick={() => view.current?.focus(null)}>Весь мир</button>
-      )}
-    </>
-  );
-}
-
-export default function Maps() {
+function Physical() {
   const [group, setGroup] = useRemembered<MapGroupId>('solvex.maps.group', MAP_GROUPS.map((g) => g.id), 'continents');
   const [selected, setSelected] = useState<string | null>(null);
   const [game, setGame] = useState<Game | null>(null);
@@ -125,7 +89,7 @@ export default function Maps() {
   };
 
   return (
-    <div className="stack fig">
+    <>
       <Segmented
         label="Что показать"
         value={group}
@@ -191,7 +155,28 @@ export default function Maps() {
           </>
         )}
       </Swap>
-      <p className="lab-note">Это физическая карта, границ государств на ней нет. Двигайте пальцем, приближайте двумя или кнопками. Небольшие объекты и проливы нанесены приблизительно. Контуры — Natural Earth (общественное достояние).</p>
+      <p className="lab-note">Это физическая карта, страны и города — на «Политической». Двигайте пальцем, приближайте двумя или кнопками. Небольшие объекты и проливы нанесены приблизительно. Контуры — Natural Earth (общественное достояние).</p>
+    </>
+  );
+}
+
+export default function Maps() {
+  const [mode, setMode] = useRemembered<'physical' | 'political'>('solvex.maps.view', ['physical', 'political'], 'physical');
+  return (
+    <div className="stack fig">
+      <Segmented
+        label="Вид карты"
+        value={mode}
+        onChange={(v) => setMode(v as 'physical' | 'political')}
+        options={[{ value: 'physical', label: 'Физическая' }, { value: 'political', label: 'Политическая' }]}
+      />
+      {mode === 'physical' ? (
+        <Physical />
+      ) : (
+        <Suspense fallback={<p className="lab-note" role="status">Загружаем страны…</p>}>
+          <Political />
+        </Suspense>
+      )}
     </div>
   );
 }

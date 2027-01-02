@@ -20,6 +20,28 @@ export interface MapState {
   /** places of the group, shown faintly so that they can be seen and tapped */
   outline: MapItem[];
   marks: Array<{ item: MapItem; tone: Tone }>;
+  /** another layer, drawn over the relief instead of the physical one (the political map) */
+  paint?: Painter;
+}
+
+/** what a layer needs to know to draw itself */
+export interface Frame {
+  ctx: CanvasRenderingContext2D;
+  /** canvas pixels per unit of the map */
+  scale: number;
+  dpr: number;
+  light: boolean;
+  width: number;
+  height: number;
+  /** the part of the map on the canvas, in its units */
+  box: { x0: number; y0: number; x1: number; y1: number };
+  toScreen(x: number, y: number): [number, number];
+}
+export interface Painter {
+  /** drawn inside the globe, in the units of the map */
+  shapes(frame: Frame): void;
+  /** drawn over everything, in canvas pixels */
+  names(frame: Frame): void;
 }
 
 export interface MapData {
@@ -82,6 +104,10 @@ export interface MapView {
   show(state: MapState): void;
   /** turns the camera to a place, or back to the whole world */
   focus(item: MapItem | null): void;
+  /** turns the camera so that the box takes `fill` of the frame, but no closer than `most` */
+  focusBox(box: { x0: number; y0: number; x1: number; y1: number }, fill?: number, most?: number): void;
+  /** where a point of the map is on the screen */
+  screenAt(x: number, y: number): [number, number];
   zoomBy(factor: number): void;
   /** where a place's name is on the screen (for the browser tests) */
   screenOf(id: string): [number, number] | null;
@@ -148,8 +174,28 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
 
   const relief = createRelief(request);
 
+  /** a point of the map in the CSS pixels of the page */
+  const onPage = (x: number, y: number): [number, number] => {
+    const [sx, sy] = toScreen(x, y);
+    const box = canvas.getBoundingClientRect();
+    return [box.left + (sx * box.width) / canvas.width, box.top + (sy * box.height) / canvas.height];
+  };
+
+  /** the graticule, the equator with the prime meridian, and the tropics and polar circles */
+  function graticule(c: typeof COLORS.dark, px: (n: number) => number): void {
+    ctx.strokeStyle = c.grid;
+    ctx.lineWidth = px(0.8);
+    ctx.stroke(grid);
+    ctx.strokeStyle = c.line;
+    ctx.stroke(main);
+    ctx.setLineDash([px(4), px(5)]);
+    ctx.stroke(tropics);
+    ctx.setLineDash([]);
+  }
+
   function draw(): void {
-    const c = document.documentElement.dataset.scheme === 'light' ? COLORS.light : COLORS.dark;
+    const light = document.documentElement.dataset.scheme === 'light';
+    const c = light ? COLORS.light : COLORS.dark;
     const s = scale();
     const px = (n: number): number => (n * dpr) / s;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -189,52 +235,56 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
       ctx.fillStyle = c.water;
       ctx.fill(data.base.lakes, 'evenodd');
     }
-    // an ocean or a sea that is marked keeps off the land
-    ctx.save();
-    ctx.clip(sea, 'evenodd');
-    for (const m of state.marks) if (isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, TONES[m.tone], 0.55, px(1.5));
-    // over the relief the outlines of a group stay thin, so that the picture is not covered with lines
-    const faint = real ? 'transparent' : c.faint;
-    for (const item of state.outline) if (isWater(item) && item.shape.areas.length && item.group !== 'lakes' && !marked(item)) area(item.shape, faint, 1, px(real ? 0.6 : 0.8), c.line);
-    ctx.restore();
-    ctx.strokeStyle = c.water;
-    ctx.lineWidth = px(Math.min(2, 0.7 + camera.z * 0.12));
-    ctx.stroke(data.base.rivers);
-
-    ctx.strokeStyle = c.grid;
-    ctx.lineWidth = px(0.8);
-    ctx.stroke(grid);
-    ctx.strokeStyle = c.line;
-    ctx.stroke(main);
-    ctx.setLineDash([px(4), px(5)]);
-    ctx.stroke(tropics);
-    ctx.setLineDash([]);
-
-    for (const item of state.outline) {
-      if (marked(item) || (isWater(item) && item.group !== 'lakes' && item.shape.areas.length)) continue;
-      if (item.group === 'lakes') area(item.shape, c.water, 1, px(1), c.edge);
-      else if (item.shape.areas.length) area(item.shape, faint, 1, px(real ? 0.8 : 1), real ? c.thin : c.edge);
-      if (item.group === 'rivers') stroke(item.shape.lines, c.water, px(2.6));
-      else if (item.shape.lines.length) stroke(item.shape.lines, c.edge, px(3));
-      dots(item.shape, c.dot, c.halo, 4);
-    }
-    for (const m of state.marks) {
-      const color = TONES[m.tone];
-      if (!isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, color, 0.5, px(1.8));
-      else if (m.item.group === 'lakes') area(m.item.shape, color, 0.85, px(1.8));
-      stroke(m.item.shape.lines, color, px(4));
-      dots(m.item.shape, color, c.halo, 6.5);
-    }
+    const layer = state.paint;
+    const [x0, y1] = toMap(0, 0);
+    const [x1, y0] = toMap(canvas.width, canvas.height);
+    const info: Frame = { ctx, scale: s, dpr, light, width: canvas.width, height: canvas.height, box: { x0, y0, x1, y1 }, toScreen };
+    if (layer) {
+      graticule(c, px);
+      layer.shapes(info);
+    } else physical();
     ctx.restore();
 
+    ctx.setTransform(s, 0, 0, -s, canvas.width / 2 - camera.x * s, canvas.height / 2 + camera.y * s);
     ctx.strokeStyle = c.line;
     ctx.lineWidth = px(1);
     ctx.stroke(globe);
 
     // names are written in screen pixels, over everything
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    for (const m of state.marks) label(m.item, TONES[m.tone], c.text, c.halo);
+    if (layer) layer.names(info);
+    else for (const m of state.marks) label(m.item, TONES[m.tone], c.text, c.halo);
 
+    function physical(): void {
+      // an ocean or a sea that is marked keeps off the land
+      ctx.save();
+      ctx.clip(sea, 'evenodd');
+      for (const m of state.marks) if (isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, TONES[m.tone], 0.55, px(1.5));
+      // over the relief the outlines of a group stay thin, so that the picture is not covered with lines
+      const faint = real ? 'transparent' : c.faint;
+      for (const item of state.outline) if (isWater(item) && item.shape.areas.length && item.group !== 'lakes' && !marked(item)) area(item.shape, faint, 1, px(real ? 0.6 : 0.8), c.line);
+      ctx.restore();
+      ctx.strokeStyle = c.water;
+      ctx.lineWidth = px(Math.min(2, 0.7 + camera.z * 0.12));
+      ctx.stroke(data.base.rivers);
+      graticule(c, px);
+
+      for (const item of state.outline) {
+        if (marked(item) || (isWater(item) && item.group !== 'lakes' && item.shape.areas.length)) continue;
+        if (item.group === 'lakes') area(item.shape, c.water, 1, px(1), c.edge);
+        else if (item.shape.areas.length) area(item.shape, faint, 1, px(real ? 0.8 : 1), real ? c.thin : c.edge);
+        if (item.group === 'rivers') stroke(item.shape.lines, c.water, px(2.6));
+        else if (item.shape.lines.length) stroke(item.shape.lines, c.edge, px(3));
+        dots(item.shape, c.dot, c.halo, 4);
+      }
+      for (const m of state.marks) {
+        const color = TONES[m.tone];
+        if (!isWater(m.item) && m.item.shape.areas.length) area(m.item.shape, color, 0.5, px(1.8));
+        else if (m.item.group === 'lakes') area(m.item.shape, color, 0.85, px(1.8));
+        stroke(m.item.shape.lines, color, px(4));
+        dots(m.item.shape, color, c.halo, 6.5);
+      }
+    }
     function marked(item: MapItem): boolean {
       return state.marks.some((m) => m.item.id === item.id);
     }
@@ -307,6 +357,13 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
     const s = fit() * z;
     moveTo({ z, x: mx - (sx - canvas.width / 2) / s, y: my + (sy - canvas.height / 2) / s });
   };
+
+  function frameBox(b: { x0: number; y0: number; x1: number; y1: number }, fill = 0.7, most = 24): void {
+    const w = Math.max(b.x1 - b.x0, 1e-4);
+    const h = Math.max(b.y1 - b.y0, 1e-4);
+    const z = Math.min(most, Math.max(1, (fill * Math.min(canvas.width / w, canvas.height / h)) / fit()));
+    animateTo({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z });
+  }
 
   // ── fingers ──
   const down = new Map<number, { x: number; y: number }>();
@@ -407,6 +464,8 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
       state = next;
       request();
     },
+    focusBox: frameBox,
+    screenAt: onPage,
     focus(item) {
       // an ocean reaches from edge to edge (the Pacific is on both), so the whole world is what shows it
       if (!item || OCEANS.has(item.id)) {
@@ -416,20 +475,16 @@ export function createMapView(canvas: HTMLCanvasElement, data: MapData, options:
       const b = frameOf(item.shape);
       const w = Math.max(b.x1 - b.x0, 0.2);
       const h = Math.max(b.y1 - b.y0, 0.12);
+      const [cx, cy] = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
       // the place takes about half of the frame, so that its surroundings tell where it is
-      const most = item.shape.points.length ? 5 : 10;
-      const z = Math.min(most, Math.max(1, (0.5 * Math.min(canvas.width / w, canvas.height / h)) / fit()));
-      animateTo({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z });
+      frameBox({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 }, 0.5, item.shape.points.length ? 5 : 10);
     },
     zoomBy(factor) {
       animateTo({ ...camera, z: camera.z * factor });
     },
     screenOf(id) {
       const item = data.items.find((i) => i.id === id);
-      if (!item) return null;
-      const [x, y] = toScreen(...anchorOf(item.shape));
-      const box = canvas.getBoundingClientRect();
-      return [box.left + (x * box.width) / canvas.width, box.top + (y * box.height) / canvas.height];
+      return item ? onPage(...anchorOf(item.shape)) : null;
     },
     destroy() {
       cancel();

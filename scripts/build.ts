@@ -33,6 +33,8 @@ const res = await build({
   loader: { '.mesh': 'file' },
   metafile: true,
   legalComments: 'none',
+  // most of the app is Russian text: as \uXXXX escapes it would be three times bigger
+  charset: 'utf8',
   tsconfig: join(root, 'tsconfig.json'),
   logLevel: 'warning',
 });
